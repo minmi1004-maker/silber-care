@@ -96,7 +96,7 @@
     return f.tags.length ? f.tags : [T.label];
   };
   function cardHtml(f) {
-    const inCompare = SH.compareList().includes(f.id);
+    const inCompare = SH.compareList(type).includes(f.id);
     return `
       <article class="card">
         <div class="card-top">
@@ -107,7 +107,7 @@
         <p class="card-loc">📍 ${esc(f.region)} ${esc(f.district)}</p>
         <div class="tags">${services(f).map((s) => `<span class="tag">${esc(s)}</span>`).join("")}</div>
         <div class="card-actions">
-          ${type === "silver" ? `<label class="compare-check"><input type="checkbox" data-compare="${esc(f.id)}" ${inCompare ? "checked" : ""}/> 비교 담기</label>` : "<span></span>"}
+          <label class="compare-check"><input type="checkbox" data-compare="${esc(f.id)}" ${inCompare ? "checked" : ""}/> 비교 담기</label>
           <a class="btn btn-outline" href="${SH.detailUrl(f)}">상세 보기</a>
         </div>
       </article>`;
@@ -286,9 +286,10 @@
   $("#mapToggle").addEventListener("click", toggleMap);
   $("#results").addEventListener("change", (e) => {
     const id = e.target.dataset.compare;
-    if (id && window.SilverCompare) window.SilverCompare.toggle(id, e.target.checked);
+    const f = id && state.list.find((x) => x.id === id);
+    if (f && window.Compare) window.Compare.toggle(f, e.target.checked);
   });
-  if (window.SilverCompare) window.SilverCompare.listen(() => { if (!$("#resultBar").hidden) render(); });
+  if (window.Compare) window.Compare.listen(() => { if (!$("#resultBar").hidden) render(); });
 
   // ---------- 시작 ----------
   await fillSido();

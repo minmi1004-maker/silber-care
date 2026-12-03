@@ -178,10 +178,32 @@ const SH = (() => {
     if (!res.ok) throw new Error(`후기를 저장하지 못했어요 (${res.status})`);
   }
 
-  // ---------- 실버타운 비교 담기 (페이지를 옮겨도 유지) ----------
-  const COMPARE_KEY = "sh-compare-silver";
-  const compareList = () => { try { return JSON.parse(sessionStorage.getItem(COMPARE_KEY)) || []; } catch { return []; } };
-  const setCompare = (ids) => sessionStorage.setItem(COMPARE_KEY, JSON.stringify(ids));
+  // ---------- 비교 담기 (유형별 따로, 페이지를 옮겨도 유지) ----------
+  // 실버타운은 id만, 장기요양기관은 지역 파일을 다시 받지 않도록 필요한 정보를 함께 저장해요
+  const COMPARE_MAX = 3;
+  const cmpKey = (type) => `sh-compare-${type}`;
+  const compareItems = (type = "silver") => {
+    try { return (JSON.parse(sessionStorage.getItem(cmpKey(type))) || []).map((x) => (typeof x === "string" ? { id: x } : x)); }
+    catch { return []; }
+  };
+  const compareList = (type = "silver") => compareItems(type).map((x) => x.id);
+  const cmpSnap = (f) => (f.source === "nhis"
+    ? (({ id, name, type, region, district, address, capacity, established, grade, gradeYear, tags, source, ltcCode, pttn }) =>
+        ({ id, name, type, region, district, address, capacity, established, grade, gradeYear, tags, source, ltcCode, pttn }))(f)
+    : { id: f.id });
+  const setCompareItems = (type, items) => sessionStorage.setItem(cmpKey(type), JSON.stringify(items.map(cmpSnap)));
+  // 담기/빼기. 가득 찼으면 false
+  function toggleCompare(f, on) {
+    const items = compareItems(f.type);
+    const has = items.some((x) => x.id === f.id);
+    if (on && !has) {
+      if (items.length >= COMPARE_MAX) return false;
+      setCompareItems(f.type, [...items, f]);
+    } else if (!on && has) {
+      setCompareItems(f.type, items.filter((x) => x.id !== f.id));
+    }
+    return true;
+  }
 
   // ---------- 카카오 지도 ----------
   // JavaScript 키는 브라우저에 공개되는 키예요. 카카오 개발자 콘솔에 등록한 도메인에서만 동작합니다.
@@ -241,6 +263,6 @@ const SH = (() => {
     SITE_NAME, TYPES, CHECK, LTC_SOURCE, SCORE_LABELS,
     $, esc, params, val, gradeText, gradeRank, detailUrl, mapSearchUrl,
     renderChrome, silverList, ltcIndex, regionsFor, facilitiesFor, findFacility,
-    reviewsFor, saveReview, compareList, setCompare, kakaoMaps, geocode, ltcDetail,
+    reviewsFor, saveReview, COMPARE_MAX, compareItems, compareList, toggleCompare, setCompareItems, kakaoMaps, geocode, ltcDetail,
   };
 })();

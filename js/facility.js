@@ -122,7 +122,7 @@
           : `<a class="btn btn-primary btn-lg" href="https://www.longtermcare.or.kr" target="_blank" rel="noopener" title="전화번호가 아직 등록되지 않았어요">📞 전화번호 확인</a>`}
         <a class="btn btn-outline btn-lg" href="${SH.mapSearchUrl(f)}" target="_blank" rel="noopener">🗺️ 지도에서 보기</a>
         <a class="btn btn-outline btn-lg" href="${directions}" target="_blank" rel="noopener">🧭 길찾기</a>
-        ${f.type === "silver" ? `<button class="btn btn-outline btn-lg" id="addCompare" type="button"></button>` : ""}
+        <button class="btn btn-outline btn-lg" id="addCompare" type="button"></button>
       </div>
       ${f.phone ? "" : `<p class="muted small">이 시설의 전화번호는 아직 등록되지 않았어요. 버튼을 누르면 노인장기요양보험 누리집에서 기관명으로 찾을 수 있어요.</p>`}
     </div>
@@ -214,15 +214,15 @@
     }
   });
 
-  // ---------- 실버타운 비교 담기 ----------
+  // ---------- 비교 담기 (같은 유형끼리, 최대 3곳) ----------
   const cmpBtn = $("#addCompare");
   if (cmpBtn) {
-    const paint = () => { cmpBtn.textContent = SH.compareList().includes(f.id) ? "✓ 비교에 담김" : "＋ 비교 담기"; };
+    const inCmp = () => SH.compareList(f.type).includes(f.id);
+    const paint = () => { cmpBtn.textContent = inCmp() ? "✓ 비교에 담김" : "＋ 비교 담기"; };
     cmpBtn.onclick = () => {
-      const ids = SH.compareList();
-      if (ids.includes(f.id)) SH.setCompare(ids.filter((x) => x !== f.id));
-      else if (ids.length >= 3) return alert("비교는 최대 3곳까지 담을 수 있어요. 실버타운 목록에서 정리해 주세요.");
-      else SH.setCompare([...ids, f.id]);
+      if (!SH.toggleCompare(f, !inCmp())) {
+        return alert(`비교는 ${T.label}끼리 최대 ${SH.COMPARE_MAX}곳까지 담을 수 있어요. ${T.label} 목록에서 정리해 주세요.`);
+      }
       paint();
     };
     paint();
