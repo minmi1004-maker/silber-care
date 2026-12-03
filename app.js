@@ -92,11 +92,16 @@
     const full = Math.round(n);
     return `<span class="stars" aria-label="별점 ${n.toFixed(1)}">${"★".repeat(full)}${"☆".repeat(5 - full)}</span>`;
   };
-  const priceText = (f) => `${f.priceMin}~${f.priceMax}${f.priceUnit}`;
+  const priceText = (f) => (f.priceMin != null ? `${f.priceMin}~${f.priceMax}${f.priceUnit}` : "시설에 문의");
+  const hasPrice = (f) => f.priceMin != null;
+  const sourceBadge = (f) =>
+    f.source === "public"
+      ? `<span class="source source-public" title="공공데이터포털 사회복지시설정보">공공데이터</span>`
+      : `<span class="source source-sample" title="가상의 예시 시설입니다">예시</span>`;
   const byId = (id) => FACILITIES.find((f) => f.id === id);
 
   // ---------- 필터 초기화 ----------
-  const regions = [...new Set(FACILITIES.map((f) => f.region))];
+  const regions = [...new Set(FACILITIES.map((f) => f.region))].sort((a, b) => a.localeCompare(b, "ko"));
   $("#regionSelect").insertAdjacentHTML("beforeend", regions.map((r) => `<option>${r}</option>`).join(""));
   $("#typeSelect").insertAdjacentHTML(
     "beforeend",
@@ -122,10 +127,13 @@
     const sorters = {
       rating: (a, b) => b.stats.rating - a.stats.rating,
       reviews: (a, b) => b.stats.count - a.stats.count,
-      priceLow: (a, b) => a.priceMin - b.priceMin,
-      priceHigh: (a, b) => b.priceMax - a.priceMax,
+      // 가격 정보가 없는 시설은 항상 뒤로
+      priceLow: (a, b) => (hasPrice(b) - hasPrice(a)) || a.priceMin - b.priceMin,
+      priceHigh: (a, b) => (hasPrice(b) - hasPrice(a)) || b.priceMax - a.priceMax,
     };
-    return list.sort(sorters[state.sort]);
+    // 실제(공공데이터) 시설을 항상 예시 시설보다 앞에 보여줍니다.
+    const isReal = (f) => (f.source === "public" ? 1 : 0);
+    return list.sort((a, b) => (isReal(b) - isReal(a)) || sorters[state.sort](a, b) || a.name.localeCompare(b.name, "ko"));
   };
 
   const renderList = () => {
@@ -139,10 +147,14 @@
         <article class="card">
           <div class="card-top">
             <span class="badge badge-${f.type}">${t.icon} ${t.label}</span>
-            ${f.grade ? `<span class="grade grade-${f.grade}" title="장기요양기관 평가등급">평가 ${f.grade}등급</span>` : ""}
+            <span class="card-top-right">
+              ${f.grade ? `<span class="grade grade-${f.grade}" title="장기요양기관 평가등급">평가 ${f.grade}등급</span>` : ""}
+              ${sourceBadge(f)}
+            </span>
           </div>
           <h3 class="card-title">${esc(f.name)}</h3>
-          <p class="card-loc">📍 ${f.region} ${f.district}</p>
+          <p class="card-loc">📍 ${esc(f.region)} ${esc(f.district)}</p>
+          ${f.phone ? `<p class="card-loc">📞 ${esc(f.phone)}</p>` : ""}
           <div class="card-rating">
             ${stars(f.stats.rating)} <strong>${f.stats.rating ? f.stats.rating.toFixed(1) : "-"}</strong>
             <span class="muted">후기 ${f.stats.count}개</span>
@@ -196,12 +208,14 @@
           <thead><tr><th></th>${items.map((f) => `<th>${esc(f.name)}</th>`).join("")}</tr></thead>
           <tbody>
             ${row("유형", (f) => FACILITY_TYPES[f.type].label)}
-            ${row("지역", (f) => `${f.region} ${f.district}`)}
+            ${row("지역", (f) => `${esc(f.region)} ${esc(f.district)}`)}
+            ${row("전화", (f) => esc(f.phone || "-"))}
             ${row("비용", priceText)}
             ${row("보증금", (f) => f.deposit || "-")}
             ${row("평가등급", (f) => f.grade ? `${f.grade}등급` : "-")}
-            ${row("정원/규모", (f) => `${f.capacity}명`)}
-            ${row("개원", (f) => `${f.established}년`)}
+            ${row("정원/규모", (f) => f.capacity ? `${f.capacity}명` : "-")}
+            ${row("설립", (f) => f.established ? `${f.established}년` : "-")}
+            ${row("정보 출처", (f) => f.source === "public" ? "공공데이터" : "예시(가상)")}
             ${row("종합 평점", (f) => `${stars(f.stats.rating)} ${f.stats.rating ? f.stats.rating.toFixed(1) : "-"}`)}
             ${row("후기 수", (f) => `${f.stats.count}개`)}
             ${Object.keys(SCORE_LABELS).map(scoreRow).join("")}
@@ -219,13 +233,21 @@
     const st = statsFor(id);
     const reviews = reviewsFor(id);
     openModal(`
-      <span class="badge badge-${f.type}">${t.icon} ${t.label}</span>
+      <span class="badge badge-${f.type}">${t.icon} ${t.label}</span> ${sourceBadge(f)}
       <h2>${esc(f.name)}</h2>
-      <p class="muted">📍 ${f.region} ${f.district} · 정원 ${f.capacity}명 · ${f.established}년 개원</p>
+      <p class="muted">${[
+        `📍 ${esc(f.address || `${f.region} ${f.district}`)}`,
+        f.capacity ? `정원 ${f.capacity}명` : "",
+        f.established ? `${f.established}년 설립` : "",
+      ].filter(Boolean).join(" · ")}</p>
+      ${f.phone ? `<p>📞 <a class="phone" href="tel:${esc(f.phone)}">${esc(f.phone)}</a>${f.operator ? ` <span class="muted">· 운영 ${esc(f.operator)}</span>` : ""}</p>` : ""}
       <p>${esc(f.desc)}</p>
+      ${f.source === "public"
+        ? `<p class="muted small">기본정보 출처: 공공데이터포털 「한국사회보장정보원_사회복지시설정보서비스」 (${typeof SILVER_DATA_UPDATED !== "undefined" ? SILVER_DATA_UPDATED : ""} 수집). 최신 정보는 시설에 확인해 주세요.</p>`
+        : `<p class="muted small">이 시설은 화면 구성을 보여주기 위한 가상의 예시입니다.</p>`}
       <div class="info-grid">
         <div><span class="muted">비용</span><strong>${priceText(f)}</strong></div>
-        <div><span class="muted">보증금</span><strong>${f.deposit || "없음"}</strong></div>
+        <div><span class="muted">보증금</span><strong>${f.deposit || (hasPrice(f) ? "없음" : "시설에 문의")}</strong></div>
         <div><span class="muted">평가등급</span><strong>${f.grade ? f.grade + "등급" : "해당 없음"}</strong></div>
         <div><span class="muted">종합 평점</span><strong>${st.rating ? st.rating.toFixed(1) : "-"} / 5</strong></div>
       </div>
