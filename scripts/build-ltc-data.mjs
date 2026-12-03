@@ -25,12 +25,23 @@ const SIDO = {
 };
 
 // 기관유형코드 → 우리 사이트 유형 / 함께 제공하는 서비스 태그
-const MAIN_TYPE = { B03: "daycare", C03: "daycare", B01: "homecare", C01: "homecare" };
+const MAIN_TYPE = {
+  B03: "daycare", C03: "daycare", B01: "homecare", C01: "homecare",
+  A01: "nursing", A02: "nursing", A03: "nursing", A04: "nursing", S41: "nursing",
+};
+const ID_SUFFIX = { daycare: "d", homecare: "h", nursing: "n" };
+const MAIN_SERVICE = { daycare: "주야간보호", homecare: "방문요양", nursing: null };
 const SERVICE_TAG = {
   B01: "방문요양", C01: "방문요양", B02: "방문목욕", C02: "방문목욕", B03: "주야간보호", C03: "주야간보호",
   B04: "단기보호", C04: "단기보호", B05: "방문간호", C05: "방문간호", C06: "복지용구",
 };
-const GRADE_KIND = { daycare: "07.주야간보호", homecare: "04.방문요양" };
+const GRADE_KIND = {
+  daycare: ["07.주야간보호"],
+  homecare: ["04.방문요양"],
+  nursing: ["01.입소시설30인이상", "02.입소시설10이상30인미만", "03.입소시설10인미만"],
+};
+const latestGrade = (code, type) =>
+  GRADE_KIND[type].map((k) => grades.get(`${code}|${k}`)).filter(Boolean).sort((a, b) => b.date.localeCompare(a.date))[0];
 
 // 따옴표를 지원하는 간단한 CSV 파서
 function parseCsv(text) {
@@ -93,15 +104,21 @@ wb.getWorksheet("일반현황").eachRow((r, i) => {
   const [region, fileKey] = sido;
   const district = region === "세종" ? "" : tokens[1] || "";
   const services = [...new Set(list.map((t) => SERVICE_TAG[t.typeCd]).filter(Boolean))];
-  const dementia = list.some((t) => /^[HI]\d/.test(t.typeCd));
+  const dayDementia = list.some((t) => /^[HI]\d/.test(t.typeCd));
+  const careDementia = list.some((t) => /^[GM]\d|^S41/.test(t.typeCd));
+  const groupHome = list.some((t) => /^A04|^S41/.test(t.typeCd));
 
   for (const type of new Set(list.map((t) => MAIN_TYPE[t.typeCd]).filter(Boolean))) {
     const cap = list.filter((t) => MAIN_TYPE[t.typeCd] === type).reduce((s, t) => s + t.cap, 0);
-    const g = grades.get(`${code}|${GRADE_KIND[type]}`);
-    const tags = services.filter((s) => s !== (type === "daycare" ? "주야간보호" : "방문요양"));
-    if (type === "daycare" && dementia) tags.unshift("치매전담실");
+    const g = latestGrade(code, type);
+    const tags = type === "nursing" ? [] : services.filter((s) => s !== MAIN_SERVICE[type]);
+    if (type === "daycare" && dayDementia) tags.unshift("치매전담실");
+    if (type === "nursing") {
+      if (groupHome) tags.push("공동생활가정(소규모)");
+      if (careDementia) tags.push("치매전담실");
+    }
     (byRegion[fileKey] ||= { region, items: [] }).items.push({
-      id: `${code}${type === "daycare" ? "d" : "h"}`, // DB 후기 연결용 (12자)
+      id: `${code}${ID_SUFFIX[type]}`, // DB 후기 연결용 (12자)
       n: name.replace(/["'‘’“”`]/g, "").replace(/\s+/g, " ").trim(),
       t: type,
       d: district,
@@ -128,6 +145,7 @@ for (const [key, { region, items }] of Object.entries(byRegion)) {
     file: `${key}.json`,
     daycare: items.filter((x) => x.t === "daycare").length,
     homecare: items.filter((x) => x.t === "homecare").length,
+    nursing: items.filter((x) => x.t === "nursing").length,
   };
 }
 await writeFile(join(outDir, "index.json"), JSON.stringify(index, null, 2));

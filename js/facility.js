@@ -1,0 +1,195 @@
+// 시설 상세 페이지: facility.html?id=시설ID&r=시도
+(async () => {
+  const { $, esc, val, TYPES, CHECK } = SH;
+  const p = SH.params();
+  const id = p.get("id");
+  const region = p.get("r") || "";
+  const main = $("#detail");
+
+  let f = null;
+  try { f = id ? await SH.findFacility(id, region) : null; } catch (e) { console.error(e); }
+  SH.renderChrome(f?.type === "silver" ? "silver" : "care");
+  if (!f) {
+    main.innerHTML = `<div class="empty-box"><p>시설 정보를 찾을 수 없어요.</p><a class="btn btn-outline" href="index.html">홈으로</a></div>`;
+    return;
+  }
+  const T = TYPES[f.type];
+  document.title = `${f.name} - ${T.label} - 시니어홈`;
+  const listUrl = `${T.page}?sido=${encodeURIComponent(f.region)}${f.district ? `&sgg=${encodeURIComponent(f.district)}` : ""}`;
+  const directions = `https://map.kakao.com/?eName=${encodeURIComponent(f.address || `${f.region} ${f.district} ${f.name}`)}`;
+
+  // ---------- 유형별 상세 항목 (요청서 3-2) ----------
+  const row = (label, value, help = "") => `<tr><th>${label}${help ? `<small>${help}</small>` : ""}</th><td>${value}</td></tr>`;
+  const tagList = f.tags?.length ? esc(f.tags.join(", ")) : null;
+  const typeRows = {
+    silver: () => {
+      const s = f.plans?.single || {}, c = f.plans?.couple || {};
+      const both = (k) => (s[k] || c[k] ? `1인 ${val(s[k])} / 부부 ${val(c[k])}` : val(null));
+      return [
+        row("입주 조건", val(f.plans?.condition)),
+        row("1인·부부 입주", f.plans ? `${f.plans.single ? "1인 가능" : "1인 미확인"} · ${f.plans.couple ? "부부 가능" : "부부 미확인"}` : val(null)),
+        row("전용면적", both("area")),
+        row("보증금", both("deposit")),
+        row("월 필수 부담액", both("required"), "생활비 + 의무 식비 등"),
+        row("의무 식사", both("meal")),
+        row("생활 서비스", val(f.plans?.services)),
+        row("견학 문의", f.phone ? `<a href="tel:${esc(f.phone)}">${esc(f.phone)}</a>` : val(null)),
+      ];
+    },
+    homecare: () => [
+      row("센터 주소", val(f.address)),
+      row("방문 가능 지역", val(null), "센터 소재지와 다를 수 있어요"),
+      row("가능 요일·시간대", val(null)),
+      row("제공 서비스", tagList ? `방문요양, ${tagList}` : "방문요양"),
+      row("상담 연락처", f.phone ? `<a href="tel:${esc(f.phone)}">${esc(f.phone)}</a>` : val(null)),
+    ],
+    daycare: () => [
+      row("운영시간", val(null)),
+      row("차량 송영 가능 지역", val(null), "센터 소재지와 다를 수 있어요"),
+      row("식사", val(null)),
+      row("프로그램", tagList ? `${tagList} <span class="muted">(그 밖의 프로그램은 ${CHECK})</span>` : val(null)),
+      row("이용 비용", `장기요양급여비용의 15% 본인부담 <span class="muted">+ 식사재료비 등 비급여 (${CHECK})</span>`),
+      row("상담 연락처", f.phone ? `<a href="tel:${esc(f.phone)}">${esc(f.phone)}</a>` : val(null)),
+    ],
+    nursing: () => [
+      row("입소 조건", `장기요양등급 수급자 <span class="muted">(등급별 조건은 <a href="grade.html">등급 안내</a> 참고)</span>`),
+      row("상담·대기 상태", val(null)),
+      row("방 유형", tagList ? `${tagList} <span class="muted">(방 구성은 ${CHECK})</span>` : val(null)),
+      row("면회 조건", val(null)),
+      row("급여 본인부담금", "장기요양급여비용의 20% <span class='muted'>(감경 대상은 낮아질 수 있음)</span>"),
+      row("비급여 비용", `식사재료비·상급침실·이미용비 등 <span class="muted">(${CHECK})</span>`),
+    ],
+  };
+
+  const baseRows = [
+    row("주소", val(f.address)),
+    row("정원", f.capacity ? `${f.capacity}명` : val(null)),
+    row(f.source === "nhis" ? "장기요양기관 지정" : "설립", f.established ? `${f.established}년` : val(null)),
+    f.type !== "silver" ? row("정기평가 등급", f.grade ? SH.gradeText(f) : "평가 전 또는 공개 등급 없음", "국민건강보험공단") : "",
+    f.operator ? row("운영", esc(f.operator)) : "",
+  ];
+
+  const sourceNote = f.source === "nhis"
+    ? `기본정보 출처: ${SH.LTC_SOURCE} (공공데이터포털). 전화번호 등 최신 정보는 <a href="https://www.longtermcare.or.kr" target="_blank" rel="noopener">노인장기요양보험 누리집</a>에서 기관명으로 확인할 수 있어요.`
+    : `기본정보 출처: 공공데이터포털 「한국사회보장정보원_사회복지시설정보서비스」${typeof SILVER_DATA_UPDATED !== "undefined" ? ` (${SILVER_DATA_UPDATED} 수집)` : ""}.`;
+
+  main.innerHTML = `
+    <p class="crumb"><a href="index.html">홈</a> › ${f.type === "silver" ? "" : `<a href="care.html">노인돌봄</a> › `}<a href="${listUrl}">${T.label}</a> › 상세</p>
+    <div class="detail-head">
+      <span class="badge badge-${f.type}">${T.icon} ${T.label}</span>
+      ${f.grade ? `<span class="grade grade-${f.grade}">평가 ${f.grade}등급</span>` : ""}
+      <h1>${esc(f.name)}</h1>
+      <p class="detail-addr">📍 ${esc(f.address || `${f.region} ${f.district}`)}</p>
+      <div class="action-row">
+        ${f.phone
+          ? `<a class="btn btn-primary btn-lg" href="tel:${esc(f.phone)}">📞 전화 문의</a>`
+          : `<a class="btn btn-primary btn-lg" href="https://www.longtermcare.or.kr" target="_blank" rel="noopener" title="전화번호가 아직 등록되지 않았어요">📞 전화번호 확인</a>`}
+        <a class="btn btn-outline btn-lg" href="${SH.mapSearchUrl(f)}" target="_blank" rel="noopener">🗺️ 지도에서 보기</a>
+        <a class="btn btn-outline btn-lg" href="${directions}" target="_blank" rel="noopener">🧭 길찾기</a>
+        ${f.type === "silver" ? `<button class="btn btn-outline btn-lg" id="addCompare" type="button"></button>` : ""}
+      </div>
+      ${f.phone ? "" : `<p class="muted small">이 시설의 전화번호는 아직 등록되지 않았어요. 버튼을 누르면 노인장기요양보험 누리집에서 기관명으로 찾을 수 있어요.</p>`}
+    </div>
+
+    <div class="tabs" role="tablist">
+      <button class="tab active" role="tab" data-tab="info">시설 정보</button>
+      <button class="tab" role="tab" data-tab="reviews">후기</button>
+    </div>
+
+    <section data-panel="info">
+      <h2 class="section-title">기본 정보</h2>
+      <table class="info-table">${baseRows.join("")}</table>
+      <h2 class="section-title">${T.label} 이용 정보</h2>
+      <table class="info-table">${typeRows[f.type]().join("")}</table>
+      <p class="muted small">"${CHECK}"는 아직 확인된 정보가 없다는 뜻이에요. 이용 전에 시설에 직접 문의해 주세요.</p>
+      <p class="muted small">${sourceNote}</p>
+    </section>
+
+    <section data-panel="reviews" hidden>
+      <div id="reviewList"><p class="muted">후기를 불러오는 중…</p></div>
+      <h2 class="section-title">후기 남기기</h2>
+      <form class="review-form" id="reviewForm">
+        <div class="form-row">
+          <input name="author" required maxlength="20" placeholder="닉네임 (예: 보호자 김**)" />
+          <select name="relation"><option>자녀</option><option>배우자</option><option>본인</option><option>기타 가족</option></select>
+        </div>
+        <div class="score-inputs">
+          ${Object.entries(SH.SCORE_LABELS).map(([k, label]) => `
+            <label>${label}<select name="${k}">${[5, 4, 3, 2, 1].map((n) => `<option value="${n}">${"★".repeat(n)}</option>`).join("")}</select></label>`).join("")}
+        </div>
+        <textarea name="text" required minlength="10" maxlength="1000" rows="4" placeholder="직접 이용하거나 상담해 본 경험을 10자 이상 남겨주세요."></textarea>
+        <p class="form-error" id="reviewError" hidden></p>
+        <button class="btn btn-primary btn-lg" type="submit">후기 등록</button>
+      </form>
+    </section>`;
+
+  // ---------- 탭 ----------
+  const showTab = (name) => {
+    main.querySelectorAll("[data-tab]").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
+    main.querySelectorAll("[data-panel]").forEach((s) => (s.hidden = s.dataset.panel !== name));
+    if (name === "reviews") loadReviews();
+  };
+  main.querySelector(".tabs").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-tab]");
+    if (b) { showTab(b.dataset.tab); history.replaceState(null, "", `${location.pathname}${location.search}${b.dataset.tab === "reviews" ? "#reviews" : ""}`); }
+  });
+
+  // ---------- 후기 ----------
+  const stars = (n) => `<span class="stars">${"★".repeat(Math.round(n))}${"☆".repeat(5 - Math.round(n))}</span>`;
+  let loaded = false;
+  async function loadReviews(force = false) {
+    if (loaded && !force) return;
+    loaded = true;
+    const box = $("#reviewList");
+    try {
+      const list = await SH.reviewsFor(f.id);
+      box.innerHTML = `<h2 class="section-title">이용 후기 (${list.length})</h2>` + (list.length
+        ? list.map((r) => `
+          <div class="review">
+            <div class="review-head">${stars(r.rating)} <b>${esc(r.author)}</b> <span class="muted">${esc(r.relation)} · ${r.date}</span></div>
+            <p>${esc(r.text)}</p>
+          </div>`).join("")
+        : `<p class="muted">아직 후기가 없어요. 첫 후기를 남겨주세요!</p>`);
+    } catch (e) {
+      box.innerHTML = `<p class="form-error">${esc(e.message)}</p>`;
+    }
+  }
+  $("#reviewForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const form = e.target, fd = new FormData(form), btn = form.querySelector("button[type=submit]");
+    const scores = {};
+    for (const k of Object.keys(SH.SCORE_LABELS)) scores[k] = Number(fd.get(k));
+    btn.disabled = true; btn.textContent = "등록 중…";
+    try {
+      await SH.saveReview({
+        facilityId: f.id, author: fd.get("author").trim(), relation: fd.get("relation"),
+        rating: Math.round(Object.values(scores).reduce((a, b) => a + b, 0) / 5), scores,
+        text: fd.get("text").trim(), date: new Date().toISOString().slice(0, 10),
+      });
+      form.reset();
+      $("#reviewError").hidden = true;
+      await loadReviews(true);
+    } catch (err) {
+      $("#reviewError").textContent = `${err.message}. 잠시 후 다시 시도해 주세요.`;
+      $("#reviewError").hidden = false;
+    } finally {
+      btn.disabled = false; btn.textContent = "후기 등록";
+    }
+  });
+
+  // ---------- 실버타운 비교 담기 ----------
+  const cmpBtn = $("#addCompare");
+  if (cmpBtn) {
+    const paint = () => { cmpBtn.textContent = SH.compareList().includes(f.id) ? "✓ 비교에 담김" : "＋ 비교 담기"; };
+    cmpBtn.onclick = () => {
+      const ids = SH.compareList();
+      if (ids.includes(f.id)) SH.setCompare(ids.filter((x) => x !== f.id));
+      else if (ids.length >= 3) return alert("비교는 최대 3곳까지 담을 수 있어요. 실버타운 목록에서 정리해 주세요.");
+      else SH.setCompare([...ids, f.id]);
+      paint();
+    };
+    paint();
+  }
+
+  if (location.hash === "#reviews") showTab("reviews");
+})();

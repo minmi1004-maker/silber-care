@@ -1,0 +1,180 @@
+// 시니어홈 — 모든 페이지가 함께 쓰는 코드 (메뉴, 데이터, 후기, 유틸)
+const SH = (() => {
+  const SITE_NAME = "시니어홈";
+
+  const TYPES = {
+    silver: {
+      label: "실버타운", icon: "🏢", page: "silvertown.html",
+      intro: "독립적으로 거주하면서 식사·생활 편의·여가 서비스를 이용하는 주거시설입니다.",
+    },
+    homecare: {
+      label: "방문요양", icon: "🏠", page: "homecare.html",
+      intro: "요양보호사가 집으로 방문해 식사·이동 등 일상생활을 돕습니다.",
+    },
+    daycare: {
+      label: "주야간보호센터", icon: "🚐", page: "daycare.html",
+      intro: "일정 시간 센터에서 식사와 돌봄을 받고 프로그램에 참여한 뒤 집으로 돌아옵니다.",
+    },
+    nursing: {
+      label: "요양원", icon: "🛏️", page: "nursinghome.html",
+      intro: "시설에 입소해 생활하며 식사·이동 등 일상적인 돌봄을 받습니다.",
+    },
+  };
+  const CHECK = "시설 확인 필요";
+  const LTC_SOURCE = "국민건강보험공단 「장기요양기관 시설별 현황」·「장기요양기관 평가 결과」";
+
+  // ---------- 유틸 ----------
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const params = () => new URLSearchParams(location.search);
+  const val = (v) => (v == null || v === "" ? `<span class="need-check">${CHECK}</span>` : esc(v));
+  const gradeText = (f) => (f.grade ? `${f.grade}등급${f.gradeYear ? ` (${f.gradeYear}년 평가)` : ""}` : "");
+  const gradeRank = (f) => (f.grade ? "ABCDE".indexOf(f.grade) : 9);
+  const detailUrl = (f) => `facility.html?id=${encodeURIComponent(f.id)}&r=${encodeURIComponent(f.region)}`;
+  const mapSearchUrl = (f) => `https://map.kakao.com/link/search/${encodeURIComponent(f.address || `${f.region} ${f.district} ${f.name}`)}`;
+
+  // ---------- 머리말·꼬리말 ----------
+  function renderChrome(active = "") {
+    const sub = [
+      ["grade.html", "장기요양등급 안내"],
+      ["apply.html", "장기요양 신청·대행 안내"],
+      ["homecare.html", "방문요양"],
+      ["daycare.html", "주야간보호센터"],
+      ["nursinghome.html", "요양원"],
+    ];
+    const header = $("#site-header");
+    if (header) {
+      header.className = "site-header";
+      header.innerHTML = `
+        <div class="container header-inner">
+          <a href="index.html" class="logo">🏡 <strong>${SITE_NAME}</strong></a>
+          <nav class="nav" aria-label="주 메뉴">
+            <a href="silvertown.html" class="nav-link ${active === "silver" ? "active" : ""}">실버타운</a>
+            <div class="nav-item">
+              <a href="care.html" class="nav-link ${active === "care" ? "active" : ""}">노인돌봄 <span aria-hidden="true">▾</span></a>
+              <div class="submenu">${sub.map(([href, label]) => `<a href="${href}">${label}</a>`).join("")}</div>
+            </div>
+          </nav>
+        </div>`;
+    }
+    const footer = $("#site-footer");
+    if (footer) {
+      footer.className = "site-footer";
+      footer.innerHTML = `
+        <div class="container">
+          <p><strong>${SITE_NAME}</strong> · 실버타운과 노인돌봄 정보를 한곳에서</p>
+          <p>시설 정보 출처: 공공데이터포털(한국사회보장정보원 「사회복지시설정보」, ${LTC_SOURCE}).
+          비용·입소 가능 여부 등 최신 정보는 시설에 직접 확인해 주세요.</p>
+          <p>장기요양 문의: 국민건강보험공단 <a href="tel:1577-1000">1577-1000</a> (평일 09~18시, 유료)</p>
+        </div>`;
+    }
+  }
+
+  // ---------- 시설 데이터 ----------
+  const silverList = () => (typeof SILVER_FACILITIES !== "undefined" ? SILVER_FACILITIES : []).map((f) => ({
+    ...f,
+    plans: (typeof SILVER_PRICES !== "undefined" && SILVER_PRICES[f.id]) || null,
+  }));
+
+  let ltcIndexPromise = null;
+  const ltcIndex = () => (ltcIndexPromise ||= fetch("data/ltc/index.json").then((r) => {
+    if (!r.ok) throw new Error(`지역 목록을 불러오지 못했어요 (${r.status})`);
+    return r.json();
+  }));
+
+  const regionCache = new Map();
+  const fromLtc = (x, region) => ({
+    id: x.id, name: x.n, type: x.t, region, district: x.d, address: x.a,
+    phone: null, established: x.y, capacity: x.c, grade: x.g, gradeYear: x.gy,
+    tags: x.s || [], source: "nhis",
+  });
+  async function loadRegion(region) {
+    if (!regionCache.has(region)) {
+      regionCache.set(region, (async () => {
+        const idx = await ltcIndex();
+        const meta = idx.regions[region];
+        if (!meta) return [];
+        const res = await fetch(`data/ltc/${meta.file}`);
+        if (!res.ok) throw new Error(`${region} 데이터를 불러오지 못했어요 (${res.status})`);
+        return (await res.json()).map((x) => fromLtc(x, region));
+      })());
+    }
+    return regionCache.get(region);
+  }
+
+  async function regionsFor(type) {
+    if (type === "silver") return [...new Set(silverList().map((f) => f.region))].sort((a, b) => a.localeCompare(b, "ko"));
+    const idx = await ltcIndex();
+    return Object.keys(idx.regions).filter((r) => idx.regions[r][type] > 0).sort((a, b) => a.localeCompare(b, "ko"));
+  }
+
+  async function facilitiesFor(type, region) {
+    if (type === "silver") return silverList().filter((f) => !region || f.region === region);
+    if (!region) return [];
+    return (await loadRegion(region)).filter((f) => f.type === type);
+  }
+
+  async function findFacility(id, region) {
+    const s = silverList().find((f) => f.id === id);
+    if (s) return s;
+    if (!region) return null;
+    return (await loadRegion(region)).find((f) => f.id === id) || null;
+  }
+
+  // ---------- 후기 (Supabase) ----------
+  const SB = window.SUPABASE_CONFIG || {};
+  const useDb = Boolean(SB.url && SB.anonKey);
+  const sbHeaders = () => ({
+    apikey: SB.anonKey,
+    ...(SB.anonKey?.startsWith("eyJ") ? { Authorization: `Bearer ${SB.anonKey}` } : {}),
+    "Content-Type": "application/json",
+  });
+  const SCORE_LABELS = { facility: "시설·청결", staff: "직원 친절", program: "프로그램", meal: "식사", value: "가격 대비 만족" };
+  const fromRow = (r) => ({
+    facilityId: r.facility_id, author: r.author, relation: r.relation, rating: r.rating,
+    scores: { facility: r.score_facility, staff: r.score_staff, program: r.score_program, meal: r.score_meal, value: r.score_value },
+    text: r.body, date: r.created_at.slice(0, 10),
+  });
+  const LOCAL_KEY = "dolbom-reviews-v1";
+
+  async function reviewsFor(id) {
+    if (!useDb) {
+      try { return (JSON.parse(localStorage.getItem(LOCAL_KEY)) || []).filter((r) => r.facilityId === id); }
+      catch { return []; }
+    }
+    const res = await fetch(`${SB.url}/rest/v1/reviews?select=*&facility_id=eq.${encodeURIComponent(id)}&order=created_at.desc`, { headers: sbHeaders() });
+    if (!res.ok) throw new Error(`후기를 불러오지 못했어요 (${res.status})`);
+    return (await res.json()).map(fromRow);
+  }
+
+  async function saveReview(r) {
+    if (!useDb) {
+      const all = JSON.parse(localStorage.getItem(LOCAL_KEY) || "[]");
+      all.push(r);
+      localStorage.setItem(LOCAL_KEY, JSON.stringify(all));
+      return;
+    }
+    const res = await fetch(`${SB.url}/rest/v1/reviews`, {
+      method: "POST",
+      headers: { ...sbHeaders(), Prefer: "return=minimal" },
+      body: JSON.stringify({
+        facility_id: r.facilityId, author: r.author, relation: r.relation, rating: r.rating,
+        score_facility: r.scores.facility, score_staff: r.scores.staff, score_program: r.scores.program,
+        score_meal: r.scores.meal, score_value: r.scores.value, body: r.text,
+      }),
+    });
+    if (!res.ok) throw new Error(`후기를 저장하지 못했어요 (${res.status})`);
+  }
+
+  // ---------- 실버타운 비교 담기 (페이지를 옮겨도 유지) ----------
+  const COMPARE_KEY = "sh-compare-silver";
+  const compareList = () => { try { return JSON.parse(sessionStorage.getItem(COMPARE_KEY)) || []; } catch { return []; } };
+  const setCompare = (ids) => sessionStorage.setItem(COMPARE_KEY, JSON.stringify(ids));
+
+  return {
+    SITE_NAME, TYPES, CHECK, LTC_SOURCE, SCORE_LABELS,
+    $, esc, params, val, gradeText, gradeRank, detailUrl, mapSearchUrl,
+    renderChrome, silverList, ltcIndex, regionsFor, facilitiesFor, findFacility,
+    reviewsFor, saveReview, compareList, setCompare,
+  };
+})();

@@ -4,87 +4,104 @@
     "서울": {
       "file": "seoul.json",
       "daycare": 542,
-      "homecare": 2508
-    },
-    "부산": {
-      "file": "busan.json",
-      "daycare": 285,
-      "homecare": 1169
-    },
-    "대구": {
-      "file": "daegu.json",
-      "daycare": 371,
-      "homecare": 1051
-    },
-    "인천": {
-      "file": "incheon.json",
-      "daycare": 263,
-      "homecare": 1120
-    },
-    "광주": {
-      "file": "gwangju.json",
-      "daycare": 170,
-      "homecare": 716
-    },
-    "대전": {
-      "file": "daejeon.json",
-      "daycare": 167,
-      "homecare": 544
-    },
-    "울산": {
-      "file": "ulsan.json",
-      "daycare": 131,
-      "homecare": 289
-    },
-    "세종": {
-      "file": "sejong.json",
-      "daycare": 24,
-      "homecare": 59
+      "homecare": 2508,
+      "nursing": 481
     },
     "경기": {
       "file": "gyeonggi.json",
       "daycare": 1210,
-      "homecare": 3789
+      "homecare": 3789,
+      "nursing": 2227
     },
     "강원": {
       "file": "gangwon.json",
       "daycare": 179,
-      "homecare": 510
+      "homecare": 510,
+      "nursing": 331
+    },
+    "부산": {
+      "file": "busan.json",
+      "daycare": 285,
+      "homecare": 1169,
+      "nursing": 133
+    },
+    "대구": {
+      "file": "daegu.json",
+      "daycare": 371,
+      "homecare": 1051,
+      "nursing": 260
+    },
+    "인천": {
+      "file": "incheon.json",
+      "daycare": 263,
+      "homecare": 1120,
+      "nursing": 524
+    },
+    "광주": {
+      "file": "gwangju.json",
+      "daycare": 170,
+      "homecare": 716,
+      "nursing": 113
+    },
+    "대전": {
+      "file": "daejeon.json",
+      "daycare": 167,
+      "homecare": 544,
+      "nursing": 163
+    },
+    "울산": {
+      "file": "ulsan.json",
+      "daycare": 131,
+      "homecare": 289,
+      "nursing": 73
+    },
+    "세종": {
+      "file": "sejong.json",
+      "daycare": 24,
+      "homecare": 59,
+      "nursing": 24
     },
     "충북": {
       "file": "chungbuk.json",
       "daycare": 250,
-      "homecare": 503
+      "homecare": 503,
+      "nursing": 290
     },
     "충남": {
       "file": "chungnam.json",
       "daycare": 343,
-      "homecare": 853
+      "homecare": 853,
+      "nursing": 364
     },
     "전북": {
       "file": "jeonbuk.json",
       "daycare": 384,
-      "homecare": 851
+      "homecare": 851,
+      "nursing": 264
     },
     "전남": {
       "file": "jeonnam.json",
       "daycare": 311,
-      "homecare": 837
+      "homecare": 837,
+      "nursing": 332
     },
     "경북": {
       "file": "gyeongbuk.json",
       "daycare": 502,
-      "homecare": 1129
+      "homecare": 1129,
+      "nursing": 438
     },
     "경남": {
       "file": "gyeongnam.json",
       "daycare": 443,
-      "homecare": 1399
+      "homecare": 1399,
+      "nursing": 285
     },
     "제주": {
       "file": "jeju.json",
       "daycare": 78,
-      "homecare": 131
+      "homecare": 131,
+      "nursing": 73
     }
   }
 }
