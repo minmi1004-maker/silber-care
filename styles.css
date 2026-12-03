@@ -149,10 +149,29 @@ main a:not(.btn):not(.card):not(.entry-card):not(.service-card):not(.choice-card
 
 /* ---------- Search ---------- */
 .region-search {
-  display: grid; grid-template-columns: 1fr 1fr auto; gap: 12px; align-items: end;
+  display: grid; gap: 16px;
   background: #fff; border: 1px solid var(--border); border-radius: var(--radius); padding: 18px;
 }
-.region-search label { display: grid; gap: 6px; font-weight: 600; }
+.sido-field { display: grid; gap: 6px; font-weight: 600; max-width: 360px; }
+.sgg-field { border: 0; padding: 0; margin: 0; min-width: 0; }
+.sgg-field legend { font-weight: 600; padding: 0; margin-bottom: 8px; }
+.sgg-field legend small { font-weight: 400; color: var(--muted); margin-left: 6px; font-size: 15px; }
+.sgg-box > p { margin: 0; }
+.sgg-list { display: flex; flex-wrap: wrap; gap: 8px; max-height: 300px; overflow-y: auto; padding: 2px; }
+.sgg-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; width: 100%; }
+.sgg-group b { width: 100%; font-size: 15px; color: var(--muted); margin-top: 6px; }
+.sgg-opt {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 16px;
+  border: 1.5px solid var(--border); border-radius: 999px; background: #fff; cursor: pointer; user-select: none;
+}
+.sgg-opt:hover { border-color: var(--primary); }
+.sgg-opt input { width: 20px; height: 20px; margin: 0; accent-color: var(--primary); }
+.sgg-opt small { color: var(--muted); font-size: 13px; }
+.sgg-opt.on { border-color: var(--primary); background: var(--primary-soft); color: var(--primary-dark); font-weight: 700; }
+.picked-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; border-top: 1px dashed var(--border); padding-top: 14px; }
+.picked { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; flex: 1; min-width: 0; }
+.picked-label { font-weight: 700; margin-right: 2px; }
+.btn-link { border: 0; background: none; color: var(--muted); text-decoration: underline; font: inherit; font-size: 15px; cursor: pointer; min-height: 40px; }
 .region-search select, .sort select {
   min-height: 52px; font: inherit; padding: 10px 12px; border: 1.5px solid var(--border); border-radius: 10px; background: #fff; color: var(--text);
 }
@@ -258,7 +277,9 @@ main a:not(.btn):not(.card):not(.entry-card):not(.service-card):not(.choice-card
   .form-row { grid-template-columns: 1fr; }
   .compare-inner { flex-direction: column; align-items: stretch; }
   .compare-actions .btn { flex: 1; }
-  .action-row .btn, .cta-row .btn { flex: 1 1 100%; }
+  .action-row .btn, .cta-row .btn, .picked-row .btn { flex: 1 1 100%; }
+  .sido-field { max-width: none; }
+  .sgg-list { max-height: 260px; }
   .info-table th { width: 38%; }
   .detail-head { padding: 18px; }
   .grade-table thead { display: none; }

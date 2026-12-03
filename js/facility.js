@@ -15,7 +15,7 @@
   }
   const T = TYPES[f.type];
   document.title = `${f.name} - ${T.label} - 시니어홈`;
-  const listUrl = `${T.page}?sido=${encodeURIComponent(f.region)}${f.district ? `&sgg=${encodeURIComponent(f.district)}` : ""}`;
+  const listUrl = `${T.page}?area=${encodeURIComponent(f.district ? `${f.region} ${f.district}` : f.region)}`;
   const directions = `https://map.kakao.com/?eName=${encodeURIComponent(f.address || `${f.region} ${f.district} ${f.name}`)}`;
 
   // ---------- 유형별 상세 항목 (요청서 3-2) ----------

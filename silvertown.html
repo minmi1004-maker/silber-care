@@ -22,9 +22,15 @@
 
     <section class="container section">
       <form class="region-search" id="searchForm" aria-label="지역 검색">
-        <label><span>시·도</span><select id="sidoSel"><option value="">불러오는 중…</option></select></label>
-        <label><span>시·군·구</span><select id="sggSel" disabled><option value="">시·군·구</option></select></label>
-        <button type="submit" class="btn btn-primary btn-lg">검색</button>
+        <label class="sido-field"><span>시·도</span><select id="sidoSel"><option value="">불러오는 중…</option></select></label>
+        <fieldset class="sgg-field">
+          <legend>시·군·구 <small>여러 곳을 함께 고를 수 있어요</small></legend>
+          <div id="sggBox" class="sgg-box"><p class="muted">시·도를 먼저 선택해 주세요.</p></div>
+        </fieldset>
+        <div class="picked-row">
+          <div id="picked" class="picked" aria-live="polite"></div>
+          <button type="submit" class="btn btn-primary btn-lg">검색</button>
+        </div>
       </form>
       <p class="form-error" id="formError" hidden>시·도를 먼저 선택해 주세요.</p>
 
@@ -34,6 +40,7 @@
           <select id="sortSel">
             <option value="name" selected>이름순</option>
             <option value="grade" >평가등급 높은 순</option>
+            <option value="area">지역순</option>
           </select>
         </label>
       </div>

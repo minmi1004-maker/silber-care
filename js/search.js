@@ -7,11 +7,14 @@
   const PAGE = 24;
   SH.renderChrome(type === "silver" ? "silver" : "care");
 
-  const state = { sido: "", sgg: "", sort: type === "silver" ? "name" : "grade", shown: PAGE, list: [] };
-  const sidoSel = $("#sidoSel"), sggSel = $("#sggSel"), form = $("#searchForm");
+  const SILVER = type === "silver";
+  // picks: 고른 지역 [{ sido, sgg }] — sgg가 ""이면 그 시·도 전체. 시·도를 바꿔도 유지되어 여러 시·도를 섞을 수 있어요.
+  const state = { sort: SILVER ? "name" : "grade", shown: PAGE, list: [], picks: [], searched: [] };
+  const sidoSel = $("#sidoSel"), sggBox = $("#sggBox"), picked = $("#picked"), form = $("#searchForm");
+  const key = (p) => `${p.sido}|${p.sgg}`;
+  const label = (p) => (p.sgg ? `${p.sido} ${p.sgg}` : `${p.sido} 전체`);
 
-  // ---------- 시·도 / 시·군·구 ----------
-  let all = []; // 선택한 시·도의 시설 전체
+  // ---------- 시·도 ----------
   async function fillSido() {
     try {
       const regions = await SH.regionsFor(type);
@@ -22,15 +25,67 @@
       console.error(e);
     }
   }
-  async function onSido(sido, keepSgg = "") {
-    state.sido = sido;
-    sggSel.disabled = true;
-    sggSel.innerHTML = `<option value="">${sido ? "불러오는 중…" : "시·군·구"}</option>`;
-    all = sido || type === "silver" ? await SH.facilitiesFor(type, sido) : [];
-    const sggs = [...new Set(all.map((f) => f.district).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ko"));
-    sggSel.innerHTML = `<option value="">${sido ? `${esc(sido)} 전체` : "시·군·구"}</option>` +
-      sggs.map((d) => `<option ${d === keepSgg ? "selected" : ""}>${esc(d)}</option>`).join("");
-    sggSel.disabled = !sido || sggs.length === 0;
+  // ---------- 시·군·구 (여러 개 선택) ----------
+  let options = []; // 지금 시·도의 시·군·구 [{ sido, sgg, n }] — 실버타운 '전체 시·도'면 전국
+  async function onSido(sido) {
+    if (!sido && !SILVER) { options = []; paintOptions(); return; }
+    sggBox.innerHTML = `<p class="muted">불러오는 중…</p>`;
+    const counts = new Map();
+    for (const f of await SH.facilitiesFor(type, sido)) {
+      if (f.district) counts.set(`${f.region}|${f.district}`, (counts.get(`${f.region}|${f.district}`) || 0) + 1);
+    }
+    options = [...counts].map(([k, n]) => { const [s, g] = k.split("|"); return { sido: s, sgg: g, n }; })
+      .sort((a, b) => a.sido.localeCompare(b.sido, "ko") || a.sgg.localeCompare(b.sgg, "ko"));
+    paintOptions();
+  }
+
+  function paintOptions() {
+    const sido = sidoSel.value;
+    if (!sido && !SILVER) { sggBox.innerHTML = `<p class="muted">시·도를 먼저 선택해 주세요.</p>`; return; }
+    const on = (p) => state.picks.some((x) => key(x) === key(p));
+    const opt = (p, text, n) => `
+      <label class="sgg-opt ${on(p) ? "on" : ""}">
+        <input type="checkbox" data-sido="${esc(p.sido)}" data-sgg="${esc(p.sgg)}" ${on(p) ? "checked" : ""}/>
+        ${esc(text)}${n ? ` <small>${n}곳</small>` : ""}
+      </label>`;
+    let html;
+    if (sido) {
+      html = opt({ sido, sgg: "" }, `${sido} 전체`) + options.map((o) => opt(o, o.sgg, o.n)).join("");
+    } else {
+      // 실버타운 '전체 시·도': 전국 시·군·구를 시·도별로 묶어서 보여줘요
+      const groups = new Map();
+      for (const o of options) groups.set(o.sido, [...(groups.get(o.sido) || []), o]);
+      html = [...groups].map(([s, os]) => `<div class="sgg-group"><b>${esc(s)}</b>${os.map((o) => opt(o, o.sgg, o.n)).join("")}</div>`).join("");
+    }
+    sggBox.innerHTML = html ? `<div class="sgg-list">${html}</div>` : `<p class="muted">선택할 수 있는 시·군·구가 없어요.</p>`;
+  }
+
+  function paintPicked() {
+    picked.innerHTML = state.picks.length
+      ? `<span class="picked-label">선택한 지역 ${state.picks.length}곳</span>` +
+        state.picks.map((p) => `<span class="chip">${esc(label(p))}<button type="button" data-unpick="${esc(key(p))}" aria-label="${esc(label(p))} 빼기">✕</button></span>`).join("") +
+        `<button type="button" class="btn-link" data-unpick="*">모두 지우기</button>`
+      : `<span class="muted">${SILVER ? "시·군·구를 고르지 않으면 선택한 시·도 전체(전체 시·도면 전국)를 보여드려요." : "시·군·구를 고르지 않으면 선택한 시·도 전체를 보여드려요."}</span>`;
+  }
+
+  function setPick(p, checked) {
+    let picks = state.picks.filter((x) => key(x) !== key(p));
+    if (checked) {
+      // '○○ 전체'와 그 시·도의 개별 시·군·구는 함께 고를 필요가 없어서 서로 해제해요
+      picks = picks.filter((x) => x.sido !== p.sido || (p.sgg ? x.sgg : false));
+      picks.push(p);
+    }
+    state.picks = picks;
+    $("#formError").hidden = true;
+    paintOptions();
+    paintPicked();
+  }
+
+  function areaText(picks) {
+    if (!picks.length) return "전국";
+    const g = new Map();
+    for (const p of picks) g.set(p.sido, p.sgg ? [...(g.get(p.sido) || []), p.sgg] : []);
+    return [...g].map(([s, gs]) => (gs.length ? `${s} ${gs.join("·")}` : `${s} 전체`)).join(", ");
   }
 
   // ---------- 결과 ----------
@@ -61,10 +116,11 @@
     const sorters = {
       name: (a, b) => a.name.localeCompare(b.name, "ko"),
       grade: (a, b) => (SH.gradeRank(a) - SH.gradeRank(b)) || ((b.gradeYear || 0) - (a.gradeYear || 0)) || a.name.localeCompare(b.name, "ko"),
+      area: (a, b) => a.region.localeCompare(b.region, "ko") || (a.district || "").localeCompare(b.district || "", "ko") || a.name.localeCompare(b.name, "ko"),
     };
     const list = [...state.list].sort(sorters[state.sort]);
     $("#resultBar").hidden = false;
-    $("#count").textContent = `${state.sido || "전국"}${state.sgg ? ` ${state.sgg}` : ""} · ${list.length.toLocaleString()}곳`;
+    $("#count").textContent = `${areaText(state.searched)} · ${list.length.toLocaleString()}곳`;
     if (!list.length) {
       box.innerHTML = `
         <div class="empty-box">
@@ -82,18 +138,24 @@
   }
 
   async function search({ scroll = true } = {}) {
-    if (!state.sido && type !== "silver") {
-      $("#formError").hidden = false;
-      sidoSel.focus();
-      return;
+    let picks = state.picks;
+    if (!picks.length) {
+      const sido = sidoSel.value;
+      if (!sido && !SILVER) {
+        $("#formError").hidden = false;
+        sidoSel.focus();
+        return;
+      }
+      picks = sido ? [{ sido, sgg: "" }] : []; // 실버타운 '전체 시·도' + 미선택 = 전국
     }
     $("#formError").hidden = true;
-    state.sgg = sggSel.value;
-    state.list = all.filter((f) => !state.sgg || f.district === state.sgg);
+    const sidos = [...new Set(picks.map((p) => p.sido))];
+    const pool = picks.length ? (await Promise.all(sidos.map((s) => SH.facilitiesFor(type, s)))).flat() : await SH.facilitiesFor(type, "");
+    state.list = picks.length ? pool.filter((f) => picks.some((p) => p.sido === f.region && (!p.sgg || p.sgg === f.district))) : pool;
+    state.searched = picks;
     state.shown = PAGE;
     const q = new URLSearchParams();
-    if (state.sido) q.set("sido", state.sido);
-    if (state.sgg) q.set("sgg", state.sgg);
+    for (const p of picks) q.append("area", p.sgg ? `${p.sido} ${p.sgg}` : p.sido);
     history.replaceState(null, "", `${location.pathname}${q.toString() ? `?${q}` : ""}`);
     render();
     if (scroll) $("#resultBar").scrollIntoView({ behavior: "smooth", block: "start" });
@@ -101,6 +163,17 @@
 
   // ---------- 이벤트 ----------
   sidoSel.addEventListener("change", () => onSido(sidoSel.value));
+  sggBox.addEventListener("change", (e) => {
+    const d = e.target.dataset;
+    if (d.sido != null) setPick({ sido: d.sido, sgg: d.sgg }, e.target.checked);
+  });
+  picked.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-unpick]");
+    if (!b) return;
+    if (b.dataset.unpick === "*") { state.picks = []; paintOptions(); paintPicked(); return; }
+    const [sido, sgg] = b.dataset.unpick.split("|");
+    setPick({ sido, sgg }, false);
+  });
   form.addEventListener("submit", (e) => { e.preventDefault(); search(); });
   $("#sortSel").addEventListener("change", (e) => { state.sort = e.target.value; state.shown = PAGE; render(); });
   $("#moreBtn").addEventListener("click", () => { state.shown += PAGE; render(); });
@@ -112,11 +185,18 @@
 
   // ---------- 시작 ----------
   await fillSido();
+  // 주소 예: ?area=경기 용인시&area=경기 수원시 (예전 주소 ?sido=&sgg= 도 받아요)
   const p = SH.params();
-  const sido = p.get("sido") || "";
-  if (sido) sidoSel.value = sido;
-  if (sido || type === "silver") {
-    await onSido(sido, p.get("sgg") || "");
-    await search({ scroll: false });
-  }
+  let initial = p.getAll("area").map((s) => {
+    const i = s.indexOf(" ");
+    return i < 0 ? { sido: s, sgg: "" } : { sido: s.slice(0, i), sgg: s.slice(i + 1) };
+  });
+  if (!initial.length && p.get("sido")) initial = [{ sido: p.get("sido"), sgg: p.get("sgg") || "" }];
+  const known = [...sidoSel.options].map((o) => o.value);
+  state.picks = initial.filter((x) => known.includes(x.sido));
+  const sidos = [...new Set(state.picks.map((x) => x.sido))];
+  sidoSel.value = sidos.length === 1 || (!SILVER && sidos.length) ? sidos[0] : "";
+  await onSido(sidoSel.value);
+  paintPicked();
+  if (state.picks.length || SILVER) await search({ scroll: false });
 })();
