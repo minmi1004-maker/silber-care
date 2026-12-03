@@ -143,6 +143,9 @@
     };
     const list = [...state.list].sort(sorters[state.sort]);
     $("#resultBar").hidden = false;
+    $("#mapBar").hidden = !list.length;
+    if (!list.length) $("#mapBox").hidden = true;
+    else if (state.mapOn) paintMap(list.slice(0, state.shown));
     $("#count").textContent = `${areaText(state.searched)} · ${SILVER ? "" : `${T.label} `}${list.length.toLocaleString()}곳`;
     if (!list.length) {
       box.innerHTML = `
@@ -158,6 +161,75 @@
     const rest = list.length - Math.min(list.length, state.shown);
     $("#moreBtn").hidden = rest <= 0;
     $("#moreBtn").textContent = `더 보기 (${rest.toLocaleString()}곳 남음)`;
+  }
+
+  // ---------- 지도로 보기 (카카오맵) ----------
+  // 목록에 지금 보이는 시설(더 보기로 늘린 만큼)을 지도에 표시해요
+  let map = null, markers = [], iw = null, mapRun = 0;
+  async function paintMap(items) {
+    const run = ++mapRun;
+    const box = $("#mapBox"), info = $("#mapInfo");
+    box.hidden = false;
+    info.textContent = "지도를 불러오는 중…";
+    let kakao;
+    try { kakao = await SH.kakaoMaps(); } catch (e) {
+      info.textContent = "지도를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.";
+      return;
+    }
+    if (run !== mapRun) return;
+    if (!map) {
+      map = new kakao.maps.Map(box, { center: new kakao.maps.LatLng(36.5, 127.8), level: 12 });
+      map.addControl(new kakao.maps.ZoomControl(), kakao.maps.ControlPosition.RIGHT);
+      iw = new kakao.maps.InfoWindow({ removable: true });
+    } else {
+      map.relayout();
+    }
+    markers.forEach((m) => m.setMap(null));
+    markers = [];
+    iw.close();
+    const bounds = new kakao.maps.LatLngBounds();
+    let done = 0, found = 0;
+    const show = () => {
+      info.textContent = done < items.length
+        ? `위치 찾는 중… ${done}/${items.length}`
+        : `목록의 ${items.length}곳 중 ${found}곳을 지도에 표시했어요.${state.list.length > items.length ? " 더 보기를 누르면 지도에도 추가돼요." : ""}`;
+    };
+    show();
+    const queue = [...items];
+    const worker = async () => {
+      while (queue.length) {
+        const f = queue.shift();
+        let pos = null;
+        try { pos = await SH.geocode(f.address, f.name); } catch { /* 위치를 못 찾으면 건너뜀 */ }
+        if (run !== mapRun) return;
+        done++;
+        if (pos) {
+          found++;
+          const at = new kakao.maps.LatLng(pos.lat, pos.lng);
+          const m = new kakao.maps.Marker({ map, position: at, title: f.name });
+          kakao.maps.event.addListener(m, "click", () => {
+            iw.setContent(`<div class="map-iw"><b>${esc(f.name)}</b>${f.grade ? ` · 평가 ${esc(f.grade)}등급` : ""}<br><a href="${SH.detailUrl(f)}">상세 보기 ›</a></div>`);
+            iw.open(map, m);
+          });
+          markers.push(m);
+          bounds.extend(at);
+        }
+        show();
+      }
+    };
+    await Promise.all([worker(), worker(), worker(), worker()]);
+    if (run !== mapRun) return;
+    if (found === 1) { map.setCenter(markers[0].getPosition()); map.setLevel(4); }
+    else if (found > 1) map.setBounds(bounds);
+  }
+
+  function toggleMap() {
+    state.mapOn = !state.mapOn;
+    const btn = $("#mapToggle");
+    btn.textContent = state.mapOn ? "🗺️ 지도 닫기" : "🗺️ 지도로 보기";
+    btn.setAttribute("aria-expanded", String(state.mapOn));
+    if (state.mapOn) render();
+    else { mapRun++; $("#mapBox").hidden = true; $("#mapInfo").textContent = ""; }
   }
 
   async function search({ scroll = true, instant = false } = {}) {
@@ -211,6 +283,7 @@
   form.addEventListener("submit", (e) => { e.preventDefault(); search(); });
   $("#sortSel").addEventListener("change", (e) => { state.sort = e.target.value; state.shown = PAGE; render(); });
   $("#moreBtn").addEventListener("click", () => { state.shown += PAGE; render(); });
+  $("#mapToggle").addEventListener("click", toggleMap);
   $("#results").addEventListener("change", (e) => {
     const id = e.target.dataset.compare;
     if (id && window.SilverCompare) window.SilverCompare.toggle(id, e.target.checked);

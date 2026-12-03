@@ -171,10 +171,64 @@ const SH = (() => {
   const compareList = () => { try { return JSON.parse(sessionStorage.getItem(COMPARE_KEY)) || []; } catch { return []; } };
   const setCompare = (ids) => sessionStorage.setItem(COMPARE_KEY, JSON.stringify(ids));
 
+  // ---------- 카카오 지도 ----------
+  // JavaScript 키는 브라우저에 공개되는 키예요. 카카오 개발자 콘솔에 등록한 도메인에서만 동작합니다.
+  const KAKAO_JS_KEY = "b15e93d3db6401a1238aa6138757e6b1";
+  let kakaoReady = null;
+  function kakaoMaps() {
+    if (!kakaoReady) {
+      kakaoReady = new Promise((resolve, reject) => {
+        const s = document.createElement("script");
+        s.src = `https://dapi.kakao.com/v2/maps/sdk.js?appkey=${KAKAO_JS_KEY}&libraries=services&autoload=false`;
+        s.onload = () => window.kakao.maps.load(() => resolve(window.kakao));
+        s.onerror = () => reject(new Error("지도를 불러오지 못했어요"));
+        document.head.appendChild(s);
+      });
+      kakaoReady.catch(() => { kakaoReady = null; });
+    }
+    return kakaoReady;
+  }
+
+  // 주소 → 좌표. 한 번 찾은 좌표는 이 브라우저에 저장해 두고 다시 쓰지 않아요.
+  const GEO_KEY = "sh-geo-v1";
+  let geoCache;
+  try { geoCache = JSON.parse(localStorage.getItem(GEO_KEY)) || {}; } catch { geoCache = {}; }
+  const saveGeo = () => { try { localStorage.setItem(GEO_KEY, JSON.stringify(geoCache)); } catch { /* 저장 공간이 꽉 차도 지도는 동작 */ } };
+  // "도로명 번호 ○층 (동, 건물명)" → 도로명 번호까지만 남겨 검색이 잘 되게 해요
+  const addrCandidates = (addr) => {
+    const base = addr.replace(/\s*\(.*$/, "").trim();
+    const road = base.match(/^(.*?(?:로|길)\s*\d+(?:-\d+)?)/)?.[1];
+    return [...new Set([base, road].filter(Boolean))];
+  };
+  // 주소 검색이 안 되면(새 행정구역 이름 등) 시설 이름으로 장소를 찾되,
+  // 찾은 장소 주소에 원래 주소의 동·도로명이 들어 있을 때만 믿어요.
+  const placeTokens = (addr) => (addr.match(/[가-힣0-9]+(?:동|읍|면|리|로|길)(?=[\s,)]|$)/g) || []).filter((t) => t.length >= 2);
+  async function geocode(addr, name = "") {
+    if (!addr) return null;
+    if (addr in geoCache) return geoCache[addr];
+    const kakao = await kakaoMaps();
+    const { Status } = kakao.maps.services;
+    const geocoder = new kakao.maps.services.Geocoder();
+    const find = (q) => new Promise((res) => geocoder.addressSearch(q, (r, status) =>
+      res(status === Status.OK && r[0] ? { lat: Number(r[0].y), lng: Number(r[0].x) } : null)));
+    let hit = null;
+    for (const q of addrCandidates(addr)) { hit = await find(q); if (hit) break; }
+    if (!hit && name) {
+      const places = new kakao.maps.services.Places();
+      const tokens = placeTokens(addr);
+      const list = await new Promise((res) => places.keywordSearch(name, (r, status) => res(status === Status.OK ? r : [])));
+      const ok = list.find((p) => tokens.some((t) => `${p.address_name} ${p.road_address_name}`.includes(t)));
+      if (ok) hit = { lat: Number(ok.y), lng: Number(ok.x) };
+    }
+    geoCache[addr] = hit;
+    saveGeo();
+    return hit;
+  }
+
   return {
     SITE_NAME, TYPES, CHECK, LTC_SOURCE, SCORE_LABELS,
     $, esc, params, val, gradeText, gradeRank, detailUrl, mapSearchUrl,
     renderChrome, silverList, ltcIndex, regionsFor, facilitiesFor, findFacility,
-    reviewsFor, saveReview, compareList, setCompare,
+    reviewsFor, saveReview, compareList, setCompare, kakaoMaps, geocode,
   };
 })();

@@ -45,7 +45,11 @@
           </select>
         </label>
       </div>
-      <p class="map-note">🗺️ 지도 보기는 준비 중이에요. 상세 화면에서 <b>지도에서 보기·길찾기</b>로 위치를 확인할 수 있어요.</p>
+      <div class="map-bar" id="mapBar" hidden>
+        <button type="button" class="btn btn-outline" id="mapToggle" aria-expanded="false" aria-controls="mapBox">🗺️ 지도로 보기</button>
+        <span class="muted small" id="mapInfo"></span>
+      </div>
+      <div class="map-box map-list" id="mapBox" hidden></div>
       <div id="results"></div>
       <div class="more-wrap"><button class="btn btn-outline" id="moreBtn" hidden>더 보기</button></div>
     </section>

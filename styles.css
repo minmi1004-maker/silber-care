@@ -196,6 +196,16 @@ main a.type-tab.active b { color: var(--primary); }
 .result-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin: 28px 0 8px; font-size: 19px; }
 .sort { font-size: 16px; display: flex; align-items: center; gap: 8px; }
 .sort select { min-height: 44px; }
+/* 카카오 지도 */
+.map-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 8px 0 12px; }
+.map-box { position: relative; width: 100%; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; background: #eef2f0; }
+.map-list { height: 440px; margin-bottom: 18px; }
+.map-detail { height: 320px; margin: 0 0 24px; }
+.map-box.map-failed { height: auto; }
+.map-msg { margin: 0; padding: 40px 20px; text-align: center; color: var(--muted); }
+.map-iw { padding: 8px 12px; font-size: 14px; line-height: 1.5; min-width: 160px; white-space: nowrap; }
+.map-iw a { color: var(--primary-dark); font-weight: 700; }
+@media (max-width: 600px) { .map-list { height: 360px; } .map-detail { height: 260px; } }
 .map-note { background: #f1f4f3; border-radius: 10px; padding: 10px 14px; font-size: 15px; color: var(--muted); margin: 8px 0 16px; }
 .empty-box { text-align: center; background: #fff; border: 1px dashed var(--border); border-radius: var(--radius); padding: 40px 20px; }
 .empty-box p { font-size: 19px; margin: 0 0 14px; }

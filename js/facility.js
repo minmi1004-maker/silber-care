@@ -102,6 +102,7 @@
       </div>
       ${f.phone ? "" : `<p class="muted small">이 시설의 전화번호는 아직 등록되지 않았어요. 버튼을 누르면 노인장기요양보험 누리집에서 기관명으로 찾을 수 있어요.</p>`}
     </div>
+    ${f.address ? `<div class="map-box map-detail" id="detailMap" aria-label="${esc(f.name)} 위치 지도"><p class="map-msg">지도를 불러오는 중…</p></div>` : ""}
 
     <div class="tabs" role="tablist">
       <button class="tab active" role="tab" data-tab="info">시설 정보</button>
@@ -204,4 +205,23 @@
   }
 
   if (location.hash === "#reviews") showTab("reviews");
+
+  // ---------- 위치 지도 (카카오맵) ----------
+  const mapEl = $("#detailMap");
+  if (mapEl) {
+    try {
+      const [kakao, pos] = await Promise.all([SH.kakaoMaps(), SH.geocode(f.address, f.name)]);
+      if (!pos) throw new Error("주소로 위치를 찾지 못했어요");
+      const center = new kakao.maps.LatLng(pos.lat, pos.lng);
+      mapEl.innerHTML = "";
+      const map = new kakao.maps.Map(mapEl, { center, level: 4 });
+      map.addControl(new kakao.maps.ZoomControl(), kakao.maps.ControlPosition.RIGHT);
+      const marker = new kakao.maps.Marker({ map, position: center, title: f.name });
+      new kakao.maps.InfoWindow({ content: `<div class="map-iw">${esc(f.name)}</div>` }).open(map, marker);
+    } catch (e) {
+      console.warn(e);
+      mapEl.classList.add("map-failed");
+      mapEl.innerHTML = `<p class="map-msg">지도에 위치를 표시하지 못했어요. 위의 <b>지도에서 보기</b> 버튼으로 확인해 주세요.</p>`;
+    }
+  }
 })();
