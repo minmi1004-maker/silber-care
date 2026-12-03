@@ -13,17 +13,67 @@
   const state = { region: "", type: "", keyword: "", sort: "rating", compare: [] };
 
   // ---------- 후기 저장소 ----------
-  const loadUserReviews = () => {
-    try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
-    catch { return []; }
+  // Supabase 설정이 있으면 DB에, 없으면 이 브라우저(localStorage)에 저장합니다.
+  const SB = window.SUPABASE_CONFIG || {};
+  const useDb = Boolean(SB.url && SB.anonKey);
+  // 예전 방식의 anon 키(eyJ...)는 Authorization 헤더도 필요하고,
+  // 새 방식의 publishable 키(sb_publishable_...)는 apikey 헤더만 보냅니다.
+  const sbHeaders = () => ({
+    apikey: SB.anonKey,
+    ...(SB.anonKey.startsWith("eyJ") ? { Authorization: `Bearer ${SB.anonKey}` } : {}),
+    "Content-Type": "application/json",
+  });
+  const fromRow = (r) => ({
+    facilityId: r.facility_id,
+    author: r.author,
+    relation: r.relation,
+    rating: r.rating,
+    scores: { facility: r.score_facility, staff: r.score_staff, program: r.score_program, meal: r.score_meal, value: r.score_value },
+    text: r.body,
+    date: r.created_at.slice(0, 10),
+  });
+  const toRow = (r) => ({
+    facility_id: r.facilityId,
+    author: r.author,
+    relation: r.relation,
+    rating: r.rating,
+    score_facility: r.scores.facility,
+    score_staff: r.scores.staff,
+    score_program: r.scores.program,
+    score_meal: r.scores.meal,
+    score_value: r.scores.value,
+    body: r.text,
+  });
+
+  let userReviews = [];
+  const seedReviews = SEED_REVIEWS.map((r) => ({ ...r, sample: true }));
+
+  const loadUserReviews = async () => {
+    if (!useDb) {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
+      catch { return []; }
+    }
+    const res = await fetch(`${SB.url}/rest/v1/reviews?select=*&order=created_at.desc&limit=1000`, { headers: sbHeaders() });
+    if (!res.ok) throw new Error(`후기를 불러오지 못했어요 (${res.status})`);
+    return (await res.json()).map(fromRow);
   };
-  const saveUserReview = (review) => {
-    const list = loadUserReviews();
-    list.push(review);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+  const saveUserReview = async (review) => {
+    if (!useDb) {
+      userReviews.push(review);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(userReviews));
+      return;
+    }
+    const res = await fetch(`${SB.url}/rest/v1/reviews`, {
+      method: "POST",
+      headers: { ...sbHeaders(), Prefer: "return=representation" },
+      body: JSON.stringify(toRow(review)),
+    });
+    if (!res.ok) throw new Error(`후기를 저장하지 못했어요 (${res.status})`);
+    const [row] = await res.json();
+    userReviews.push(fromRow(row));
   };
   const reviewsFor = (id) =>
-    [...SEED_REVIEWS, ...loadUserReviews()]
+    [...seedReviews, ...userReviews]
       .filter((r) => r.facilityId === id)
       .sort((a, b) => b.date.localeCompare(a.date));
 
@@ -192,7 +242,7 @@
       <div class="reviews">
         ${reviews.length ? reviews.map((r) => `
           <div class="review">
-            <div class="review-head">${stars(r.rating)} <b>${esc(r.author)}</b> <span class="muted">${esc(r.relation)} · ${r.date}</span></div>
+            <div class="review-head">${stars(r.rating)} <b>${esc(r.author)}</b> <span class="muted">${esc(r.relation)} · ${r.date}</span>${r.sample ? ` <span class="sample-tag">예시 후기</span>` : ""}</div>
             <p>${esc(r.text)}</p>
           </div>`).join("") : `<p class="muted">아직 후기가 없어요. 첫 후기를 남겨주세요!</p>`}
       </div>
@@ -212,26 +262,39 @@
             </label>`).join("")}
         </div>
         <textarea name="text" required minlength="10" maxlength="1000" rows="4" placeholder="직접 이용해 보신 경험을 10자 이상 남겨주세요."></textarea>
+        <p class="form-error" id="reviewError" hidden></p>
         <button class="btn btn-primary" type="submit">후기 등록</button>
       </form>`);
 
-    $("#reviewForm").addEventListener("submit", (e) => {
+    $("#reviewForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const fd = new FormData(e.target);
+      const form = e.target;
+      const fd = new FormData(form);
       const scores = {};
       for (const k of Object.keys(SCORE_LABELS)) scores[k] = Number(fd.get(k));
       const rating = Math.round(Object.values(scores).reduce((s, v) => s + v, 0) / 5);
-      saveUserReview({
-        facilityId: id,
-        author: fd.get("author").trim(),
-        relation: fd.get("relation"),
-        rating,
-        scores,
-        text: fd.get("text").trim(),
-        date: new Date().toISOString().slice(0, 10),
-      });
-      renderList();
-      openDetail(id);
+      const button = form.querySelector("button[type=submit]");
+      button.disabled = true;
+      button.textContent = "등록 중…";
+      try {
+        await saveUserReview({
+          facilityId: id,
+          author: fd.get("author").trim(),
+          relation: fd.get("relation"),
+          rating,
+          scores,
+          text: fd.get("text").trim(),
+          date: new Date().toISOString().slice(0, 10),
+        });
+        renderList();
+        openDetail(id);
+      } catch (err) {
+        const box = $("#reviewError");
+        box.textContent = `${err.message}. 잠시 후 다시 시도해 주세요.`;
+        box.hidden = false;
+        button.disabled = false;
+        button.textContent = "후기 등록";
+      }
     });
   };
 
@@ -289,4 +352,9 @@
   renderTabs();
   renderList();
   renderCompareBar();
+
+  // 저장된 후기를 불러온 뒤 평점·후기 수를 다시 그립니다.
+  loadUserReviews()
+    .then((list) => { userReviews = list; renderList(); })
+    .catch((err) => console.error(err));
 })();

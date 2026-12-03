@@ -148,7 +148,10 @@ a { color: inherit; text-decoration: none; }
 .review p { margin: 6px 0 0; }
 .review-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 14px; }
 
-.review-form { display: grid; gap: 10px; background: var(--bg); padding: 16px; border-radius: 12px; }
+.sample-tag { font-size: 11px; background: #f0f0f0; color: var(--muted); padding: 1px 8px; border-radius: 999px; }
+.form-error { color: #b3261e; margin: 0; font-size: 14px; }
+.review-form button:disabled { opacity: .6; cursor: wait; }
+.review-form {display: grid; gap: 10px; background: var(--bg); padding: 16px; border-radius: 12px; }
 .review-form input, .review-form select, .review-form textarea {
   font: inherit; padding: 10px; border: 1px solid var(--border); border-radius: 8px; background: #fff; width: 100%;
 }
