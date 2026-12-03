@@ -39,21 +39,26 @@
   <main class="container" id="facilities">
     <div class="type-tabs" id="typeTabs"></div>
 
+    <div class="ltc-notice" id="ltcNotice" hidden></div>
+
     <div class="toolbar">
-      <span id="resultCount" class="result-count"></span>
+      <span class="toolbar-left">
+        <span id="resultCount" class="result-count"></span>
+        <select id="districtSelect" class="district-select" aria-label="시군구" hidden></select>
+      </span>
       <label class="sort">
         정렬
         <select id="sortSelect">
           <option value="rating">평점 높은 순</option>
           <option value="reviews">후기 많은 순</option>
-          <option value="priceLow">비용 낮은 순</option>
-          <option value="priceHigh">비용 높은 순</option>
+          <option value="grade">평가등급 높은 순</option>
         </select>
       </label>
     </div>
 
     <div class="grid" id="facilityGrid"></div>
     <p class="empty" id="emptyState" hidden>조건에 맞는 시설이 없어요. 검색 조건을 바꿔보세요.</p>
+    <div class="more-wrap"><button class="btn btn-outline" id="moreBtn" hidden>더 보기</button></div>
 
     <section class="guide" id="guide">
       <h2>어떤 돌봄이 필요할까요?</h2>
@@ -75,7 +80,7 @@
 
     <section class="about" id="about">
       <h2>돌봄비교는</h2>
-      <p>보호자와 어르신이 직접 남긴 후기로 더 나은 선택을 돕는 커뮤니티입니다. 실버타운 정보는 공공데이터포털(한국사회보장정보원 사회복지시설정보)을 바탕으로 하며, 비용·입주 조건은 시설에 직접 확인해 주세요. "예시" 표시가 붙은 주야간보호·방문요양 시설과 "예시 후기"는 화면 구성을 보여주기 위한 <strong>가상 데이터</strong>입니다.</p>
+      <p>보호자와 어르신이 직접 남긴 후기로 더 나은 선택을 돕는 커뮤니티입니다. 시설 정보는 공공데이터를 바탕으로 합니다. 실버타운은 한국사회보장정보원 「사회복지시설정보」, 주야간보호·방문요양센터와 평가등급은 국민건강보험공단 「장기요양기관 시설별 현황」·「장기요양기관 평가 결과」를 사용합니다. 비용·입소 조건 등 최신 정보는 시설에 직접 확인해 주세요.</p>
     </section>
   </main>
 
@@ -101,7 +106,7 @@
 
   <footer class="site-footer">
     <div class="container">
-      <p>© 2026 돌봄비교 · 실버타운 기본정보 출처: 공공데이터포털(한국사회보장정보원) · "예시" 표시 시설은 가상 데이터입니다.</p>
+      <p>© 2026 돌봄비교 · 시설 정보 출처: 공공데이터포털(한국사회보장정보원, 국민건강보험공단)</p>
     </div>
   </footer>
 

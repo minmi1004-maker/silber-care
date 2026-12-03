@@ -2,6 +2,7 @@
 (() => {
   const STORAGE_KEY = "dolbom-reviews-v1";
   const MAX_COMPARE = 3;
+  const PAGE_SIZE = 30;
   const SCORE_LABELS = {
     facility: "시설·청결",
     staff: "직원 친절",
@@ -9,8 +10,55 @@
     meal: "식사",
     value: "가격 대비 만족",
   };
+  const LTC_SOURCE = "국민건강보험공단 「장기요양기관 시설별 현황」·「장기요양기관 평가 결과」";
 
-  const state = { region: "", type: "", keyword: "", sort: "rating", compare: [] };
+  const state = { region: "", district: "", type: "", keyword: "", sort: "rating", compare: [], shown: PAGE_SIZE };
+
+  // ---------- 시설 데이터 ----------
+  // pool: 지금까지 불러온 모든 시설 (id → 시설). 실버타운은 처음부터, 장기요양기관은 지역을 고를 때 추가됩니다.
+  const pool = new Map(FACILITIES.map((f) => [f.id, f]));
+  let ltcIndex = null; // data/ltc/index.json
+  const ltcLoaded = new Map(); // 지역 → 시설 배열
+  const ltcLoading = new Map(); // 지역 → Promise
+
+  const fromLtc = (x, region) => ({
+    id: x.id,
+    name: x.n,
+    type: x.t,
+    region,
+    district: x.d,
+    address: x.a,
+    phone: null,
+    established: x.y,
+    capacity: x.c,
+    grade: x.g,
+    gradeYear: x.gy,
+    tags: x.s || [],
+    priceMin: null,
+    deposit: null,
+    source: "nhis",
+    desc: `${region} ${x.d}에 있는 ${FACILITY_TYPES[x.t].label}입니다.` +
+      (x.g ? ` ${x.gy}년 국민건강보험공단 정기평가에서 ${x.g}등급을 받았습니다.` : " 아직 공개된 정기평가 등급이 없습니다."),
+  });
+
+  const ensureRegion = (region) => {
+    if (!region || !ltcIndex?.regions[region] || ltcLoaded.has(region)) return Promise.resolve();
+    if (!ltcLoading.has(region)) {
+      const p = fetch(`data/ltc/${ltcIndex.regions[region].file}`)
+        .then((res) => {
+          if (!res.ok) throw new Error(`${region} 데이터를 불러오지 못했어요 (${res.status})`);
+          return res.json();
+        })
+        .then((items) => {
+          const list = items.map((x) => fromLtc(x, region));
+          list.forEach((f) => pool.set(f.id, f));
+          ltcLoaded.set(region, list);
+        })
+        .finally(() => ltcLoading.delete(region));
+      ltcLoading.set(region, p);
+    }
+    return ltcLoading.get(region);
+  };
 
   // ---------- 후기 저장소 ----------
   // Supabase 설정이 있으면 DB에, 없으면 이 브라우저(localStorage)에 저장합니다.
@@ -46,14 +94,21 @@
   });
 
   let userReviews = [];
-  const seedReviews = SEED_REVIEWS.map((r) => ({ ...r, sample: true }));
+  let reviewIndex = new Map(); // facilityId → 후기 배열
+  const reindexReviews = () => {
+    reviewIndex = new Map();
+    for (const r of userReviews) {
+      if (!reviewIndex.has(r.facilityId)) reviewIndex.set(r.facilityId, []);
+      reviewIndex.get(r.facilityId).push(r);
+    }
+  };
 
   const loadUserReviews = async () => {
     if (!useDb) {
       try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
       catch { return []; }
     }
-    const res = await fetch(`${SB.url}/rest/v1/reviews?select=*&order=created_at.desc&limit=1000`, { headers: sbHeaders() });
+    const res = await fetch(`${SB.url}/rest/v1/reviews?select=*&order=created_at.desc&limit=5000`, { headers: sbHeaders() });
     if (!res.ok) throw new Error(`후기를 불러오지 못했어요 (${res.status})`);
     return (await res.json()).map(fromRow);
   };
@@ -61,6 +116,7 @@
     if (!useDb) {
       userReviews.push(review);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(userReviews));
+      reindexReviews();
       return;
     }
     const res = await fetch(`${SB.url}/rest/v1/reviews`, {
@@ -71,14 +127,12 @@
     if (!res.ok) throw new Error(`후기를 저장하지 못했어요 (${res.status})`);
     const [row] = await res.json();
     userReviews.push(fromRow(row));
+    reindexReviews();
   };
-  const reviewsFor = (id) =>
-    [...seedReviews, ...userReviews]
-      .filter((r) => r.facilityId === id)
-      .sort((a, b) => b.date.localeCompare(a.date));
+  const reviewsFor = (id) => [...(reviewIndex.get(id) || [])].sort((a, b) => b.date.localeCompare(a.date));
 
   const statsFor = (id) => {
-    const list = reviewsFor(id);
+    const list = reviewIndex.get(id) || [];
     const avg = (arr) => (arr.length ? arr.reduce((s, v) => s + v, 0) / arr.length : 0);
     const scores = {};
     for (const key of Object.keys(SCORE_LABELS)) scores[key] = avg(list.map((r) => r.scores[key]));
@@ -87,22 +141,33 @@
 
   // ---------- 유틸 ----------
   const $ = (sel) => document.querySelector(sel);
-  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const stars = (n) => {
     const full = Math.round(n);
     return `<span class="stars" aria-label="별점 ${n.toFixed(1)}">${"★".repeat(full)}${"☆".repeat(5 - full)}</span>`;
   };
-  const priceText = (f) => (f.priceMin != null ? `${f.priceMin}~${f.priceMax}${f.priceUnit}` : "시설에 문의");
-  const hasPrice = (f) => f.priceMin != null;
-  const sourceBadge = (f) =>
-    f.source === "public"
-      ? `<span class="source source-public" title="공공데이터포털 사회복지시설정보">공공데이터</span>`
-      : `<span class="source source-sample" title="가상의 예시 시설입니다">예시</span>`;
-  const byId = (id) => FACILITIES.find((f) => f.id === id);
+  const priceText = (f) => {
+    if (f.priceMin != null) return `${f.priceMin}~${f.priceMax}${f.priceUnit}`;
+    return f.source === "nhis" ? "장기요양 급여 적용 (본인부담 있음)" : "시설에 문의";
+  };
+  const gradeText = (f) => (f.grade ? `${f.grade}등급${f.gradeYear ? ` (${f.gradeYear})` : ""}` : "");
+  const gradeRank = (f) => (f.grade ? "ABCDE".indexOf(f.grade) : 9);
+  const sourceBadge = (f) => {
+    const title = f.source === "nhis" ? LTC_SOURCE : "공공데이터포털 사회복지시설정보";
+    return `<span class="source source-public" title="${esc(title)}">공공데이터</span>`;
+  };
+  const byId = (id) => pool.get(id);
+  const regionNames = () => {
+    const set = new Set(FACILITIES.map((f) => f.region));
+    if (ltcIndex) Object.keys(ltcIndex.regions).forEach((r) => set.add(r));
+    return [...set].sort((a, b) => a.localeCompare(b, "ko"));
+  };
 
-  // ---------- 필터 초기화 ----------
-  const regions = [...new Set(FACILITIES.map((f) => f.region))].sort((a, b) => a.localeCompare(b, "ko"));
-  $("#regionSelect").insertAdjacentHTML("beforeend", regions.map((r) => `<option>${r}</option>`).join(""));
+  // ---------- 필터 UI ----------
+  const renderRegionSelect = () => {
+    $("#regionSelect").innerHTML =
+      `<option value="">전체 지역</option>` + regionNames().map((r) => `<option ${r === state.region ? "selected" : ""}>${r}</option>`).join("");
+  };
   $("#typeSelect").insertAdjacentHTML(
     "beforeend",
     Object.entries(FACILITY_TYPES).map(([k, t]) => `<option value="${k}">${t.label}</option>`).join("")
@@ -115,60 +180,116 @@
       .join("");
   };
 
+  const regionFacilities = () => [
+    ...FACILITIES.filter((f) => !state.region || f.region === state.region),
+    ...(state.region ? ltcLoaded.get(state.region) || [] : []),
+  ];
+
+  const renderDistrictSelect = () => {
+    const sel = $("#districtSelect");
+    if (!state.region) { sel.hidden = true; state.district = ""; return; }
+    const districts = [...new Set(regionFacilities().map((f) => f.district).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ko"));
+    if (!districts.includes(state.district)) state.district = "";
+    sel.innerHTML = `<option value="">${esc(state.region)} 전체</option>` +
+      districts.map((d) => `<option ${d === state.district ? "selected" : ""}>${esc(d)}</option>`).join("");
+    sel.hidden = districts.length === 0;
+  };
+
+  // 지역을 고르지 않았을 때: 주야간보호·방문요양은 지역 선택 안내
+  const renderLtcNotice = () => {
+    const box = $("#ltcNotice");
+    const needsRegion = !state.region && state.type !== "silver";
+    box.hidden = !needsRegion || !ltcIndex;
+    if (box.hidden) return;
+    const label = state.type ? FACILITY_TYPES[state.type].label : "주야간보호센터·방문요양센터";
+    box.innerHTML = `
+      <p><strong>${label}</strong>는 전국 2만 곳이 넘어요. 지역을 선택해 주세요.</p>
+      <div class="region-chips">
+        ${Object.entries(ltcIndex.regions).sort(([a], [b]) => a.localeCompare(b, "ko")).map(([r, c]) => {
+          const n = state.type === "daycare" ? c.daycare : state.type === "homecare" ? c.homecare : c.daycare + c.homecare;
+          return `<button class="region-chip" data-region="${esc(r)}">${esc(r)} <span>${n.toLocaleString()}</span></button>`;
+        }).join("")}
+      </div>`;
+  };
+
   // ---------- 목록 ----------
   const filtered = () => {
     const kw = state.keyword.trim().toLowerCase();
-    const list = FACILITIES.filter((f) =>
-      (!state.region || f.region === state.region) &&
+    const list = regionFacilities().filter((f) =>
+      (!state.district || f.district === state.district) &&
       (!state.type || f.type === state.type) &&
-      (!kw || `${f.name} ${f.region} ${f.district} ${f.tags.join(" ")}`.toLowerCase().includes(kw))
+      (!kw || `${f.name} ${f.region} ${f.district} ${f.address || ""} ${f.tags.join(" ")}`.toLowerCase().includes(kw))
     ).map((f) => ({ ...f, stats: statsFor(f.id) }));
 
     const sorters = {
-      rating: (a, b) => b.stats.rating - a.stats.rating,
-      reviews: (a, b) => b.stats.count - a.stats.count,
-      // 가격 정보가 없는 시설은 항상 뒤로
-      priceLow: (a, b) => (hasPrice(b) - hasPrice(a)) || a.priceMin - b.priceMin,
-      priceHigh: (a, b) => (hasPrice(b) - hasPrice(a)) || b.priceMax - a.priceMax,
+      rating: (a, b) => (b.stats.rating - a.stats.rating) || (gradeRank(a) - gradeRank(b)),
+      reviews: (a, b) => (b.stats.count - a.stats.count) || (gradeRank(a) - gradeRank(b)),
+      grade: (a, b) => (gradeRank(a) - gradeRank(b)) || ((b.gradeYear || 0) - (a.gradeYear || 0)),
     };
-    // 실제(공공데이터) 시설을 항상 예시 시설보다 앞에 보여줍니다.
-    const isReal = (f) => (f.source === "public" ? 1 : 0);
-    return list.sort((a, b) => (isReal(b) - isReal(a)) || sorters[state.sort](a, b) || a.name.localeCompare(b.name, "ko"));
+    return list.sort((a, b) => sorters[state.sort](a, b) || a.name.localeCompare(b.name, "ko"));
+  };
+
+  const cardHtml = (f) => {
+    const t = FACILITY_TYPES[f.type];
+    const checked = state.compare.includes(f.id);
+    return `
+      <article class="card">
+        <div class="card-top">
+          <span class="badge badge-${f.type}">${t.icon} ${t.label}</span>
+          <span class="card-top-right">
+            ${f.grade ? `<span class="grade grade-${f.grade}" title="국민건강보험공단 장기요양기관 정기평가">평가 ${gradeText(f)}</span>` : ""}
+            ${sourceBadge(f)}
+          </span>
+        </div>
+        <h3 class="card-title">${esc(f.name)}</h3>
+        <p class="card-loc">📍 ${esc(f.region)} ${esc(f.district)}</p>
+        ${f.phone ? `<p class="card-loc">📞 ${esc(f.phone)}</p>` : ""}
+        <div class="card-rating">
+          ${stars(f.stats.rating)} <strong>${f.stats.rating ? f.stats.rating.toFixed(1) : "-"}</strong>
+          <span class="muted">후기 ${f.stats.count}개</span>
+        </div>
+        <p class="card-price">💰 ${priceText(f)}${f.capacity ? ` · 정원 ${f.capacity}명` : ""}</p>
+        <div class="tags">${f.tags.map((tg) => `<span class="tag">${esc(tg)}</span>`).join("")}</div>
+        <div class="card-actions">
+          <label class="compare-check">
+            <input type="checkbox" data-compare="${f.id}" ${checked ? "checked" : ""} /> 비교 담기
+          </label>
+          <button class="btn btn-outline" data-detail="${f.id}">상세 · 후기</button>
+        </div>
+      </article>`;
   };
 
   const renderList = () => {
+    renderLtcNotice();
+    const loading = state.region && ltcLoading.has(state.region);
     const list = filtered();
-    $("#resultCount").textContent = `시설 ${list.length}곳`;
-    $("#emptyState").hidden = list.length > 0;
-    $("#facilityGrid").innerHTML = list.map((f) => {
-      const t = FACILITY_TYPES[f.type];
-      const checked = state.compare.includes(f.id);
-      return `
-        <article class="card">
-          <div class="card-top">
-            <span class="badge badge-${f.type}">${t.icon} ${t.label}</span>
-            <span class="card-top-right">
-              ${f.grade ? `<span class="grade grade-${f.grade}" title="장기요양기관 평가등급">평가 ${f.grade}등급</span>` : ""}
-              ${sourceBadge(f)}
-            </span>
-          </div>
-          <h3 class="card-title">${esc(f.name)}</h3>
-          <p class="card-loc">📍 ${esc(f.region)} ${esc(f.district)}</p>
-          ${f.phone ? `<p class="card-loc">📞 ${esc(f.phone)}</p>` : ""}
-          <div class="card-rating">
-            ${stars(f.stats.rating)} <strong>${f.stats.rating ? f.stats.rating.toFixed(1) : "-"}</strong>
-            <span class="muted">후기 ${f.stats.count}개</span>
-          </div>
-          <p class="card-price">💰 ${priceText(f)}</p>
-          <div class="tags">${f.tags.map((tg) => `<span class="tag">${esc(tg)}</span>`).join("")}</div>
-          <div class="card-actions">
-            <label class="compare-check">
-              <input type="checkbox" data-compare="${f.id}" ${checked ? "checked" : ""} /> 비교 담기
-            </label>
-            <button class="btn btn-outline" data-detail="${f.id}">상세 · 후기</button>
-          </div>
-        </article>`;
-    }).join("");
+    const shown = list.slice(0, state.shown);
+    const waitingForRegion = !$("#ltcNotice").hidden && list.length === 0;
+    $("#resultCount").textContent = loading ? "불러오는 중…" : waitingForRegion ? "" : `시설 ${list.length.toLocaleString()}곳`;
+    $("#emptyState").hidden = loading || waitingForRegion || list.length > 0;
+    $("#facilityGrid").innerHTML = shown.map(cardHtml).join("");
+    const more = $("#moreBtn");
+    more.hidden = list.length <= shown.length;
+    more.textContent = `더 보기 (${(list.length - shown.length).toLocaleString()}곳 남음)`;
+  };
+
+  const applyRegion = async (region) => {
+    state.region = region;
+    state.district = "";
+    state.shown = PAGE_SIZE;
+    $("#regionSelect").value = region;
+    renderDistrictSelect();
+    renderList();
+    try {
+      await ensureRegion(region);
+    } catch (err) {
+      console.error(err);
+      alert(err.message);
+    }
+    if (state.region === region) {
+      renderDistrictSelect();
+      renderList();
+    }
   };
 
   // ---------- 비교 ----------
@@ -208,18 +329,17 @@
           <thead><tr><th></th>${items.map((f) => `<th>${esc(f.name)}</th>`).join("")}</tr></thead>
           <tbody>
             ${row("유형", (f) => FACILITY_TYPES[f.type].label)}
-            ${row("지역", (f) => `${esc(f.region)} ${esc(f.district)}`)}
+            ${row("주소", (f) => esc(f.address || `${f.region} ${f.district}`))}
             ${row("전화", (f) => esc(f.phone || "-"))}
             ${row("비용", priceText)}
-            ${row("보증금", (f) => f.deposit || "-")}
-            ${row("평가등급", (f) => f.grade ? `${f.grade}등급` : "-")}
-            ${row("정원/규모", (f) => f.capacity ? `${f.capacity}명` : "-")}
-            ${row("설립", (f) => f.established ? `${f.established}년` : "-")}
-            ${row("정보 출처", (f) => f.source === "public" ? "공공데이터" : "예시(가상)")}
+            ${row("보증금", (f) => esc(f.deposit || "-"))}
+            ${row("평가등급", (f) => gradeText(f) || "-")}
+            ${row("정원", (f) => f.capacity ? `${f.capacity}명` : "-")}
+            ${row("설립·지정", (f) => f.established ? `${f.established}년` : "-")}
             ${row("종합 평점", (f) => `${stars(f.stats.rating)} ${f.stats.rating ? f.stats.rating.toFixed(1) : "-"}`)}
             ${row("후기 수", (f) => `${f.stats.count}개`)}
             ${Object.keys(SCORE_LABELS).map(scoreRow).join("")}
-            ${row("특징", (f) => f.tags.map(esc).join(", "))}
+            ${row("제공 서비스", (f) => f.tags.map(esc).join(", ") || "-")}
           </tbody>
         </table>
       </div>
@@ -227,6 +347,11 @@
   };
 
   // ---------- 상세 & 후기 ----------
+  const sourceNote = (f) =>
+    f.source === "nhis"
+      ? `기본정보 출처: ${LTC_SOURCE} (공공데이터포털, ${ltcIndex?.updated || ""} 가공). 전화번호와 최신 정보는 <a href="https://www.longtermcare.or.kr" target="_blank" rel="noopener">노인장기요양보험 누리집</a>에서 기관명으로 확인할 수 있어요.`
+      : `기본정보 출처: 공공데이터포털 「한국사회보장정보원_사회복지시설정보서비스」 (${typeof SILVER_DATA_UPDATED !== "undefined" ? SILVER_DATA_UPDATED : ""} 수집). 최신 정보는 시설에 확인해 주세요.`;
+
   const openDetail = (id) => {
     const f = byId(id);
     const t = FACILITY_TYPES[f.type];
@@ -238,19 +363,18 @@
       <p class="muted">${[
         `📍 ${esc(f.address || `${f.region} ${f.district}`)}`,
         f.capacity ? `정원 ${f.capacity}명` : "",
-        f.established ? `${f.established}년 설립` : "",
+        f.established ? `${f.established}년 ${f.source === "nhis" ? "지정" : "설립"}` : "",
       ].filter(Boolean).join(" · ")}</p>
       ${f.phone ? `<p>📞 <a class="phone" href="tel:${esc(f.phone)}">${esc(f.phone)}</a>${f.operator ? ` <span class="muted">· 운영 ${esc(f.operator)}</span>` : ""}</p>` : ""}
       <p>${esc(f.desc)}</p>
-      ${f.source === "public"
-        ? `<p class="muted small">기본정보 출처: 공공데이터포털 「한국사회보장정보원_사회복지시설정보서비스」 (${typeof SILVER_DATA_UPDATED !== "undefined" ? SILVER_DATA_UPDATED : ""} 수집). 최신 정보는 시설에 확인해 주세요.</p>`
-        : `<p class="muted small">이 시설은 화면 구성을 보여주기 위한 가상의 예시입니다.</p>`}
+      <p class="muted small">${sourceNote(f)}</p>
       <div class="info-grid">
         <div><span class="muted">비용</span><strong>${priceText(f)}</strong></div>
-        <div><span class="muted">보증금</span><strong>${f.deposit || (hasPrice(f) ? "없음" : "시설에 문의")}</strong></div>
-        <div><span class="muted">평가등급</span><strong>${f.grade ? f.grade + "등급" : "해당 없음"}</strong></div>
+        <div><span class="muted">평가등급</span><strong>${gradeText(f) || (f.type === "silver" ? "해당 없음" : "평가 전")}</strong></div>
+        <div><span class="muted">정원</span><strong>${f.capacity ? `${f.capacity}명` : "-"}</strong></div>
         <div><span class="muted">종합 평점</span><strong>${st.rating ? st.rating.toFixed(1) : "-"} / 5</strong></div>
       </div>
+      ${f.tags.length ? `<div class="tags" style="margin-top:12px">${f.tags.map((tg) => `<span class="tag">${esc(tg)}</span>`).join("")}</div>` : ""}
 
       <h3>항목별 평점</h3>
       <div class="score-bars">
@@ -264,7 +388,7 @@
       <div class="reviews">
         ${reviews.length ? reviews.map((r) => `
           <div class="review">
-            <div class="review-head">${stars(r.rating)} <b>${esc(r.author)}</b> <span class="muted">${esc(r.relation)} · ${r.date}</span>${r.sample ? ` <span class="sample-tag">예시 후기</span>` : ""}</div>
+            <div class="review-head">${stars(r.rating)} <b>${esc(r.author)}</b> <span class="muted">${esc(r.relation)} · ${r.date}</span></div>
             <p>${esc(r.text)}</p>
           </div>`).join("") : `<p class="muted">아직 후기가 없어요. 첫 후기를 남겨주세요!</p>`}
       </div>
@@ -335,22 +459,28 @@
   // ---------- 이벤트 ----------
   $("#searchForm").addEventListener("submit", (e) => {
     e.preventDefault();
-    state.region = $("#regionSelect").value;
     state.type = $("#typeSelect").value;
     state.keyword = $("#keywordInput").value;
     renderTabs();
-    renderList();
+    applyRegion($("#regionSelect").value);
     $("#facilities").scrollIntoView({ behavior: "smooth" });
   });
   $("#typeTabs").addEventListener("click", (e) => {
     const btn = e.target.closest("[data-type]");
     if (!btn) return;
     state.type = btn.dataset.type;
+    state.shown = PAGE_SIZE;
     $("#typeSelect").value = state.type;
     renderTabs();
     renderList();
   });
-  $("#sortSelect").addEventListener("change", (e) => { state.sort = e.target.value; renderList(); });
+  $("#ltcNotice").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-region]");
+    if (btn) applyRegion(btn.dataset.region);
+  });
+  $("#districtSelect").addEventListener("change", (e) => { state.district = e.target.value; state.shown = PAGE_SIZE; renderList(); });
+  $("#sortSelect").addEventListener("change", (e) => { state.sort = e.target.value; state.shown = PAGE_SIZE; renderList(); });
+  $("#moreBtn").addEventListener("click", () => { state.shown += PAGE_SIZE; renderList(); });
   $("#facilityGrid").addEventListener("change", (e) => {
     const id = e.target.dataset.compare;
     if (id) toggleCompare(id, e.target.checked);
@@ -371,12 +501,18 @@
   $("#modal").addEventListener("click", (e) => { if (e.target.closest("[data-close]")) closeModal(); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModal(); });
 
+  renderRegionSelect();
   renderTabs();
+  renderDistrictSelect();
   renderList();
   renderCompareBar();
 
-  // 저장된 후기를 불러온 뒤 평점·후기 수를 다시 그립니다.
+  // 장기요양기관 지역 목록과 저장된 후기를 불러온 뒤 다시 그립니다.
+  fetch("data/ltc/index.json")
+    .then((res) => (res.ok ? res.json() : Promise.reject(new Error(`지역 목록 ${res.status}`))))
+    .then((idx) => { ltcIndex = idx; renderRegionSelect(); renderList(); })
+    .catch((err) => console.error(err));
   loadUserReviews()
-    .then((list) => { userReviews = list; renderList(); })
+    .then((list) => { userReviews = list; reindexReviews(); renderList(); })
     .catch((err) => console.error(err));
 })();

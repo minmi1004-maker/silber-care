@@ -1,0 +1,137 @@
+// 국민건강보험공단 공공데이터 → 지역별 주야간보호·방문요양 데이터 (data/ltc/*.json)
+//
+// 원본(scripts/out/ltc-raw/, GitHub에 올라가지 않음):
+//   ltc-facilities.xlsx  「장기요양기관 시설별 현황」 (일반현황·입소인원 시트)
+//   ltc-grades.csv       「장기요양기관 평가 결과」
+// 실행: node scripts/build-ltc-data.mjs
+
+import ExcelJS from "exceljs";
+import { readFile, writeFile, mkdir, rm } from "node:fs/promises";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const raw = join(here, "out", "ltc-raw");
+const outDir = join(here, "..", "data", "ltc");
+
+const SIDO = {
+  서울특별시: ["서울", "seoul"], 부산광역시: ["부산", "busan"], 대구광역시: ["대구", "daegu"],
+  인천광역시: ["인천", "incheon"], 광주광역시: ["광주", "gwangju"], 대전광역시: ["대전", "daejeon"],
+  울산광역시: ["울산", "ulsan"], 세종특별자치시: ["세종", "sejong"], 경기도: ["경기", "gyeonggi"],
+  강원특별자치도: ["강원", "gangwon"], 강원도: ["강원", "gangwon"], 충청북도: ["충북", "chungbuk"],
+  충청남도: ["충남", "chungnam"], 전북특별자치도: ["전북", "jeonbuk"], 전라북도: ["전북", "jeonbuk"],
+  전라남도: ["전남", "jeonnam"], 경상북도: ["경북", "gyeongbuk"], 경상남도: ["경남", "gyeongnam"],
+  제주특별자치도: ["제주", "jeju"],
+};
+
+// 기관유형코드 → 우리 사이트 유형 / 함께 제공하는 서비스 태그
+const MAIN_TYPE = { B03: "daycare", C03: "daycare", B01: "homecare", C01: "homecare" };
+const SERVICE_TAG = {
+  B01: "방문요양", C01: "방문요양", B02: "방문목욕", C02: "방문목욕", B03: "주야간보호", C03: "주야간보호",
+  B04: "단기보호", C04: "단기보호", B05: "방문간호", C05: "방문간호", C06: "복지용구",
+};
+const GRADE_KIND = { daycare: "07.주야간보호", homecare: "04.방문요양" };
+
+// 따옴표를 지원하는 간단한 CSV 파서
+function parseCsv(text) {
+  const rows = []; let row = []; let cur = ""; let q = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (q) {
+      if (ch === '"' && text[i + 1] === '"') { cur += '"'; i++; }
+      else if (ch === '"') q = false;
+      else cur += ch;
+    } else if (ch === '"') q = true;
+    else if (ch === ",") { row.push(cur); cur = ""; }
+    else if (ch === "\n" || ch === "\r") {
+      if (ch === "\r" && text[i + 1] === "\n") i++;
+      row.push(cur); rows.push(row); row = []; cur = "";
+    } else cur += ch;
+  }
+  if (cur || row.length) { row.push(cur); rows.push(row); }
+  return rows;
+}
+
+// 1) 평가등급: 기관기호(1-11560-00018) → 11156000018, 급여종류별 가장 최근 등급
+const gradeRows = parseCsv(new TextDecoder("euc-kr").decode(await readFile(join(raw, "ltc-grades.csv"))));
+const head = gradeRows[0];
+const col = (name) => head.indexOf(name);
+const [cSym, cKind, cDate, cGrade] = [col("장기요양기관기호"), col("급여종류"), col("평가일자"), col("평가등급")];
+const grades = new Map(); // key: code|kind
+for (const r of gradeRows.slice(1)) {
+  const grade = r[cGrade]?.trim();
+  if (!/^[A-E]$/.test(grade || "")) continue;
+  const code = (r[cSym] || "").replace(/-/g, "");
+  const key = `${code}|${r[cKind]}`;
+  const date = r[cDate] || "";
+  const prev = grades.get(key);
+  if (!prev || date > prev.date) grades.set(key, { grade, date });
+}
+console.log(`평가등급 ${grades.size}건`);
+
+// 2) 시설 일반현황 + 유형/정원
+const wb = new ExcelJS.Workbook();
+await wb.xlsx.readFile(join(raw, "ltc-facilities.xlsx"));
+
+const types = new Map(); // code → [{type, cap}]
+wb.getWorksheet("입소인원").eachRow((r, i) => {
+  if (i === 1) return;
+  const [code, typeCd, , cap] = r.values.slice(1);
+  if (!types.has(String(code))) types.set(String(code), []);
+  types.get(String(code)).push({ typeCd, cap: Number(cap) || 0 });
+});
+
+const byRegion = {};
+let total = 0;
+wb.getWorksheet("일반현황").eachRow((r, i) => {
+  if (i === 1) return;
+  const [code, name, zip, , , , dongName, designated, , addr] = r.values.slice(1).map((v) => (v == null ? "" : String(v)));
+  const list = types.get(code) || [];
+  const tokens = dongName.split(" ");
+  const sido = SIDO[tokens[0]];
+  if (!sido) return;
+  const [region, fileKey] = sido;
+  const district = region === "세종" ? "" : tokens[1] || "";
+  const services = [...new Set(list.map((t) => SERVICE_TAG[t.typeCd]).filter(Boolean))];
+  const dementia = list.some((t) => /^[HI]\d/.test(t.typeCd));
+
+  for (const type of new Set(list.map((t) => MAIN_TYPE[t.typeCd]).filter(Boolean))) {
+    const cap = list.filter((t) => MAIN_TYPE[t.typeCd] === type).reduce((s, t) => s + t.cap, 0);
+    const g = grades.get(`${code}|${GRADE_KIND[type]}`);
+    const tags = services.filter((s) => s !== (type === "daycare" ? "주야간보호" : "방문요양"));
+    if (type === "daycare" && dementia) tags.unshift("치매전담실");
+    (byRegion[fileKey] ||= { region, items: [] }).items.push({
+      id: `${code}${type === "daycare" ? "d" : "h"}`, // DB 후기 연결용 (12자)
+      n: name.replace(/["'‘’“”`]/g, "").replace(/\s+/g, " ").trim(),
+      t: type,
+      d: district,
+      a: addr.replace(/\s+/g, " ").trim() || null,
+      y: designated ? Number(designated.slice(0, 4)) : null,
+      c: cap || null,
+      g: g?.grade || null,
+      gy: g ? Number(g.date.slice(0, 4)) : null,
+      s: tags,
+    });
+    total++;
+  }
+});
+
+// 3) 지역별 파일로 저장
+await rm(outDir, { recursive: true, force: true });
+await mkdir(outDir, { recursive: true });
+const today = new Date().toISOString().slice(0, 10);
+const index = { updated: today, regions: {} };
+for (const [key, { region, items }] of Object.entries(byRegion)) {
+  items.sort((a, b) => a.n.localeCompare(b.n, "ko"));
+  await writeFile(join(outDir, `${key}.json`), JSON.stringify(items));
+  index.regions[region] = {
+    file: `${key}.json`,
+    daycare: items.filter((x) => x.t === "daycare").length,
+    homecare: items.filter((x) => x.t === "homecare").length,
+  };
+}
+await writeFile(join(outDir, "index.json"), JSON.stringify(index, null, 2));
+const all = Object.values(byRegion).flatMap((x) => x.items);
+console.log(`총 ${total}곳, ${Object.keys(byRegion).length}개 지역 → data/ltc/`);
+console.log(`평가등급 연결: ${all.filter((x) => x.g).length}곳 (${Math.round((all.filter((x) => x.g).length / all.length) * 100)}%)`);
+console.table(index.regions);
