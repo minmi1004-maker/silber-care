@@ -24,16 +24,24 @@
   const typeRows = {
     silver: () => {
       const s = f.plans?.single || {}, c = f.plans?.couple || {};
-      const both = (k) => (s[k] || c[k] ? `1인 ${val(s[k])} / 부부 ${val(c[k])}` : val(null));
+      const both = (k) => {
+        if (!s[k] && !c[k]) return val(null);
+        if (s[k] === c[k]) return val(s[k]);
+        return `1인 ${val(s[k])} / 부부 ${val(c[k])}`;
+      };
       return [
         row("입주 조건", val(f.plans?.condition)),
         row("1인·부부 입주", f.plans ? `${f.plans.single ? "1인 가능" : "1인 미확인"} · ${f.plans.couple ? "부부 가능" : "부부 미확인"}` : val(null)),
-        row("전용면적", both("area")),
+        row("면적", both("area"), "시설 표기 기준 (전용·공급 구분은 시설 확인)"),
         row("보증금", both("deposit")),
         row("월 필수 부담액", both("required"), "생활비 + 의무 식비 등"),
         row("의무 식사", both("meal")),
         row("생활 서비스", val(f.plans?.services)),
+        row("별도 비용", both("extra")),
         row("견학 문의", f.phone ? `<a href="tel:${esc(f.phone)}">${esc(f.phone)}</a>` : val(null)),
+        row("가격 확인일·출처", f.plans?.source
+          ? `${esc(f.plans.checkedAt)} · <a href="${esc(f.plans.source)}" target="_blank" rel="noopener">${esc(f.plans.sourceName || "공식 가격표")}</a>${f.plans.note ? `<br><span class="muted small">${esc(f.plans.note)}</span>` : ""}`
+          : val(null)),
       ];
     },
     homecare: () => [

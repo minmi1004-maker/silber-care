@@ -48,7 +48,7 @@ window.SilverCompare = (() => {
   }
 
   const ROWS = [
-    ["area", "전용면적"],
+    ["area", "면적"],
     ["people", "입주 인원"],
     ["contract", "계약 방식"],
     ["deposit", "보증금"],
@@ -59,7 +59,7 @@ window.SilverCompare = (() => {
     ["required", "월 필수 부담액"],
     ["extra", "별도 비용"],
     ["refund", "보증금 반환 조건"],
-    ["checkedAt", "가격 확인일"],
+    ["checkedAt", "가격 확인일·출처"],
   ];
 
   function openCompare() {
@@ -69,6 +69,9 @@ window.SilverCompare = (() => {
       const plan = f.plans?.[mode];
       if (!plan) return val(null);
       if (key === "mealIncluded") return plan.mealIncluded == null ? val(null) : plan.mealIncluded ? "포함 (식비 중복 합산 주의)" : "미포함 (별도 부과)";
+      if (key === "checkedAt" && plan.checkedAt && plan.source) {
+        return `${esc(plan.checkedAt)}<br><a href="${esc(plan.source)}" target="_blank" rel="noopener">${esc(plan.sourceName || "공식 가격표")}</a>`;
+      }
       return val(plan[key]);
     };
     document.getElementById("compareBody").innerHTML = `
@@ -86,7 +89,8 @@ window.SilverCompare = (() => {
           </tbody>
         </table>
       </div>
-      <p class="muted small">"${SH.CHECK}"는 해당 조건의 가격을 아직 확인하지 못했다는 뜻이에요. 가격은 시설 공식 가격표로 확인한 값만 표시하며, 확인일을 함께 적습니다.</p>`;
+      ${items.filter((f) => f.plans?.note).map((f) => `<p class="muted small">· ${esc(f.name)}: ${esc(f.plans.note)}</p>`).join("")}
+      <p class="muted small">"${SH.CHECK}"는 해당 조건의 가격을 아직 확인하지 못했다는 뜻이에요. 가격은 시설 공식 가격표로 확인한 값만 표시하며, 확인일과 출처를 함께 적습니다. 평형(타입)이 여러 개면 가장 낮은 값~가장 높은 값으로 보여드려요.</p>`;
     const m = document.getElementById("compareModal");
     m.hidden = false;
     document.body.style.overflow = "hidden";
