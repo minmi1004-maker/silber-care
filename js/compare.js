@@ -52,13 +52,13 @@ window.SilverCompare = (() => {
     ["people", "입주 인원"],
     ["contract", "계약 방식"],
     ["deposit", "보증금"],
-    ["rent", "월세"],
+    ["rent", "월 임대료"],
     ["living", "월 생활비"],
     ["meal", "의무 식비"],
     ["mealIncluded", "생활비에 식비 포함"],
     ["required", "월 필수 부담액"],
     ["extra", "별도 비용"],
-    ["refund", "보증금 반환 조건"],
+    ["refund", "보증금 반환·위약금"],
     ["checkedAt", "가격 확인일·출처"],
   ];
 

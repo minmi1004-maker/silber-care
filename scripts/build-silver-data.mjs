@@ -30,7 +30,8 @@ const facilities = raw.map((f) => {
   const address = [f.fcltAddr, f.fcltDtl_1Addr].filter(Boolean).join(" ").trim();
   const year = f.estbDe ? Number(f.estbDe.slice(0, 4)) : null;
   return {
-    id: f.fcltCd,
+    // 일부 시설은 시설코드가 비어 있어 서비스기관 ID로 대신해요
+    id: f.fcltCd || f.srvInstId,
     name: f.fcltNm.trim(),
     type: "silver",
     region: SIDO[sidoFull] || sidoFull,

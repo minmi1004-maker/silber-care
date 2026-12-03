@@ -671,6 +671,7 @@ const SILVER_FACILITIES = [
     "source": "public"
   },
   {
+    "id": "C0608394336",
     "name": "더시그넘하우스 청라",
     "type": "silver",
     "region": "인천",
