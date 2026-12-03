@@ -128,6 +128,8 @@ wb.getWorksheet("일반현황").eachRow((r, i) => {
       g: g?.grade || null,
       gy: g ? Number(g.date.slice(0, 4)) : null,
       s: tags,
+      // 기관유형코드 (상세조회 API 호출에 필요): 해당 유형의 첫 코드
+      p: list.find((t) => MAIN_TYPE[t.typeCd] === type)?.typeCd || null,
     });
     total++;
   }

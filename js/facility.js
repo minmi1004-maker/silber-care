@@ -14,6 +14,19 @@
     return;
   }
   const T = TYPES[f.type];
+  // 공단 상세조회 (전화·현원·인력·방 구성 등). 실패해도 기본 정보로 화면을 그려요
+  if (f.source === "nhis") main.innerHTML = `<p class="muted">시설 정보를 불러오는 중…</p>`;
+  const D = await SH.ltcDetail(f);
+  if (D) {
+    f.phone = f.phone || D.phone;
+    f.address = f.address || D.address;
+  }
+  const P = D?.people;
+  const peopleText = P && P.capacity ? `현원 ${P.now ?? "?"}명 / 정원 ${P.capacity}명${P.waiting != null ? ` · 대기 ${P.waiting}명` : ""}` : null;
+  const roomText = D?.rooms?.length ? D.rooms.map((r) => `${r.beds}인실 ${r.count}개`).join(" · ") : null;
+  const staffText = D?.staff?.length ? D.staff.map((s) => `${s.label} ${s.count}명`).join(" · ") : null;
+  const programText = D?.programs?.length ? D.programs.slice(0, 12).join(", ") + (D.programs.length > 12 ? ` 외 ${D.programs.length - 12}개` : "") : null;
+  const mealText = D?.meal ? `식사재료비 ${D.meal}` : null;
   document.title = `${f.name} - ${T.label} - 시니어 케어`;
   const listUrl = `${T.page}?area=${encodeURIComponent(f.district ? `${f.region} ${f.district}` : f.region)}`;
   const directions = `https://map.kakao.com/?eName=${encodeURIComponent(f.address || `${f.region} ${f.district} ${f.name}`)}`;
@@ -57,21 +70,32 @@
     ],
     daycare: () => [
       row("운영시간", val(null)),
+      row("이용 인원", val(peopleText), "공단 자료"),
       row("차량 송영 가능 지역", val(null), "센터 소재지와 다를 수 있어요"),
-      row("식사", val(null)),
-      row("프로그램", tagList ? `${tagList} <span class="muted">(그 밖의 프로그램은 ${CHECK})</span>` : val(null)),
-      row("이용 비용", `장기요양급여비용의 15% 본인부담 <span class="muted">+ 식사재료비 등 비급여 (${CHECK})</span>`),
+      row("식사", val(mealText), "공단에 신고된 비급여 기준"),
+      row("프로그램", programText ? esc(programText) : tagList ? `${tagList} <span class="muted">(그 밖의 프로그램은 ${CHECK})</span>` : val(null)),
+      row("이용 비용", `장기요양급여비용의 15% 본인부담 <span class="muted">+ 식사재료비 등 비급여${mealText ? "" : ` (${CHECK})`}</span>`),
       row("상담 연락처", f.phone ? `<a href="tel:${esc(f.phone)}">${esc(f.phone)}</a>` : val(null)),
     ],
     nursing: () => [
       row("입소 조건", `장기요양등급 수급자 <span class="muted">(등급별 조건은 <a href="grade.html">등급 안내</a> 참고)</span>`),
-      row("상담·대기 상태", val(null)),
-      row("방 유형", tagList ? `${tagList} <span class="muted">(방 구성은 ${CHECK})</span>` : val(null)),
+      row("현원·대기", peopleText ? `${esc(peopleText)} <span class="muted">(실제 입소 가능 여부는 상담으로 확인)</span>` : val(null), "공단 자료"),
+      row("방 유형", roomText ? esc(roomText) + (tagList ? ` <span class="muted">· ${tagList}</span>` : "") : tagList ? `${tagList} <span class="muted">(방 구성은 ${CHECK})</span>` : val(null)),
       row("면회 조건", val(null)),
       row("급여 본인부담금", "장기요양급여비용의 20% <span class='muted'>(감경 대상은 낮아질 수 있음)</span>"),
-      row("비급여 비용", `식사재료비·상급침실·이미용비 등 <span class="muted">(${CHECK})</span>`),
+      row("비급여 비용", mealText
+        ? `${esc(mealText)} <span class="muted">(상급침실·이미용비 등 그 밖의 비용은 ${CHECK})</span>`
+        : `식사재료비·상급침실·이미용비 등 <span class="muted">(${CHECK})</span>`),
+      ...(programText ? [row("프로그램", esc(programText))] : []),
     ],
   };
+  // 공단 상세조회로 알 수 있는 공통 정보 (장기요양기관)
+  const extraRows = f.source === "nhis" ? [
+    row("인력 현황", val(staffText), "공단 자료"),
+    row("홈페이지", D?.homepage ? `<a href="${esc(D.homepage)}" target="_blank" rel="noopener">${esc(D.homepage.replace(/^https?:\/\//, "").replace(/\/$/, ""))}</a>` : val(null)),
+    row("찾아오는 길", val(D?.transit)),
+    row("주차", val(D?.parking)),
+  ] : [];
 
   const baseRows = [
     row("주소", val(f.address)),
@@ -82,7 +106,7 @@
   ];
 
   const sourceNote = f.source === "nhis"
-    ? `기본정보 출처: ${SH.LTC_SOURCE} (공공데이터포털). 전화번호 등 최신 정보는 <a href="https://www.longtermcare.or.kr" target="_blank" rel="noopener">노인장기요양보험 누리집</a>에서 기관명으로 확인할 수 있어요.`
+    ? `기본정보 출처: ${SH.LTC_SOURCE} (공공데이터포털).${D ? " 전화번호·현원·인력·방 구성·프로그램 등은 국민건강보험공단 「장기요양기관 시설별 상세조회 서비스」 자료예요." : ""} 최신 정보는 <a href="https://www.longtermcare.or.kr" target="_blank" rel="noopener">노인장기요양보험 누리집</a>에서 기관명으로 확인할 수 있어요.`
     : `기본정보 출처: 공공데이터포털 「한국사회보장정보원_사회복지시설정보서비스」${typeof SILVER_DATA_UPDATED !== "undefined" ? ` (${SILVER_DATA_UPDATED} 수집)` : ""}.`;
 
   main.innerHTML = `
@@ -113,7 +137,7 @@
       <h2 class="section-title">기본 정보</h2>
       <table class="info-table">${baseRows.join("")}</table>
       <h2 class="section-title">${T.label} 이용 정보</h2>
-      <table class="info-table">${typeRows[f.type]().join("")}</table>
+      <table class="info-table">${typeRows[f.type]().join("")}${extraRows.join("")}</table>
       <p class="muted small">"${CHECK}"는 아직 확인된 정보가 없다는 뜻이에요. 이용 전에 시설에 직접 문의해 주세요.</p>
       <p class="muted small">${sourceNote}</p>
     </section>

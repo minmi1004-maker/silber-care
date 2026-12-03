@@ -87,7 +87,19 @@ const SH = (() => {
     id: x.id, name: x.n, type: x.t, region, district: x.d, address: x.a,
     phone: null, established: x.y, capacity: x.c, grade: x.g, gradeYear: x.gy,
     tags: x.s || [], source: "nhis",
+    // 공단 상세조회용: 장기요양기관기호(11자리) + 기관유형코드
+    ltcCode: x.id.slice(0, 11), pttn: x.p || null,
   });
+
+  // 공단 상세조회 (서버 함수 /api/ltc-detail 경유, 실패하면 null)
+  async function ltcDetail(f) {
+    if (f.source !== "nhis" || !f.pttn) return null;
+    try {
+      const res = await fetch(`/api/ltc-detail?code=${encodeURIComponent(f.ltcCode)}&pttn=${encodeURIComponent(f.pttn)}`,
+        { signal: AbortSignal.timeout(10000) });
+      return res.ok ? await res.json() : null;
+    } catch { return null; }
+  }
   async function loadRegion(region) {
     if (!regionCache.has(region)) {
       regionCache.set(region, (async () => {
@@ -229,6 +241,6 @@ const SH = (() => {
     SITE_NAME, TYPES, CHECK, LTC_SOURCE, SCORE_LABELS,
     $, esc, params, val, gradeText, gradeRank, detailUrl, mapSearchUrl,
     renderChrome, silverList, ltcIndex, regionsFor, facilitiesFor, findFacility,
-    reviewsFor, saveReview, compareList, setCompare, kakaoMaps, geocode,
+    reviewsFor, saveReview, compareList, setCompare, kakaoMaps, geocode, ltcDetail,
   };
 })();
