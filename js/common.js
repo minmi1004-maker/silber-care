@@ -1,6 +1,6 @@
-// 시니어홈 — 모든 페이지가 함께 쓰는 코드 (메뉴, 데이터, 후기, 유틸)
+// 시니어 케어 — 모든 페이지가 함께 쓰는 코드 (메뉴, 데이터, 후기, 유틸)
 const SH = (() => {
-  const SITE_NAME = "시니어홈";
+  const SITE_NAME = "시니어 케어";
 
   const TYPES = {
     silver: {

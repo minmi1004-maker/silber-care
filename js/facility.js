@@ -14,7 +14,7 @@
     return;
   }
   const T = TYPES[f.type];
-  document.title = `${f.name} - ${T.label} - 시니어홈`;
+  document.title = `${f.name} - ${T.label} - 시니어 케어`;
   const listUrl = `${T.page}?area=${encodeURIComponent(f.district ? `${f.region} ${f.district}` : f.region)}`;
   const directions = `https://map.kakao.com/?eName=${encodeURIComponent(f.address || `${f.region} ${f.district} ${f.name}`)}`;
 
