@@ -8,8 +8,10 @@
   SH.renderChrome(type === "silver" ? "silver" : "care");
 
   const SILVER = type === "silver";
+  // 방문요양·주야간보호·요양원은 한 번 검색하면 세 유형 결과를 탭으로 오갈 수 있어요
+  const CARE = ["homecare", "daycare", "nursing"];
   // picks: 고른 지역 [{ sido, sgg }] — sgg가 ""이면 그 시·도 전체. 시·도를 바꿔도 유지되어 여러 시·도를 섞을 수 있어요.
-  const state = { sort: SILVER ? "name" : "grade", shown: PAGE, list: [], picks: [], searched: [] };
+  const state = { sort: SILVER ? "name" : "grade", shown: PAGE, list: [], picks: [], searched: [], counts: {} };
   const sidoSel = $("#sidoSel"), sggBox = $("#sggBox"), picked = $("#picked"), form = $("#searchForm");
   const key = (p) => `${p.sido}|${p.sgg}`;
   const label = (p) => (p.sgg ? `${p.sido} ${p.sgg}` : `${p.sido} 전체`);
@@ -111,7 +113,28 @@
       </article>`;
   }
 
+  const areaQuery = (picks) => {
+    const q = new URLSearchParams();
+    for (const p of picks) q.append("area", p.sgg ? `${p.sido} ${p.sgg}` : p.sido);
+    return q.toString();
+  };
+
+  // 유형 탭: 다른 유형 페이지로 같은 지역 그대로 이동해 결과 위치로 바로 내려가요
+  function paintTabs() {
+    const nav = $("#typeTabs");
+    if (!nav || SILVER) return;
+    const q = areaQuery(state.searched);
+    nav.hidden = false;
+    nav.innerHTML = CARE.map((t) => {
+      const X = TYPES[t], n = state.counts[t] ?? 0;
+      const cur = t === type;
+      return `<a class="type-tab ${cur ? "active" : ""}" href="${X.page}${q ? `?${q}` : ""}#typeTabs"${cur ? ` aria-current="page"` : ""}>
+        <span aria-hidden="true">${X.icon}</span> ${esc(X.label)} <b>${n.toLocaleString()}곳</b></a>`;
+    }).join("");
+  }
+
   function render() {
+    paintTabs();
     const box = $("#results");
     const sorters = {
       name: (a, b) => a.name.localeCompare(b.name, "ko"),
@@ -120,7 +143,7 @@
     };
     const list = [...state.list].sort(sorters[state.sort]);
     $("#resultBar").hidden = false;
-    $("#count").textContent = `${areaText(state.searched)} · ${list.length.toLocaleString()}곳`;
+    $("#count").textContent = `${areaText(state.searched)} · ${SILVER ? "" : `${T.label} `}${list.length.toLocaleString()}곳`;
     if (!list.length) {
       box.innerHTML = `
         <div class="empty-box">
@@ -137,7 +160,7 @@
     $("#moreBtn").textContent = `더 보기 (${rest.toLocaleString()}곳 남음)`;
   }
 
-  async function search({ scroll = true } = {}) {
+  async function search({ scroll = true, instant = false } = {}) {
     let picks = state.picks;
     if (!picks.length) {
       const sido = sidoSel.value;
@@ -150,15 +173,26 @@
     }
     $("#formError").hidden = true;
     const sidos = [...new Set(picks.map((p) => p.sido))];
-    const pool = picks.length ? (await Promise.all(sidos.map((s) => SH.facilitiesFor(type, s)))).flat() : await SH.facilitiesFor(type, "");
-    state.list = picks.length ? pool.filter((f) => picks.some((p) => p.sido === f.region && (!p.sgg || p.sgg === f.district))) : pool;
+    const inArea = (f) => picks.some((p) => p.sido === f.region && (!p.sgg || p.sgg === f.district));
+    const find = async (t) => {
+      const pool = picks.length ? (await Promise.all(sidos.map((s) => SH.facilitiesFor(t, s)))).flat() : await SH.facilitiesFor(t, "");
+      return picks.length ? pool.filter(inArea) : pool;
+    };
+    if (SILVER) {
+      state.list = await find(type);
+    } else {
+      // 같은 지역 파일에 세 유형이 함께 있어서 추가로 내려받는 건 없어요
+      const lists = await Promise.all(CARE.map(find));
+      state.counts = Object.fromEntries(CARE.map((t, i) => [t, lists[i].length]));
+      state.list = lists[CARE.indexOf(type)];
+    }
     state.searched = picks;
     state.shown = PAGE;
-    const q = new URLSearchParams();
-    for (const p of picks) q.append("area", p.sgg ? `${p.sido} ${p.sgg}` : p.sido);
-    history.replaceState(null, "", `${location.pathname}${q.toString() ? `?${q}` : ""}`);
+    const q = areaQuery(picks);
+    history.replaceState(null, "", `${location.pathname}${q ? `?${q}` : ""}`);
     render();
-    if (scroll) $("#resultBar").scrollIntoView({ behavior: "smooth", block: "start" });
+    const target = SILVER ? $("#resultBar") : $("#typeTabs");
+    if (scroll) target.scrollIntoView({ behavior: instant ? "auto" : "smooth", block: "start" });
   }
 
   // ---------- 이벤트 ----------
@@ -198,5 +232,7 @@
   sidoSel.value = sidos.length === 1 || (!SILVER && sidos.length) ? sidos[0] : "";
   await onSido(sidoSel.value);
   paintPicked();
-  if (state.picks.length || SILVER) await search({ scroll: false });
+  // 유형 탭을 눌러 들어온 경우(#typeTabs) 결과 위치로 바로 이동
+  const fromTab = location.hash === "#typeTabs";
+  if (state.picks.length || SILVER) await search({ scroll: fromTab, instant: true });
 })();
