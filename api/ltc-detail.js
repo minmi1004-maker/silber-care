@@ -21,7 +21,8 @@ async function call(key, op, code, pttn) {
   const res = await fetch(`${BASE}/${op}?${qs}`, { signal: AbortSignal.timeout(8000) });
   const xml = await res.text();
   const rc = xml.match(/<resultCode>([^<]*)<\/resultCode>/)?.[1];
-  if (!res.ok || (rc && rc !== "00")) throw new Error(`${op} ${res.status} ${rc || ""}`);
+  const auth = xml.match(/<returnAuthMsg>([^<]*)<\/returnAuthMsg>/)?.[1];
+  if (!res.ok || auth || (rc && rc !== "00")) throw new Error(`HTTP ${res.status} ${auth || rc || ""}`.trim());
   return parseItems(xml);
 }
 
@@ -46,7 +47,9 @@ module.exports = async (req, res) => {
     res.status(400).json({ error: "잘못된 요청" });
     return;
   }
-  const key = process.env.DATA_GO_KR_KEY;
+  let key = (process.env.DATA_GO_KR_KEY || "").trim();
+  // Encoding 키(%2B 등 포함)를 넣었어도 동작하도록 원래 값으로 되돌림
+  if (/%[0-9A-F]{2}/i.test(key)) { try { key = decodeURIComponent(key); } catch {} }
   if (!key) {
     res.status(503).json({ error: "상세조회 서비스가 아직 설정되지 않았어요" });
     return;
@@ -64,7 +67,9 @@ module.exports = async (req, res) => {
   const results = await Promise.allSettled(names.map((n) => call(key, ops[n], code, pttn)));
   const got = Object.fromEntries(names.map((n, i) => [n, results[i].status === "fulfilled" ? results[i].value : null]));
   if (results.every((r) => r.status === "rejected")) {
-    res.status(502).json({ error: "공단 서비스에 연결하지 못했어요" });
+    // 원인 확인용 (키는 포함되지 않음)
+    const reason = String(results[0].reason?.cause?.code || results[0].reason?.message || "").slice(0, 120);
+    res.status(502).json({ error: "공단 서비스에 연결하지 못했어요", reason });
     return;
   }
 
