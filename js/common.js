@@ -178,10 +178,17 @@ const SH = (() => {
     return regionCache.get(region);
   }
 
+  // 시·도 보여 주는 순서 (2026-12-04 사용자 지정). 목록에 없는 이름은 맨 뒤에 가나다순
+  const REGION_ORDER = ["서울", "경기", "인천", "강원", "대전", "세종", "충북", "충남", "전북", "경북", "대구", "전남", "광주", "경남", "부산", "울산", "제주"];
+  function regionCmp(a, b) {
+    const i = REGION_ORDER.indexOf(a), j = REGION_ORDER.indexOf(b);
+    return (i < 0 ? 99 : i) - (j < 0 ? 99 : j) || String(a || "").localeCompare(String(b || ""), "ko");
+  }
+
   async function regionsFor(type) {
-    if (type === "silver") return [...new Set(silverList().map((f) => f.region))].sort((a, b) => a.localeCompare(b, "ko"));
+    if (type === "silver") return [...new Set(silverList().map((f) => f.region))].sort(regionCmp);
     const idx = await ltcIndex();
-    return Object.keys(idx.regions).filter((r) => idx.regions[r][type] > 0).sort((a, b) => a.localeCompare(b, "ko"));
+    return Object.keys(idx.regions).filter((r) => idx.regions[r][type] > 0).sort(regionCmp);
   }
 
   async function facilitiesFor(type, region) {
@@ -415,7 +422,7 @@ const SH = (() => {
   return {
     SITE_NAME, TYPES, CHECK, LTC_SOURCE, SCORE_LABELS,
     $, esc, params, val, gradeText, gradeRank, detailUrl, mapSearchUrl,
-    renderChrome, silverList, loadSilverInfo, facilityInfo, safePhotos, ltcIndex, regionsFor, facilitiesFor, findFacility,
+    renderChrome, silverList, loadSilverInfo, facilityInfo, safePhotos, ltcIndex, regionsFor, REGION_ORDER, regionCmp, facilitiesFor, findFacility,
     reviewsFor, saveReview, deleteReview, reportReview, REPORT_REASONS,
     sb, friendlyError, authEnabled, kakaoEnabled, googleEnabled, emailEnabled, currentUser, onAuthChange, userLabel, sendEmailCode, verifyEmailCode, oauthLogin, logout,
     COMPARE_MAX, compareItems, compareList, toggleCompare, setCompareItems, kakaoMaps, geocode, ltcDetail,

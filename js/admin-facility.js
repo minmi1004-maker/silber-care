@@ -88,7 +88,7 @@ window.AdminFacility = (() => {
     let list = await SH.facilitiesFor(type, region);
     if (q) list = list.filter((f) => f.name.includes(q) || (f.address || "").includes(q));
     if (type !== "silver" && !q) { out.innerHTML = `<p class="muted small">${esc(region)} ${TYPES[type].label} ${list.length.toLocaleString()}곳 — 시설 이름으로 찾아 주세요.</p>`; return; }
-    list.sort((a, b) => `${a.region}${a.name}`.localeCompare(`${b.region}${b.name}`, "ko"));
+    list.sort((a, b) => SH.regionCmp(a.region, b.region) || a.name.localeCompare(b.name, "ko"));
     out.innerHTML = list.length
       ? `<div class="fac-list">${list.slice(0, 40).map((f) => `
           <button class="fac-item" type="button" data-pick="${esc(f.id)}" data-region="${esc(f.region || "")}">

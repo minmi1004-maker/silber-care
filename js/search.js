@@ -70,7 +70,7 @@
       if (f.district) counts.set(`${f.region}|${f.district}`, (counts.get(`${f.region}|${f.district}`) || 0) + 1);
     }
     options = [...counts].map(([k, n]) => { const [s, g] = k.split("|"); return { sido: s, sgg: g, n }; })
-      .sort((a, b) => a.sido.localeCompare(b.sido, "ko") || a.sgg.localeCompare(b.sgg, "ko"));
+      .sort((a, b) => SH.regionCmp(a.sido, b.sido) || a.sgg.localeCompare(b.sgg, "ko"));
     paintOptions();
   }
 
@@ -174,7 +174,7 @@
     const sorters = {
       name: (a, b) => a.name.localeCompare(b.name, "ko"),
       grade: (a, b) => (SH.gradeRank(a) - SH.gradeRank(b)) || ((b.gradeYear || 0) - (a.gradeYear || 0)) || a.name.localeCompare(b.name, "ko"),
-      area: (a, b) => a.region.localeCompare(b.region, "ko") || (a.district || "").localeCompare(b.district || "", "ko") || a.name.localeCompare(b.name, "ko"),
+      area: (a, b) => SH.regionCmp(a.region, b.region) || (a.district || "").localeCompare(b.district || "", "ko") || a.name.localeCompare(b.name, "ko"),
     };
     const list = [...state.list].sort(sorters[state.sort]);
     $("#resultBar").hidden = false;

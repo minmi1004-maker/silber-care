@@ -2,7 +2,7 @@
 window.Care = (() => {
   const { esc } = SH;
   const TERMS_VERSION = "2026-12-04";
-  const REGIONS = ["서울", "경기", "인천", "부산", "대구", "광주", "대전", "울산", "세종", "강원", "충북", "충남", "전북", "전남", "경북", "경남", "제주"];
+  const REGIONS = ["서울", "경기", "인천", "강원", "대전", "세종", "충북", "충남", "전북", "경북", "대구", "전남", "광주", "경남", "부산", "울산", "제주"]; // SH.REGION_ORDER 와 같은 순서
   const L = {
     place: { hospital: "병원", nursing_hospital: "요양병원", home: "집 (재택)", etc: "기타" },
     care: { "24h": "24시간 상주", hourly: "시간제" },
