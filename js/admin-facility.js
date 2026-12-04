@@ -185,25 +185,30 @@ window.AdminFacility = (() => {
 
   // ---------- 실버타운 가격표: 사이트 상세 화면의 표와 같은 모양으로 입력 ----------
   // [이름, 화면 제목, 도움말, 1인/부부 따로 입력하는지, 예시]
+  // 순서는 사이트 상세 화면 "이용 정보" 표와 같아요
   const PRICE_ROWS = [
-    ["area", "면적", "시설 표기 기준", true, "예: 49.60~99.20㎡ (3개 타입)"],
-    ["people", "입주 인원", "", true, "예: 2인 (76㎡ 이상)"],
+    ["area", "면적", "공급면적 기준", true, "예: 49.60~99.20㎡ (3개 타입)"],
     ["contract", "계약 방식", "", false, "예: 임대보증금 방식 (최소 3년)"],
     ["deposit", "보증금", "", true, "예: 2억 3,000만~3억 9,000만 원"],
-    ["rent", "월 임대료", "없으면 비워 두세요 (사이트에 안 나와요)", true, ""],
-    ["living", "월 생활비", "관리비 등", true, "예: 1,559,630~2,552,380원"],
-    ["required", "월 필수 부담액", "생활비 + 의무 식비 등", true, "예: 2,279,630~3,272,380원"],
     ["meal", "의무 식사", "", true, "예: 월 90식 의무 72만 원"],
-    ["services", "생활 서비스", "생활비에 포함된 것", false, "예: 주 2회 청소, 난방비 포함"],
+    ["living", "월 생활비 (예상)", "", true, "예: 1,559,630~2,552,380원"],
+    ["services", "생활 서비스", "생활비에 포함된 서비스", false, "예: 주 2회 청소, 난방비 포함"],
     ["extra", "별도 비용", "", false, "예: 전기세·TV 수신료 별도"],
-    ["refund", "보증금 반환·위약금", "", false, ""],
+    ["refund", "위약금 제도", "", false, "예: 3년 이내 해지 시 보증금의 5%"],
   ];
+  const COMPANY = "업체 제공";
+  // 사이트에 실제로 보이는 항목만 뽑아요 (저장할 때 바뀌었는지 비교용)
+  const visible = (P) => {
+    const side = (m) => P?.[m] ? Object.fromEntries(["area", "contract", "deposit", "meal", "living", "extra", "refund"].map((k) => [k, P[m][k] || null])) : null;
+    return { single: side("single"), couple: side("couple"),
+      ...Object.fromEntries(["condition", "services", "note", "checkedAt", "source", "sourceName"].map((k) => [k, P?.[k] || null])) };
+  };
 
   function priceForm(row, base) {
     const S = cur.priceShown || {}, s = S.single || {}, c = S.couple || {};
     const has = (m) => (cur.priceShown ? Boolean(S[m]) : true);
     const one = (k) => (S[k] ?? s[k] ?? c[k] ?? "");
-    const mi = s.mealIncluded ?? c.mealIncluded;
+    const company = S.sourceName === COMPANY || !cur.priceShown; // 새로 입력할 때는 업체 제공이 기본
     const input = (name, v, ph, big) => (big
       ? `<textarea name="${name}" rows="2" placeholder="${txt(ph)}">${txt(v)}</textarea>`
       : `<input name="${name}" value="${txt(v)}" placeholder="${txt(ph)}" />`);
@@ -225,17 +230,18 @@ window.AdminFacility = (() => {
               <label class="check"><input type="checkbox" name="hasCouple"${has("couple") ? " checked" : ""} /> 부부 입주 가능</label>
             </td></tr>
             ${PRICE_ROWS.map(tr).join("")}
-            <tr><th>생활비에 식비 포함</th><td><select name="p_mealIncluded">
-              <option value=""${mi == null ? " selected" : ""}>모름</option>
-              <option value="yes"${mi === true ? " selected" : ""}>포함</option>
-              <option value="no"${mi === false ? " selected" : ""}>미포함 (별도)</option>
-            </select></td></tr>
-            <tr><th>가격 확인일</th><td><input type="date" name="p_checkedAt" value="${txt(S.checkedAt || new Date().toISOString().slice(0, 10))}" /></td></tr>
+            <tr><th>확인일자</th><td><input type="date" name="p_checkedAt" value="${txt(S.checkedAt || new Date().toISOString().slice(0, 10))}" /></td></tr>
             <tr><th>출처</th><td>
-              <input name="p_sourceName" value="${txt(S.sourceName)}" placeholder="예: 시설 제공 자료, 공식 홈페이지" />
-              <input name="p_source" value="${txt(S.source)}" placeholder="출처 주소 https:// (선택)" inputmode="url" />
+              <select name="p_sourceType">
+                <option value="company"${company ? " selected" : ""}>업체 제공</option>
+                <option value="manual"${company ? "" : " selected"}>직접 입력 (공식 홈페이지 등)</option>
+              </select>
+              <div class="source-manual" id="sourceManual"${company ? " hidden" : ""}>
+                <input name="p_sourceName" value="${txt(company ? "" : S.sourceName)}" placeholder="출처 이름 (예: 공식 홈페이지)" />
+                <input name="p_source" value="${txt(company ? "" : S.source)}" placeholder="출처 주소 https:// (선택)" inputmode="url" />
+              </div>
             </td></tr>
-            <tr><th>참고 사항<small>출처 아래 작은 글씨</small></th><td>${input("p_note", S.note, "", true)}</td></tr>
+            <tr><th>참고사항</th><td>${input("p_note", S.note, "", true)}</td></tr>
           </table>
         </fieldset>`;
   }
@@ -243,6 +249,7 @@ window.AdminFacility = (() => {
   // 1인/부부 입주를 끄면 그 칸은 흐리게
   function toggleSides() {
     const f = $("#facForm");
+    $("#sourceManual").hidden = f.p_sourceType.value === "company";
     for (const m of ["single", "couple"]) {
       const on = f[m === "single" ? "hasSingle" : "hasCouple"].checked;
       f.querySelectorAll(`[data-side="${m}"]`).forEach((el) => {
@@ -262,7 +269,7 @@ window.AdminFacility = (() => {
       return o;
     };
     const p = (k) => clean(fd.get(`p_${k}`));
-    const mi = fd.get("p_mealIncluded");
+    const company = fd.get("p_sourceType") === "company";
     return {
       format: "display",
       single: side("single", fd.get("hasSingle")),
@@ -272,10 +279,9 @@ window.AdminFacility = (() => {
       services: p("services"),
       extra: p("extra"),
       refund: p("refund"),
-      mealIncluded: mi === "yes" ? true : mi === "no" ? false : null,
       checkedAt: p("checkedAt"),
-      sourceName: p("sourceName"),
-      source: p("source"),
+      sourceName: company ? COMPANY : p("sourceName"),
+      source: company ? null : p("source"),
       note: p("note"),
     };
   }
@@ -306,8 +312,10 @@ window.AdminFacility = (() => {
       // 칸 순서와 상관없이 내용만 비교해요
       const norm = (d) => JSON.stringify(d, (k, v) => (v === undefined || v === "" ? null
         : v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map((x) => [x, v[x]])) : v));
-      const changed = Boolean(cur.row?.prices) || norm(window.buildSilverPrice(p)) !== norm(cur.priceShown || window.buildSilverPrice({ format: "display" }));
-      const empty = !p.single && !p.couple;
+      const changed = Boolean(cur.row?.prices) || norm(visible(window.buildSilverPrice(p))) !== norm(visible(cur.priceShown || window.buildSilverPrice({ format: "display" })));
+      // 가격 내용 칸이 모두 비어 있으면 가격표를 저장하지 않아요 (확인일·출처만 있는 경우 포함)
+      const empty = ![p.single, p.couple].some((x) => x && Object.values(x).some(Boolean)) &&
+        !["condition", "contract", "services", "extra", "refund", "note"].some((k) => p[k]);
       row.prices = changed && !empty ? p : null;
       row.extra = cur.row?.extra || {};
     } else {

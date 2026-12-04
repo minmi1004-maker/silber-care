@@ -44,25 +44,24 @@
         if (s[k] === c[k]) return val(s[k]);
         return `1인 ${val(s[k])} / 부부 ${val(c[k])}`;
       };
+      const P = f.plans || {};
+      const src = /^https?:\/\//.test(P.source || "")
+        ? `<a href="${esc(P.source)}" target="_blank" rel="noopener">${esc(P.sourceName || "공식 가격표")}</a>`
+        : P.sourceName ? esc(P.sourceName) : null;
       return [
-        row("입주 조건", val(f.plans?.condition)),
-        row("1인·부부 입주", f.plans ? `${f.plans.single ? "1인 가능" : "1인 미확인"} · ${f.plans.couple ? "부부 가능" : "부부 미확인"}` : val(null)),
-        row("면적", both("area"), "시설 표기 기준"),
+        row("입주 조건", val(P.condition)),
+        row("1인·부부 입주", f.plans ? `${P.single ? "1인 가능" : "1인 미확인"} · ${P.couple ? "부부 가능" : "부부 미확인"}` : val(null)),
+        row("면적", both("area"), "공급면적 기준"),
         row("계약 방식", both("contract")),
         row("보증금", both("deposit")),
-        ...(s.rent || c.rent ? [row("월 임대료", both("rent"))] : []),
-        row("월 생활비", both("living"), "관리비 등 (식비는 시설마다 포함 여부가 달라요)"),
-        row("월 필수 부담액", both("required"), "생활비 + 의무 식비 등"),
         row("의무 식사", both("meal")),
-        row("생활 서비스", val(f.plans?.services)),
+        row("월 생활비 (예상)", both("living")),
+        row("생활 서비스", val(P.services), "생활비에 포함된 서비스"),
         row("별도 비용", both("extra")),
-        row("보증금 반환·위약금", both("refund")),
-        row("견학 문의", f.phone ? `<a href="tel:${esc(f.phone)}">${esc(f.phone)}</a>` : val(null)),
-        row("가격 확인일·출처", f.plans?.source || f.plans?.sourceName
-          ? `${esc(f.plans.checkedAt || "")} · ${/^https?:\/\//.test(f.plans.source || "")
-            ? `<a href="${esc(f.plans.source)}" target="_blank" rel="noopener">${esc(f.plans.sourceName || "공식 가격표")}</a>`
-            : esc(f.plans.sourceName || f.plans.source)}${f.plans.note ? `<br><span class="muted small">${esc(f.plans.note)}</span>` : ""}`
-          : val(null)),
+        row("위약금 제도", both("refund")),
+        row("확인일자", val(P.checkedAt)),
+        row("출처", src || val(null)),
+        row("참고사항", P.note ? esc(P.note).replace(/\n/g, "<br>") : val(null)),
       ];
     },
     homecare: () => [
@@ -103,7 +102,12 @@
   ] : [];
 
   const homepage = [f.homepage, D?.homepage].find((u) => /^https?:\/\//i.test(u || ""));
-  const baseRows = [
+  // 실버타운 기본 정보: 주소·설립·운영
+  const baseRows = f.type === "silver" ? [
+    row("주소", val(f.address)),
+    row("설립", f.established ? `${f.established}년` : val(null)),
+    row("운영", f.operator ? esc(f.operator) : val(null)),
+  ] : [
     row("주소", val(f.address)),
     row("정원", f.capacity ? `${f.capacity}명` : val(null)),
     row(f.source === "nhis" ? "장기요양기관 지정" : "설립", f.established ? `${f.established}년` : val(null)),

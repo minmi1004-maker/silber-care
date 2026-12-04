@@ -406,6 +406,7 @@ main a.type-tab.active b { color: var(--primary); }
 .edit-table th { vertical-align: top; }
 .edit-table td { display: grid; gap: 6px; }
 .edit-table textarea { min-height: 46px; }
+.source-manual:not([hidden]) { display: grid; gap: 6px; }
 .side-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .fac-form .side { display: flex; align-items: center; gap: 6px; }
 .fac-form .side span { flex: none; font-size: 14px; min-width: 2.2em; }

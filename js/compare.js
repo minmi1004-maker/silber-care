@@ -50,18 +50,14 @@ window.Compare = (() => {
 
   // ---------- 실버타운 ----------
   const SILVER_ROWS = [
-    ["area", "면적"],
-    ["people", "입주 인원"],
+    ["area", "면적 (공급면적 기준)"],
     ["contract", "계약 방식"],
     ["deposit", "보증금"],
-    ["rent", "월 임대료"],
-    ["living", "월 생활비"],
-    ["meal", "의무 식비"],
-    ["mealIncluded", "생활비에 식비 포함"],
-    ["required", "월 필수 부담액"],
+    ["meal", "의무 식사"],
+    ["living", "월 생활비 (예상)"],
     ["extra", "별도 비용"],
-    ["refund", "보증금 반환·위약금"],
-    ["checkedAt", "가격 확인일·출처"],
+    ["refund", "위약금 제도"],
+    ["checkedAt", "확인일자·출처"],
   ];
 
   function silverBody(list) {
@@ -69,8 +65,10 @@ window.Compare = (() => {
       const plan = f.plans?.[mode];
       if (!plan) return val(null);
       if (key === "mealIncluded") return plan.mealIncluded == null ? val(null) : plan.mealIncluded ? "포함 (식비 중복 합산 주의)" : "미포함 (별도 부과)";
-      if (key === "checkedAt" && plan.checkedAt && plan.source) {
-        return `${esc(plan.checkedAt)}<br><a href="${esc(plan.source)}" target="_blank" rel="noopener">${esc(plan.sourceName || "공식 가격표")}</a>`;
+      if (key === "checkedAt" && plan.checkedAt && (plan.source || plan.sourceName)) {
+        return `${esc(plan.checkedAt)}<br>${/^https?:\/\//.test(plan.source || "")
+          ? `<a href="${esc(plan.source)}" target="_blank" rel="noopener">${esc(plan.sourceName || "공식 가격표")}</a>`
+          : esc(plan.sourceName || "")}`;
       }
       return val(plan[key]);
     };
