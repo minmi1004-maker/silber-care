@@ -68,6 +68,7 @@
       <p class="muted small">${esc(SH.userLabel(me))} · <button class="btn-link" id="logoutBtn" type="button">로그아웃</button></p>
     </div>
     <div class="stat-row" id="stats"></div>
+    <p class="save-ok small" id="purgeNote" hidden></p>
     <div class="tabs" role="tablist">
       <button class="tab active" role="tab" data-tab="inquiries">문의</button>
       <button class="tab" role="tab" data-tab="applications">담당자 신청</button>
@@ -97,6 +98,41 @@
   });
 
   // 현황
+  // ---------- 담당자 신청 서류 보관 기간 관리 (supabase/10-application-retention.sql) ----------
+  // 보관 기간이 지난 신청서·사업자등록증, 탈퇴 회원 등으로 주인 없이 남은 파일을 관리자 페이지를 열 때 자동으로 파기해요.
+  const DOCS = "manager-docs";
+  async function removeDocs(paths) {
+    for (let i = 0; i < paths.length; i += 100) {
+      const { error } = await c.storage.from(DOCS).remove(paths.slice(i, i + 100));
+      if (error) return false;
+    }
+    return true;
+  }
+  async function purgeExpired() {
+    const { data, error } = await c.rpc("admin_retention_targets");
+    if (error || !data?.length) return; // 10번 SQL을 아직 실행하지 않았거나 지울 것이 없음
+    const expired = data.filter((x) => x.kind === "expired");
+    const orphans = data.filter((x) => x.kind === "orphan");
+    let apps = 0, files = 0;
+    if (expired.length && await removeDocs(expired.map((x) => x.doc_path))) {
+      const { data: n } = await c.rpc("admin_purge_applications", { p_ids: expired.map((x) => x.application_id) });
+      apps = n || 0;
+      files += expired.length;
+    }
+    if (orphans.length && await removeDocs(orphans.map((x) => x.doc_path))) files += orphans.length;
+    if (!apps && !files) return;
+    const note = $("#purgeNote");
+    note.textContent = `🗑 보관 기간이 지난 담당자 신청서 ${apps}건, 사업자등록증 파일 ${files}개를 파기했어요 (개인정보처리방침 보유 기간).`;
+    note.hidden = false;
+    loadStats();
+  }
+
+  // 탈퇴 처리하는 회원의 사업자등록증 파일 지우기 (신청서는 계정과 함께 지워져요)
+  async function removeUserDocs(userId) {
+    const { data } = await c.storage.from(DOCS).list(userId, { limit: 1000 });
+    if (data?.length) await removeDocs(data.map((f) => `${userId}/${f.name}`));
+  }
+
   async function loadStats() {
     const { data, error } = await c.rpc("admin_stats");
     if (error) { $("#stats").innerHTML = `<p class="form-error">${esc(fail(error, "현황을 불러오지 못했어요"))}</p>`; return; }
@@ -211,6 +247,7 @@
         if (!b) return;
         if (!confirm(`${b.dataset.label} 회원을 탈퇴 처리할까요?\n후기·신고·문의·계정이 모두 삭제되고 되돌릴 수 없어요.`)) return;
         b.disabled = true;
+        await removeUserDocs(b.dataset.delUser).catch(() => {}); // 못 지운 파일은 다음에 관리자 페이지를 열 때 정리돼요
         const { error } = await c.rpc("admin_delete_user", { p_user_id: b.dataset.delUser });
         if (error) { alert(fail(error, "탈퇴 처리하지 못했어요")); b.disabled = false; return; }
         loadStats();
@@ -278,6 +315,13 @@
   let appFilter = "pending";
   const APP_STATUS = { pending: `<span class="badge-warn">심사 중</span>`, approved: `<span class="badge-ok">승인</span>`, rejected: `<span class="badge-warn">반려</span>` };
   const TYPE_LABEL = (t) => SH.TYPES[t]?.label || "";
+  // 자동 파기 예정일: 반려 후 1년 / 담당 해제 후 1년
+  const purgeDate = (a) => {
+    const from = a.status === "rejected" ? a.decided_at : a.status === "approved" ? a.ended_at : null;
+    if (!from) return "";
+    const d = new Date(from); d.setFullYear(d.getFullYear() + 1);
+    return d.toLocaleDateString("ko-KR");
+  };
   loaders.applications = async (refresh) => {
     const box = panel("applications");
     if (!box.dataset.ready) {
@@ -346,6 +390,7 @@
           ${a.message ? `<tr><th>남긴 말</th><td>${esc(a.message).replace(/\n/g, "<br>")}</td></tr>` : ""}
           <tr><th>신청·동의</th><td>${dt(a.created_at)} · 약관 ${esc(a.terms_version)} 동의</td></tr>
           ${a.status !== "pending" ? `<tr><th>심사</th><td>${dt(a.decided_at)}${a.admin_note ? ` · ${esc(a.admin_note)}` : ""}</td></tr>` : ""}
+          ${purgeDate(a) ? `<tr><th>보관</th><td>${a.status === "approved" ? `담당 해제 ${new Date(a.ended_at).toLocaleDateString("ko-KR")} · ` : ""}${purgeDate(a)}에 자동 파기</td></tr>` : ""}
         </table>
         <div class="admin-actions">
           ${a.status !== "approved" ? `<button class="btn btn-primary" type="button" data-decide="approve" data-id="${a.id}" data-label="${esc(label)}">승인</button>` : ""}
@@ -359,5 +404,6 @@
   loaders.facility = (refresh) => window.AdminFacility.open(panel("facility"), { c, fail, dt, refresh });
 
   loadStats();
+  purgeExpired().catch(() => {});
   showTab("inquiries");
 })();

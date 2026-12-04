@@ -80,7 +80,7 @@ window.PartnerApply = (() => {
           <label class="check"><input type="checkbox" name="agreePrivacy" /><span><b>[필수] 개인정보 수집·이용 동의</b><br>
             항목: 이름, 직책, 연락처, 이메일, 사업자등록번호, 사업자등록증 사본, 남길 말 /
             목적: 본인·권한 확인, 담당자 지정·관리, 알림 메일, 분쟁 대응 /
-            보유: 반려 후 1년, 승인된 경우 담당 해제 후 1년. 동의하지 않을 수 있지만, 이 경우 담당자 신청을 할 수 없어요.</span></label>
+            보유: 반려 후 1년, 승인된 경우 담당 해제 후 1년 (회원 탈퇴 시 바로 파기). 동의하지 않을 수 있지만, 이 경우 담당자 신청을 할 수 없어요.</span></label>
         </fieldset>
 
         <p class="form-error" id="applyError" hidden></p>

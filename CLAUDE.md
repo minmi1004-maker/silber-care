@@ -45,6 +45,7 @@
 | `supabase/06-inquiry-contact-notify.sql` | 문의 연락처·이메일 칸, 새 `inquiry_create`(8칸), 알림: `private.settings`(알림 주소·비밀번호) + `inquiry_messages` 트리거 → pg_net 으로 `/api/notify` 호출 (6단계) |
 | `supabase/07-manager-applications.sql` | 담당자 신청 `manager_applications`, 비공개 Storage `manager-docs`(본인 폴더·관리자만), `manager_apply`, `admin_decide_application`(승인 → `facility_managers`), `admin_stats` 신청 수, 신청·심사 알림 메일(`private.send_notify`) (7단계) |
 | `supabase/09-manager-facility-edit.sql` | 시설 담당자가 자기 시설 `facility_info`·사진(`facility-photos/{시설번호}/`) 쓰기, 담당자 저장 시 출처 "업체 제공" 강제, 수정 기록 `facility_info_history`(관리자만 읽기) (9단계) |
+| `supabase/10-application-retention.sql` | 담당자 신청 보관 기간: `ended_at`(담당 해제 시각, `facility_managers` 트리거로 자동 기록), `admin_retention_targets`(지울 목록: 기간 지난 신청 + 주인 없는 파일), `admin_purge_applications` (10단계) |
 | `supabase/08-notify-timeout.sql` | 알림 요청 기다리는 시간 5초 → 20초 (`private.send_notify` 공통 함수로 통일) (8단계) |
 | `api/notify.js` | Vercel 서버 함수: 문의 알림 메일 발송(Gmail SMTP, nodemailer). 환경변수 `NOTIFY_SECRET`·`GMAIL_USER`·`GMAIL_APP_PASSWORD` |
 | `package.json` | 서버 함수용 패키지(nodemailer)만. 사이트는 빌드 없음 |
@@ -145,12 +146,17 @@
   - 시설 담당자: 받은 문의(답변) + 시설 정보(소개·사진·가격표·추가 정보) 직접 수정 → 저장 즉시 사이트 반영, 수정 기록은 관리자만 볼 수 있게 DB에 남음
   - 알림 메일 링크도 `/mypage#inquiries`, `/mypage#partner`로 바꿈
 
+- 담당자 신청 서류 자동 파기 (2026-12-04 코드 완료, **Supabase에서 `10-application-retention.sql` 실행 필요**)
+  - 보유 기간: 반려 후 1년 / 승인 건은 담당 해제 후 1년 / 회원 탈퇴 시 바로 (개인정보처리방침·약관·신청 동의 문구에 반영)
+  - Supabase는 DB에서 Storage 파일을 직접 못 지워서, 관리자가 `/admin`을 열 때 화면이 자동으로 파일 삭제 → 신청서 삭제 (결과 문구 표시)
+  - 회원 탈퇴 처리 때 그 회원 폴더(`manager-docs/{회원번호}/`) 파일도 먼저 지움. 남은 파일(주인 없는 파일)도 다음 접속 때 정리
+  - 담당자 신청 탭에 "○○에 자동 파기" 날짜 표시
+
 ### 다음 할 일 (우선순위 순)
-1. 보관 기간 지난 신청서·사업자등록증 파기 방법(지금은 수동). 회원 탈퇴 시 Storage 서류 파일도 지우기
-2. 시설 정보 받기: 입점 시설이 직접 정보를 보내는 방법(입력 양식 또는 시설 전용 페이지)
-3. 시설 연락처(이메일) 수집 — 공개 표(`facility_info`)가 아니라 관리자만 보는 별도 표에 보관 → 관리자 페이지 완성 후 단체 메일로 정보 제공 요청
-4. 공공데이터 정기 갱신 방법 마련
-5. 실제 휴대폰 화면 점검, 상세조회 API 오류 점검
+1. 시설 정보 받기: 입점 시설이 직접 정보를 보내는 방법(입력 양식 또는 시설 전용 페이지)
+2. 시설 연락처(이메일) 수집 — 공개 표(`facility_info`)가 아니라 관리자만 보는 별도 표에 보관 → 관리자 페이지 완성 후 단체 메일로 정보 제공 요청
+3. 공공데이터 정기 갱신 방법 마련
+4. 실제 휴대폰 화면 점검, 상세조회 API 오류 점검
 
 ### 정해 둔 방침
 - **확인하지 못한 공식 정보(실버타운 나머지 20곳 가격 등)는 지금 찾아서 넣지 않는다.**
