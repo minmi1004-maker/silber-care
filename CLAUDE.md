@@ -47,15 +47,16 @@
 - Supabase publishable 키, 카카오 JS 키(`js/common.js`)는 브라우저 공개용이라 코드에 있어도 됨. service_role 키는 넣지 않는다.
 - `scripts/out/`, `.env*`, `.vercel`은 `.gitignore` 처리됨.
 
-## 로그인 설정 (Supabase 대시보드에서 사용자가 직접)
+## 로그인 설정 (Supabase 대시보드에서 사용자가 직접) — 1~4 완료(2026-12-04), 5 카카오 남음
 1. SQL Editor에서 `supabase/02-login-spam-report.sql` 실행
 2. Authentication > URL Configuration: Site URL `https://silber-care-theta.vercel.app`, Redirect URLs에 `https://silber-care-theta.vercel.app/**` 추가
-3. Authentication > Emails > Magic Link 템플릿에 `{{ .Token }}`(인증번호) 추가
-4. 실제 서비스용 메일 발송(SMTP) 연결 — Supabase 기본 메일은 시간당 발송 수가 매우 적고 팀원 주소로만 보내짐
+3. 실제 서비스용 메일 발송(SMTP) 연결 — 기본 메일은 팀원 주소로만 가고, SMTP를 연결해야 메일 양식도 고칠 수 있음
+   현재: Gmail SMTP(smtp.gmail.com:465, 앱 비밀번호, 하루 500통). 정식 도메인을 사면 Resend 등으로 교체 예정
+4. Authentication > Emails > Templates의 "Confirm sign up"과 "Magic link or OTP" 두 양식에 `{{ .Token }}`(인증번호) 넣기
 5. 카카오: Kakao Developers 앱 등록 → Supabase Authentication > Providers > Kakao에 REST API 키·Client Secret 입력,
    카카오 Redirect URI에 `https://bekmkpgohtbjcnrpnuyf.supabase.co/auth/v1/callback` 등록 → `config.js`의 `kakaoLogin: true`
 
-## 진행 상황 (2026-12-03 기준)
+## 진행 상황 (2026-12-04 기준)
 ### 완료
 - 실버타운 / 노인돌봄 메뉴 구조, 장기요양등급·신청 안내 페이지
 - 실버타운 35곳(공공데이터), 장기요양기관 약 2.3만 곳(건보공단, 평가등급 포함)
@@ -64,16 +65,17 @@
 - 비교 담기·비교하기 (실버타운 + 노인돌봄)
 - 카카오 지도(검색 결과 지도, 상세 위치), 건보공단 상세조회 API 연동
 - 후기 Supabase 저장
-- 후기 로그인(이메일 인증번호 + 카카오), 스팸 방지, 신고 (2026-12-04, 코드 완료 · Supabase 설정 필요)
+- 후기 로그인(이메일 인증번호), 스팸 방지, 신고 (2026-12-04 배포, 휴대폰에서 로그인·작성·삭제·스팸 차단 확인 완료)
   - 쓰기·신고는 로그인한 사람만. 한 시설 1개, 하루 5개, 주소·전화번호·반복 글자·같은 글 차단 (DB 트리거)
   - 신고 3건이면 자동 숨김(`reviews.hidden`), 본인 후기 삭제 가능, 수정 불가
-  - 카카오 버튼은 `config.js`의 `kakaoLogin: true` 일 때만 보임
+  - 카카오 로그인 코드는 준비됨. 버튼은 `config.js`의 `kakaoLogin: true` 일 때만 보임 (카카오 설정 전이라 꺼 둠)
+  - 신고 기능은 다른 계정으로 아직 확인 안 함
 
 ### 다음 할 일 (우선순위 순)
 1. 관리자 페이지: 시설 정보(가격·홈페이지·연락처·사진 등) 입력·수정
 2. 시설 정보 받기: 입점 시설이 직접 정보를 보내는 방법(입력 양식 또는 시설 전용 페이지)
 3. 시설 연락처(이메일) 수집 → 관리자 페이지 완성 후 단체 메일로 정보 제공 요청
-4. 후기 로그인 Supabase 설정 마무리 (아래 "로그인 설정")
+4. 카카오 로그인 설정 (위 "로그인 설정" 5번)
 5. 공공데이터 정기 갱신 방법 마련
 6. 실제 휴대폰 화면 점검, 상세조회 API 오류 점검
 
