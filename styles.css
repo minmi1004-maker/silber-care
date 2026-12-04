@@ -171,6 +171,37 @@ h3.section-title { font-size: 20px; margin-top: 28px; }
   display: grid; gap: 16px;
   background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px;
 }
+/* 시·도 지도 선택 (js/kr-map.js) */
+.region-search.with-map { grid-template-columns: minmax(240px, 340px) 1fr; column-gap: 28px; align-items: start; }
+.region-search.with-map > :not(.kr-map) { grid-column: 2; }
+.region-search.with-map > .kr-map { grid-column: 1; grid-row: 1 / span 3; }
+.kr-map { position: relative; margin: 0; }
+.kr-map svg { display: block; width: 100%; height: auto; max-height: 460px; overflow: visible; }
+.kr-region { fill: #ecdcc8; stroke: var(--card); stroke-width: 1.2; stroke-linejoin: round; cursor: pointer; transition: fill .18s; outline: none; }
+.kr-region.picked { fill: #c9a988; }
+.kr-region.hover, .kr-region:focus-visible { fill: var(--accent); }
+.kr-region.on { fill: var(--primary); }
+.kr-region.on.hover { fill: #7a5439; }
+.kr-region.off { fill: #f2ebe3; cursor: default; }
+.kr-hover-line { fill: none; stroke: var(--primary-dark); stroke-width: 2; pointer-events: none; }
+.kr-tip {
+  position: absolute; transform: translate(-50%, calc(-100% - 6px)); pointer-events: none; z-index: 2;
+  background: var(--text); color: #fff; border-radius: 9px; padding: 6px 12px; font-size: 15px; line-height: 1.35;
+  white-space: nowrap; text-align: center; box-shadow: 0 6px 16px rgba(56,39,30,.25); transition: left .15s, top .15s;
+}
+.kr-tip b { display: block; font-size: 16px; }
+.kr-tip span { font-size: 13px; opacity: .85; }
+.kr-tip::after { content: ""; position: absolute; left: 50%; bottom: -6px; transform: translateX(-50%); border: 6px solid transparent; border-bottom: 0; border-top-color: var(--text); }
+.kr-tip.below { transform: translate(-50%, 34px); }
+.kr-tip.below::after { bottom: auto; top: -6px; border-top: 0; border-bottom: 6px solid var(--text); }
+.kr-map-hint { margin: 0 0 6px; font-weight: 600; font-size: 15px; color: var(--muted); }
+.kr-map-credit { margin: 4px 0 0; font-size: 11px; color: var(--muted); text-align: right; }
+.kr-map-credit a { color: var(--muted) !important; }
+@media (max-width: 760px) {
+  .region-search.with-map { grid-template-columns: 1fr; }
+  .region-search.with-map > :not(.kr-map), .region-search.with-map > .kr-map { grid-column: 1; grid-row: auto; }
+  .kr-map svg { max-height: 320px; }
+}
 .sido-field { display: grid; gap: 6px; font-weight: 600; max-width: 360px; }
 .sgg-field { border: 0; padding: 0; margin: 0; min-width: 0; }
 .sgg-field legend { font-weight: 600; padding: 0; margin-bottom: 8px; }

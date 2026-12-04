@@ -27,6 +27,35 @@
       console.error(e);
     }
   }
+  // ---------- 지도에서 시·도 고르기 (js/kr-map.js) ----------
+  let krMap = null;
+  async function mountMap() {
+    if (!window.KrMap) return;
+    const counts = new Map();
+    try {
+      if (SILVER) SH.silverList().forEach((f) => counts.set(f.region, (counts.get(f.region) || 0) + 1));
+      else {
+        const idx = await SH.ltcIndex();
+        Object.entries(idx.regions).forEach(([r, c]) => { if (c[type]) counts.set(r, c[type]); });
+      }
+    } catch (e) { console.error(e); return; }
+    const box = document.createElement("div");
+    form.prepend(box);
+    form.classList.add("with-map");
+    krMap = KrMap.mount(box, {
+      counts,
+      onPick: (sido) => {
+        sidoSel.value = sido;
+        sidoSel.dispatchEvent(new Event("change"));
+      },
+    });
+  }
+  const paintSidoMap = () => {
+    if (!krMap) return;
+    krMap.setSelected(sidoSel.value);
+    krMap.setPicked(state.picks.map((p) => p.sido));
+  };
+
   // ---------- 시·군·구 (여러 개 선택) ----------
   let options = []; // 지금 시·도의 시·군·구 [{ sido, sgg, n }] — 실버타운 '전체 시·도'면 전국
   async function onSido(sido) {
@@ -63,6 +92,7 @@
   }
 
   function paintPicked() {
+    paintSidoMap();
     picked.innerHTML = state.picks.length
       ? `<span class="picked-label">선택한 지역 ${state.picks.length}곳</span>` +
         state.picks.map((p) => `<span class="chip">${esc(label(p))}<button type="button" data-unpick="${esc(key(p))}" aria-label="${esc(label(p))} 빼기">✕</button></span>`).join("") +
@@ -268,7 +298,7 @@
   }
 
   // ---------- 이벤트 ----------
-  sidoSel.addEventListener("change", () => onSido(sidoSel.value));
+  sidoSel.addEventListener("change", () => { paintSidoMap(); onSido(sidoSel.value); });
   sggBox.addEventListener("change", (e) => {
     const d = e.target.dataset;
     if (d.sido != null) setPick({ sido: d.sido, sgg: d.sgg }, e.target.checked);
@@ -293,6 +323,7 @@
 
   // ---------- 시작 ----------
   await fillSido();
+  await mountMap();
   // 주소 예: ?area=경기 용인시&area=경기 수원시 (예전 주소 ?sido=&sgg= 도 받아요)
   const p = SH.params();
   let initial = p.getAll("area").map((s) => {
