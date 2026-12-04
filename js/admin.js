@@ -1,0 +1,236 @@
+// 관리자 페이지: 현황 · 신고 후기 처리 · 전체 후기 · 회원 관리
+// 권한 검사는 데이터베이스(supabase/03-admin.sql)가 합니다. 이 화면은 보여주기만 해요.
+(async () => {
+  const { $, esc } = SH;
+  SH.renderChrome();
+  const main = $("#admin");
+  const c = SH.sb();
+  if (!c) {
+    main.innerHTML = `<p class="form-error">데이터베이스 설정(config.js)이 없어 관리자 페이지를 열 수 없어요.</p>`;
+    return;
+  }
+  const dt = (s) => (s ? new Date(s).toLocaleString("ko-KR", { dateStyle: "short", timeStyle: "short" }) : "-");
+  const facilityLink = (r) => {
+    const name = esc(r.facility_name || r.facility_id);
+    const url = `facility.html?id=${encodeURIComponent(r.facility_id)}${r.facility_region ? `&r=${encodeURIComponent(r.facility_region)}` : ""}#reviews`;
+    return `<a href="${url}" target="_blank" rel="noopener">${name}</a>`;
+  };
+  const fail = (e, fallback) => SH.friendlyError(e, e?.message || fallback);
+
+  // ---------- 로그인 · 권한 ----------
+  let me = await SH.currentUser();
+  SH.onAuthChange((u) => { if ((u?.id || null) !== (me?.id || null)) location.reload(); });
+
+  if (!me) {
+    main.innerHTML = `
+      <h1>관리자 로그인</h1>
+      <div class="login-box">
+        <p>관리자로 지정된 계정으로 로그인해 주세요.</p>
+        ${SH.kakaoEnabled() ? `<button class="btn btn-kakao btn-lg" data-oauth="kakao" type="button">카카오로 로그인</button>` : ""}
+        ${SH.googleEnabled() ? `<button class="btn btn-google btn-lg" data-oauth="google" type="button">구글로 로그인</button>` : ""}
+        <p class="form-error" id="authError" hidden></p>
+      </div>`;
+    main.querySelectorAll("[data-oauth]").forEach((b) => {
+      b.onclick = async () => {
+        b.disabled = true;
+        try { await SH.oauthLogin(b.dataset.oauth); }
+        catch (e) { $("#authError").textContent = e.message; $("#authError").hidden = false; b.disabled = false; }
+      };
+    });
+    return;
+  }
+
+  const { data: isAdmin, error: adminErr } = await c.rpc("is_admin");
+  if (adminErr || !isAdmin) {
+    main.innerHTML = `
+      <h1>관리자 권한이 없어요</h1>
+      <div class="login-box">
+        <p><b>${esc(SH.userLabel(me))}</b> 계정으로 로그인했어요.</p>
+        ${adminErr ? `<p class="form-error">관리자 기능이 아직 설치되지 않았어요. Supabase에서 <code>supabase/03-admin.sql</code>을 먼저 실행해 주세요.</p>` : ""}
+        <p>이 계정을 관리자로 지정하려면 Supabase SQL Editor에서 아래 한 줄을 실행하세요.</p>
+        <pre class="code-box" id="adminSql">insert into public.admins (user_id) values ('${esc(me.id)}') on conflict do nothing;</pre>
+        <button class="btn btn-outline" id="copySql" type="button">복사하기</button>
+        <p class="muted small">내 회원 번호: ${esc(me.id)}</p>
+        <button class="btn-link" id="logoutBtn" type="button">로그아웃</button>
+      </div>`;
+    $("#copySql").onclick = async () => {
+      try { await navigator.clipboard.writeText($("#adminSql").textContent); $("#copySql").textContent = "복사했어요"; }
+      catch { $("#copySql").textContent = "길게 눌러 직접 복사해 주세요"; }
+    };
+    $("#logoutBtn").onclick = () => SH.logout();
+    return;
+  }
+
+  // ---------- 관리자 화면 ----------
+  main.innerHTML = `
+    <div class="admin-head">
+      <h1>관리자</h1>
+      <p class="muted small">${esc(SH.userLabel(me))} · <button class="btn-link" id="logoutBtn" type="button">로그아웃</button></p>
+    </div>
+    <div class="stat-row" id="stats"></div>
+    <div class="tabs" role="tablist">
+      <button class="tab active" role="tab" data-tab="reports">신고 후기</button>
+      <button class="tab" role="tab" data-tab="reviews">전체 후기</button>
+      <button class="tab" role="tab" data-tab="users">회원</button>
+    </div>
+    <section data-panel="reports"></section>
+    <section data-panel="reviews" hidden></section>
+    <section data-panel="users" hidden></section>`;
+  $("#logoutBtn").onclick = () => SH.logout();
+
+  const panel = (name) => main.querySelector(`[data-panel="${name}"]`);
+  const loaders = {};
+  const showTab = (name) => {
+    main.querySelectorAll("[data-tab]").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
+    main.querySelectorAll("[data-panel]").forEach((s) => (s.hidden = s.dataset.panel !== name));
+    loaders[name]();
+  };
+  main.querySelector(".tabs").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-tab]");
+    if (b) showTab(b.dataset.tab);
+  });
+
+  // 현황
+  async function loadStats() {
+    const { data, error } = await c.rpc("admin_stats");
+    if (error) { $("#stats").innerHTML = `<p class="form-error">${esc(fail(error, "현황을 불러오지 못했어요"))}</p>`; return; }
+    const tile = (label, n, sub = "") => `<div class="stat"><span>${label}</span><b>${n.toLocaleString("ko-KR")}</b>${sub ? `<small>${sub}</small>` : ""}</div>`;
+    $("#stats").innerHTML =
+      tile("신고된 후기", data.reported, data.hidden ? `숨김 ${data.hidden}개` : "") +
+      tile("전체 후기", data.reviews, `오늘 +${data.reviews_today}`) +
+      tile("회원", data.users, `오늘 +${data.users_today}`);
+  }
+
+  // 후기 한 건 카드
+  const reviewCard = (r, reports = []) => `
+    <div class="review admin-review${r.hidden ? " is-hidden" : ""}" data-id="${r.id}">
+      <div class="review-head">
+        <b>${facilityLink(r)}</b>
+        ${r.hidden ? `<span class="badge-warn">숨김</span>` : ""}
+        ${r.report_count ? `<span class="badge-warn">신고 ${r.report_count}건</span>` : ""}
+      </div>
+      <div class="muted small">${"★".repeat(r.rating)} · ${esc(r.author)} (${esc(r.relation)}) · ${dt(r.created_at)}${r.user_id ? "" : " · 예전 익명 후기"}</div>
+      <p>${esc(r.body)}</p>
+      ${reports.length ? `<ul class="report-list">${reports.map((x) => `<li>🚩 <b>${esc(x.reason)}</b>${x.detail ? ` — ${esc(x.detail)}` : ""} <span class="muted">(${dt(x.created_at)})</span></li>`).join("")}</ul>` : ""}
+      <div class="admin-actions">
+        ${r.report_count ? `<button class="btn btn-outline" data-act="keep" type="button">문제없음 (다시 보이기)</button>` : ""}
+        ${r.hidden
+          ? (r.report_count ? "" : `<button class="btn btn-outline" data-act="show" type="button">다시 보이기</button>`)
+          : `<button class="btn btn-outline" data-act="hide" type="button">숨기기</button>`}
+        <button class="btn btn-danger" data-act="delete" type="button">삭제</button>
+      </div>
+    </div>`;
+
+  // 후기 처리 버튼 (두 탭 공용)
+  const ACT_CONFIRM = {
+    keep: "신고 기록을 지우고 후기를 다시 보이게 할까요?",
+    hide: "이 후기를 숨길까요? (작성자에게만 보여요)",
+    show: "이 후기를 다시 보이게 할까요?",
+    delete: "이 후기를 삭제할까요? 되돌릴 수 없어요.",
+  };
+  main.addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-act]");
+    if (!b) return;
+    const card = b.closest("[data-id]");
+    if (!confirm(ACT_CONFIRM[b.dataset.act])) return;
+    b.disabled = true;
+    const { error } = await c.rpc("admin_review_action", { p_review_id: Number(card.dataset.id), p_action: b.dataset.act });
+    if (error) { alert(fail(error, "처리하지 못했어요")); b.disabled = false; return; }
+    loadStats();
+    const tab = main.querySelector("[data-tab].active").dataset.tab;
+    loaders[tab](true);
+  });
+
+  // 신고 후기
+  loaders.reports = async () => {
+    const box = panel("reports");
+    box.innerHTML = `<p class="muted">불러오는 중…</p>`;
+    const { data: reviews, error } = await c.from("reviews").select("*").gt("report_count", 0).order("report_count", { ascending: false }).limit(100);
+    if (error) { box.innerHTML = `<p class="form-error">${esc(fail(error, "불러오지 못했어요"))}</p>`; return; }
+    if (!reviews.length) { box.innerHTML = `<div class="empty-box"><p>처리할 신고가 없어요. 👍</p></div>`; return; }
+    const { data: reports } = await c.from("review_reports").select("*").in("review_id", reviews.map((r) => r.id)).order("created_at");
+    box.innerHTML = `<p class="muted small">신고가 3건 쌓이면 자동으로 숨겨져요. 확인 후 "문제없음"을 누르면 신고 기록이 지워지고 다시 보여요.</p>` +
+      reviews.map((r) => reviewCard(r, (reports || []).filter((x) => x.review_id === r.id))).join("");
+  };
+
+  // 전체 후기 (검색 · 더 보기)
+  const PAGE = 30;
+  let reviewQuery = "", reviewShown = PAGE;
+  loaders.reviews = async (refresh) => {
+    const box = panel("reviews");
+    if (!box.dataset.ready) {
+      box.dataset.ready = "1";
+      box.innerHTML = `
+        <form class="admin-search" id="reviewSearch">
+          <input name="q" placeholder="시설 이름·닉네임·후기 내용 검색" />
+          <button class="btn btn-primary" type="submit">검색</button>
+        </form>
+        <div id="reviewRows"></div>`;
+      $("#reviewSearch").onsubmit = (e) => { e.preventDefault(); reviewQuery = e.target.q.value.trim(); reviewShown = PAGE; loaders.reviews(true); };
+    } else if (!refresh) return;
+    const rows = $("#reviewRows");
+    rows.innerHTML = `<p class="muted">불러오는 중…</p>`;
+    let q = c.from("reviews").select("*").order("created_at", { ascending: false }).limit(reviewShown + 1);
+    if (reviewQuery) {
+      const v = reviewQuery.replace(/[%,()*]/g, " ");
+      q = q.or(`facility_name.ilike.*${v}*,author.ilike.*${v}*,body.ilike.*${v}*,facility_id.eq.${v}`);
+    }
+    const { data, error } = await q;
+    if (error) { rows.innerHTML = `<p class="form-error">${esc(fail(error, "불러오지 못했어요"))}</p>`; return; }
+    if (!data.length) { rows.innerHTML = `<div class="empty-box"><p>후기가 없어요.</p></div>`; return; }
+    rows.innerHTML = data.slice(0, reviewShown).map((r) => reviewCard(r)).join("") +
+      (data.length > reviewShown ? `<button class="btn btn-outline btn-lg more-btn" id="moreReviews" type="button">더 보기</button>` : "");
+    const more = $("#moreReviews");
+    if (more) more.onclick = () => { reviewShown += PAGE; loaders.reviews(true); };
+  };
+
+  // 회원
+  let userQuery = "", userShown = PAGE;
+  loaders.users = async (refresh) => {
+    const box = panel("users");
+    if (!box.dataset.ready) {
+      box.dataset.ready = "1";
+      box.innerHTML = `
+        <form class="admin-search" id="userSearch">
+          <input name="q" placeholder="이메일·이름 검색 (탈퇴 요청 메일의 주소로 찾기)" />
+          <button class="btn btn-primary" type="submit">검색</button>
+        </form>
+        <p class="muted small">탈퇴 처리를 하면 그 회원의 후기·신고와 계정이 모두 삭제돼요. 되돌릴 수 없어요.</p>
+        <div id="userRows"></div>`;
+      $("#userSearch").onsubmit = (e) => { e.preventDefault(); userQuery = e.target.q.value.trim(); userShown = PAGE; loaders.users(true); };
+      box.addEventListener("click", async (e) => {
+        const b = e.target.closest("[data-del-user]");
+        if (!b) return;
+        if (!confirm(`${b.dataset.label} 회원을 탈퇴 처리할까요?\n후기·신고·계정이 모두 삭제되고 되돌릴 수 없어요.`)) return;
+        b.disabled = true;
+        const { error } = await c.rpc("admin_delete_user", { p_user_id: b.dataset.delUser });
+        if (error) { alert(fail(error, "탈퇴 처리하지 못했어요")); b.disabled = false; return; }
+        loadStats();
+        loaders.users(true);
+      });
+    } else if (!refresh) return;
+    const rows = $("#userRows");
+    rows.innerHTML = `<p class="muted">불러오는 중…</p>`;
+    const { data, error } = await c.rpc("admin_list_users", { q: userQuery, lim: userShown + 1, off: 0 });
+    if (error) { rows.innerHTML = `<p class="form-error">${esc(fail(error, "불러오지 못했어요"))}</p>`; return; }
+    if (!data.length) { rows.innerHTML = `<div class="empty-box"><p>회원이 없어요.</p></div>`; return; }
+    const PROV = { kakao: "카카오", google: "구글", email: "이메일" };
+    rows.innerHTML = data.slice(0, userShown).map((u) => {
+      const label = u.email || u.name || "이메일 없음";
+      return `
+      <div class="review admin-user">
+        <div class="review-head"><b>${esc(label)}</b>${u.is_admin ? ` <span class="badge-mine">관리자</span>` : ""}</div>
+        <div class="muted small">
+          ${u.name && u.email ? `${esc(u.name)} · ` : ""}${esc((u.providers || "").split(", ").map((p) => PROV[p] || p).join(", "))}
+          · 가입 ${dt(u.created_at)} · 최근 로그인 ${dt(u.last_sign_in_at)} · 후기 ${u.review_count}개
+        </div>
+        ${u.is_admin ? "" : `<div class="admin-actions"><button class="btn btn-danger" data-del-user="${esc(u.id)}" data-label="${esc(label)}" type="button">탈퇴 처리</button></div>`}
+      </div>`;
+    }).join("") + (data.length > userShown ? `<button class="btn btn-outline btn-lg more-btn" id="moreUsers" type="button">더 보기</button>` : "");
+    const more = $("#moreUsers");
+    if (more) more.onclick = () => { userShown += PAGE; loaders.users(true); };
+  };
+
+  loadStats();
+  showTab("reports");
+})();

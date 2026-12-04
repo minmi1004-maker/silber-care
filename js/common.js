@@ -238,11 +238,18 @@ const SH = (() => {
     }
     const c = sb();
     if (!c || !(await currentUser())) throw new Error("로그인 후 후기를 남길 수 있어요");
-    const { error } = await c.from("reviews").insert({
+    const row = {
       facility_id: r.facilityId, author: r.author, relation: r.relation, rating: r.rating,
       score_facility: r.scores.facility, score_staff: r.scores.staff, score_program: r.scores.program,
       score_meal: r.scores.meal, score_value: r.scores.value, body: r.text,
-    });
+      facility_name: r.facilityName?.slice(0, 100) || null, facility_region: r.region?.slice(0, 10) || null,
+    };
+    let { error } = await c.from("reviews").insert(row);
+    // 시설 이름 칸(03-admin.sql)이 아직 없으면 이름 없이 다시 저장
+    if (error && /facility_name|facility_region/.test(error.message || "")) {
+      delete row.facility_name; delete row.facility_region;
+      ({ error } = await c.from("reviews").insert(row));
+    }
     if (error) throw new Error(friendlyError(error, "후기를 저장하지 못했어요"));
   }
 
@@ -343,7 +350,7 @@ const SH = (() => {
     $, esc, params, val, gradeText, gradeRank, detailUrl, mapSearchUrl,
     renderChrome, silverList, ltcIndex, regionsFor, facilitiesFor, findFacility,
     reviewsFor, saveReview, deleteReview, reportReview, REPORT_REASONS,
-    authEnabled, kakaoEnabled, googleEnabled, emailEnabled, currentUser, onAuthChange, userLabel, sendEmailCode, verifyEmailCode, oauthLogin, logout,
+    sb, friendlyError, authEnabled, kakaoEnabled, googleEnabled, emailEnabled, currentUser, onAuthChange, userLabel, sendEmailCode, verifyEmailCode, oauthLogin, logout,
     COMPARE_MAX, compareItems, compareList, toggleCompare, setCompareItems, kakaoMaps, geocode, ltcDetail,
   };
 })();

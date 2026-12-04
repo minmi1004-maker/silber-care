@@ -341,7 +341,7 @@
     btn.disabled = true; btn.textContent = "등록 중…";
     try {
       await SH.saveReview({
-        facilityId: f.id, author: fd.get("author").trim(), relation: fd.get("relation"),
+        facilityId: f.id, facilityName: f.name, region: f.region, author: fd.get("author").trim(), relation: fd.get("relation"),
         rating: Math.round(Object.values(scores).reduce((a, b) => a + b, 0) / 5), scores,
         text: fd.get("text").trim(), date: new Date().toISOString().slice(0, 10),
       });

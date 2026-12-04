@@ -351,3 +351,33 @@ main a.type-tab.active b { color: var(--primary); }
 .policy ul { padding-left: 22px; margin: 8px 0; }
 .policy li { margin: 4px 0; }
 .policy .info-table th { width: 30%; }
+
+/* 관리자 */
+.admin { max-width: 900px; }
+.admin-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 16px; }
+.admin-head h1 { margin: 0; }
+.stat-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 16px 0 20px; }
+.stat { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; display: grid; gap: 2px; }
+.stat span { color: var(--muted); font-size: 14px; }
+.stat b { font-size: 26px; line-height: 1.2; }
+.stat small { color: var(--muted); font-size: 13px; }
+.stat:first-child b { color: #b3261e; }
+.admin-review.is-hidden { background: #fbf6f5; border-style: dashed; }
+.badge-warn { font-size: 13px; background: #fdecea; color: #b3261e; border-radius: 999px; padding: 1px 10px; font-weight: 600; }
+.report-list { margin: 8px 0 0; padding: 8px 12px; list-style: none; background: var(--warn-bg); border-radius: 8px; font-size: 15px; }
+.report-list li { margin: 2px 0; }
+.admin-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.admin-actions .btn { min-height: 42px; padding: 8px 14px; font-size: 15px; }
+.btn-danger { background: #fff; color: #b3261e; border: 2px solid #e3a59f; }
+.btn-danger:hover { background: #fdecea; }
+.btn:disabled { opacity: .6; cursor: wait; }
+.admin-search { display: flex; gap: 8px; margin: 8px 0 12px; }
+.admin-search input { flex: 1; font: inherit; min-height: 48px; padding: 10px 12px; border: 1.5px solid var(--border); border-radius: 8px; }
+.more-btn { width: 100%; margin-top: 6px; }
+.code-box { background: #1f2a26; color: #e8f3ee; padding: 12px; border-radius: 8px; font-size: 14px; white-space: pre-wrap; word-break: break-all; margin: 0; }
+@media (max-width: 600px) {
+  .stat-row { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .stat { padding: 10px; }
+  .stat b { font-size: 22px; }
+  .admin-actions .btn { flex: 1 1 auto; }
+}
