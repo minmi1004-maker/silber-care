@@ -280,7 +280,7 @@ const SH = (() => {
 
   // ---------- 카카오 지도 ----------
   // JavaScript 키는 브라우저에 공개되는 키예요. 카카오 개발자 콘솔에 등록한 도메인에서만 동작합니다.
-  const KAKAO_JS_KEY = "2ef9369ecc92b4d440c9ef9a6b9827eb";
+  const KAKAO_JS_KEY = "b15e93d3db6401a1238aa6138757e6b1";
   let kakaoReady = null;
   function kakaoMaps() {
     if (!kakaoReady) {
