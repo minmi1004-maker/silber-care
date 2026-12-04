@@ -403,7 +403,7 @@ const SILVER_PRICES = (() => {
   };
 
   function plan(d, mode) {
-    const us = d.units.filter((u) => u[mode] != null);
+    const us = (d.units || []).filter((u) => u[mode] != null);
     if (!us.length) return null;
     const meal = d.meal?.[mode];
     const included = d.mealIncluded === true;
@@ -431,9 +431,9 @@ const SILVER_PRICES = (() => {
     };
   }
 
-  const out = {};
-  for (const [id, d] of Object.entries(SILVER_PRICE_DATA)) {
-    out[id] = {
+  // 가격표 하나를 화면용으로 바꿔요 (관리자 페이지에서 입력한 가격표에도 같은 방식을 써요)
+  function build(d) {
+    return {
       single: plan(d, "single"),
       couple: plan(d, "couple"),
       condition: d.condition,
@@ -444,5 +444,9 @@ const SILVER_PRICES = (() => {
       sourceName: d.sourceName,
     };
   }
+  window.buildSilverPrice = build;
+
+  const out = {};
+  for (const [id, d] of Object.entries(SILVER_PRICE_DATA)) out[id] = build(d);
   return out;
 })();

@@ -20,6 +20,7 @@
 | `facility.html` | 시설 상세 (`?id=`), 카카오 지도, 건보공단 상세조회, 후기 |
 | `grade.html`, `apply.html` | 장기요양등급 안내, 신청·대행 안내 |
 | `admin.html` + `js/admin.js` | 관리자 페이지 (noindex, 메뉴에 링크 없음, 주소로 직접 접속). 현황·신고 후기 처리·전체 후기·회원 탈퇴 처리 |
+| `js/admin-facility.js` | 관리자 > 시설 정보 탭: 시설 찾기 → 전화·홈페이지·이메일·소개·사진·실버타운 가격표·노인돌봄 추가 정보 입력 |
 | `privacy.html` | 개인정보처리방침 (운영: 브레인메디, 책임자 이영섭, 푸터에 링크). 수집 항목·위탁 업체가 바뀌면 함께 고칠 것 |
 | `js/common.js` | 공통(`SH`): 메뉴, 유형 정의, 데이터 로딩, 후기, 카카오 지도 로더 |
 | `js/search.js` | 검색·필터·정렬(시·군·구 다중 선택, 유형 탭) |
@@ -28,11 +29,12 @@
 | `styles.css` | 전체 디자인 |
 | `config.js` | Supabase URL·publishable 키 (공개 가능한 값만) |
 | `data-silver.js` | 실버타운 35곳 — **자동 생성, 직접 수정 금지** |
-| `data/silver-prices.js` | 실버타운 공식 가격표 (직접 입력, 출처·확인일 필수) |
+| `data/silver-prices.js` | 실버타운 공식 가격표 (직접 입력, 출처·확인일 필수). `window.buildSilverPrice(d)`로 화면용 변환 — 관리자 입력 가격표도 같은 함수 사용 |
 | `data/ltc/*.json` | 장기요양기관 지역별 데이터(약 2.3만 곳) — **자동 생성** |
 | `api/ltc-detail.js` | Vercel 서버 함수: 건보공단 상세조회 API 프록시 (CDN 1일 캐시) |
 | `supabase/schema.sql` | 후기 테이블 (1단계) |
 | `supabase/02-login-spam-report.sql` | 로그인 후기·스팸 방지·신고 (2단계, schema.sql 다음에 실행) |
+| `supabase/04-facility-info.sql` | 시설 정보 표(`facility_info`: 누구나 읽기, 관리자만 쓰기) + 사진 보관함(Storage `facility-photos`) (4단계) |
 | `supabase/03-admin.sql` | 관리자 명단(`admins`)·`is_admin()`·관리자 함수(`admin_stats`, `admin_review_action`, `admin_list_users`, `admin_delete_user`), 후기에 시설 이름·지역 저장 (3단계) |
 | `js/vendor/supabase-js-*.js` | Supabase 브라우저 라이브러리 (로그인용, 시설 상세에서만 불러옴) |
 | `scripts/` | 데이터 수집·생성 스크립트 (Node, `npm install` 후 실행) |
@@ -88,8 +90,13 @@
   - 신고 후기: 문제없음(신고 기록 삭제·다시 보이기)/숨기기/삭제, 전체 후기 검색·삭제, 회원 목록·탈퇴 처리(후기·신고·계정 삭제)
   - Supabase에서 `03-admin.sql` 실행, 대표 계정 관리자 지정 완료. 관리자 추가는 `/admin`에 로그인하면 나오는 SQL 한 줄 실행
 
+- 관리자 페이지 2단계 (2026-12-04 코드 완료, Supabase에서 `04-facility-info.sql` 실행 필요)
+  - 관리자가 입력한 정보(`facility_info`)가 공공데이터·코드 파일보다 우선 (`SH.findFacility`, 실버타운은 `SH.loadSilverInfo`로 검색·비교에도 반영)
+  - 실버타운 가격표: 코드 파일 가격표를 불러와 고칠 수 있음. 고치지 않고 저장하면 가격은 저장 안 함(코드 파일 그대로 사용)
+  - 노인돌봄 추가 정보(`extra`): hours, serviceArea, visit, programs, nonbenefit → 상세 화면의 "시설 확인 필요" 칸을 채움
+  - 사진: 긴 변 1600px로 줄여 Storage에 올림, 최대 10장, 첫 장이 대표. 우리 Storage 주소만 표시(`SH.safePhotos`)
+
 ### 다음 할 일 (우선순위 순)
-1. 관리자 페이지 2단계: 시설 정보(가격·홈페이지·연락처·사진 등) 입력·수정
 2. 시설 정보 받기: 입점 시설이 직접 정보를 보내는 방법(입력 양식 또는 시설 전용 페이지)
 3. 시설 연락처(이메일) 수집 → 관리자 페이지 완성 후 단체 메일로 정보 제공 요청
 4. 공공데이터 정기 갱신 방법 마련

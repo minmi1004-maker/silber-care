@@ -34,6 +34,8 @@
   // ---------- 유형별 상세 항목 (요청서 3-2) ----------
   const row = (label, value, help = "") => `<tr><th>${label}${help ? `<small>${help}</small>` : ""}</th><td>${value}</td></tr>`;
   const tagList = f.tags?.length ? esc(f.tags.join(", ")) : null;
+  const X = f.extra || {}; // 관리자가 입력한 추가 정보
+  const xval = (k) => (X[k] ? esc(X[k]).replace(/\n/g, "<br>") : null);
   const typeRows = {
     silver: () => {
       const s = f.plans?.single || {}, c = f.plans?.couple || {};
@@ -56,59 +58,66 @@
         row("별도 비용", both("extra")),
         row("보증금 반환·위약금", both("refund")),
         row("견학 문의", f.phone ? `<a href="tel:${esc(f.phone)}">${esc(f.phone)}</a>` : val(null)),
-        row("가격 확인일·출처", f.plans?.source
-          ? `${esc(f.plans.checkedAt)} · <a href="${esc(f.plans.source)}" target="_blank" rel="noopener">${esc(f.plans.sourceName || "공식 가격표")}</a>${f.plans.note ? `<br><span class="muted small">${esc(f.plans.note)}</span>` : ""}`
+        row("가격 확인일·출처", f.plans?.source || f.plans?.sourceName
+          ? `${esc(f.plans.checkedAt || "")} · ${/^https?:\/\//.test(f.plans.source || "")
+            ? `<a href="${esc(f.plans.source)}" target="_blank" rel="noopener">${esc(f.plans.sourceName || "공식 가격표")}</a>`
+            : esc(f.plans.sourceName || f.plans.source)}${f.plans.note ? `<br><span class="muted small">${esc(f.plans.note)}</span>` : ""}`
           : val(null)),
       ];
     },
     homecare: () => [
       row("센터 주소", val(f.address)),
-      row("방문 가능 지역", val(null), "센터 소재지와 다를 수 있어요"),
-      row("가능 요일·시간대", val(null)),
+      row("방문 가능 지역", val(xval("serviceArea")), "센터 소재지와 다를 수 있어요"),
+      row("가능 요일·시간대", val(xval("hours"))),
+      ...(X.nonbenefit ? [row("비급여 비용", xval("nonbenefit"))] : []),
       row("제공 서비스", tagList ? `방문요양, ${tagList}` : "방문요양"),
       row("상담 연락처", f.phone ? `<a href="tel:${esc(f.phone)}">${esc(f.phone)}</a>` : val(null)),
     ],
     daycare: () => [
-      row("운영시간", val(null)),
+      row("운영시간", val(xval("hours"))),
       row("이용 인원", val(peopleText), "공단 자료"),
-      row("차량 송영 가능 지역", val(null), "센터 소재지와 다를 수 있어요"),
+      row("차량 송영 가능 지역", val(xval("serviceArea")), "센터 소재지와 다를 수 있어요"),
       row("식사", val(mealText), "공단에 신고된 비급여 기준"),
-      row("프로그램", programText ? esc(programText) : tagList ? `${tagList} <span class="muted">(그 밖의 프로그램은 ${CHECK})</span>` : val(null)),
-      row("이용 비용", `장기요양급여비용의 15% 본인부담 <span class="muted">+ 식사재료비 등 비급여${mealText ? "" : ` (${CHECK})`}</span>`),
+      row("프로그램", X.programs ? xval("programs") : programText ? esc(programText) : tagList ? `${tagList} <span class="muted">(그 밖의 프로그램은 ${CHECK})</span>` : val(null)),
+      row("이용 비용", `장기요양급여비용의 15% 본인부담 <span class="muted">+ 식사재료비 등 비급여${mealText || X.nonbenefit ? "" : ` (${CHECK})`}</span>`),
+      ...(X.nonbenefit ? [row("비급여 비용", xval("nonbenefit"))] : []),
       row("상담 연락처", f.phone ? `<a href="tel:${esc(f.phone)}">${esc(f.phone)}</a>` : val(null)),
     ],
     nursing: () => [
       row("입소 조건", `장기요양등급 수급자 <span class="muted">(등급별 조건은 <a href="grade.html">등급 안내</a> 참고)</span>`),
       row("현원·대기", peopleText ? `${esc(peopleText)} <span class="muted">(실제 입소 가능 여부는 상담으로 확인)</span>` : val(null), "공단 자료"),
       row("방 유형", roomText ? esc(roomText) + (tagList ? ` <span class="muted">· ${tagList}</span>` : "") : tagList ? `${tagList} <span class="muted">(방 구성은 ${CHECK})</span>` : val(null)),
-      row("면회 조건", val(null)),
+      row("면회 조건", val(xval("visit"))),
       row("급여 본인부담금", "장기요양급여비용의 20% <span class='muted'>(감경 대상은 낮아질 수 있음)</span>"),
-      row("비급여 비용", mealText
+      row("비급여 비용", X.nonbenefit ? xval("nonbenefit") : mealText
         ? `${esc(mealText)} <span class="muted">(상급침실·이미용비 등 그 밖의 비용은 ${CHECK})</span>`
         : `식사재료비·상급침실·이미용비 등 <span class="muted">(${CHECK})</span>`),
-      ...(programText ? [row("프로그램", esc(programText))] : []),
+      ...(X.programs ? [row("프로그램", xval("programs"))] : programText ? [row("프로그램", esc(programText))] : []),
     ],
   };
   // 공단 상세조회로 알 수 있는 공통 정보 (장기요양기관)
   const extraRows = f.source === "nhis" ? [
     row("인력 현황", val(staffText), "공단 자료"),
-    row("홈페이지", D?.homepage ? `<a href="${esc(D.homepage)}" target="_blank" rel="noopener">${esc(D.homepage.replace(/^https?:\/\//, "").replace(/\/$/, ""))}</a>` : val(null)),
     row("찾아오는 길", val(D?.transit)),
     row("주차", val(D?.parking)),
   ] : [];
 
+  const homepage = [f.homepage, D?.homepage].find((u) => /^https?:\/\//i.test(u || ""));
   const baseRows = [
     row("주소", val(f.address)),
     row("정원", f.capacity ? `${f.capacity}명` : val(null)),
     row(f.source === "nhis" ? "장기요양기관 지정" : "설립", f.established ? `${f.established}년` : val(null)),
     f.type !== "silver" ? row("정기평가 등급", f.grade ? SH.gradeText(f) : "평가 전 또는 공개 등급 없음", "국민건강보험공단") : "",
     f.operator ? row("운영", esc(f.operator)) : "",
+    row("홈페이지", homepage ? `<a href="${esc(homepage)}" target="_blank" rel="noopener">${esc(homepage.replace(/^https?:\/\//, "").replace(/\/$/, ""))}</a>` : val(null)),
+    ...(f.email ? [row("이메일", `<a href="mailto:${esc(f.email)}">${esc(f.email)}</a>`)] : []),
   ];
 
   const sourceNote = f.source === "nhis"
     ? `기본정보 출처: ${SH.LTC_SOURCE} (공공데이터포털).${D ? " 전화번호·현원·인력·방 구성·프로그램 등은 국민건강보험공단 「장기요양기관 시설별 상세조회 서비스」 자료예요." : ""} 최신 정보는 <a href="https://www.longtermcare.or.kr" target="_blank" rel="noopener">노인장기요양보험 누리집</a>에서 기관명으로 확인할 수 있어요.`
     : `기본정보 출처: 공공데이터포털 「한국사회보장정보원_사회복지시설정보서비스」${typeof SILVER_DATA_UPDATED !== "undefined" ? ` (${SILVER_DATA_UPDATED} 수집)` : ""}.`;
 
+  const infoNote = f.info ? ` 연락처·소개·사진${f.type === "silver" && f.info.prices ? "·가격" : ""} 등 일부 정보는 시니어 케어가 시설에서 받아 입력했어요 (${f.info.updated_at.slice(0, 10)} 수정).` : "";
   main.innerHTML = `
     <p class="crumb"><a href="index.html">홈</a> › ${f.type === "silver" ? "" : `<a href="care.html">노인돌봄</a> › `}<a href="${listUrl}">${T.label}</a> › 상세</p>
     <div class="detail-head">
@@ -126,6 +135,8 @@
       </div>
       ${f.phone ? "" : `<p class="muted small">이 시설의 전화번호는 아직 등록되지 않았어요. 버튼을 누르면 노인장기요양보험 누리집에서 기관명으로 찾을 수 있어요.</p>`}
     </div>
+    ${f.photos?.length ? `<div class="photo-strip" aria-label="시설 사진">${f.photos.map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="${esc(f.name)} 사진 ${i + 1}" loading="lazy" /></a>`).join("")}</div>` : ""}
+    ${f.intro ? `<div class="intro-box"><h2 class="section-title">시설 소개</h2><p>${esc(f.intro).replace(/\n/g, "<br>")}</p></div>` : ""}
     ${f.address ? `<div class="map-box map-detail" id="detailMap" aria-label="${esc(f.name)} 위치 지도"><p class="map-msg">지도를 불러오는 중…</p></div>` : ""}
 
     <div class="tabs" role="tablist">
@@ -139,7 +150,7 @@
       <h2 class="section-title">${T.label} 이용 정보</h2>
       <table class="info-table">${typeRows[f.type]().join("")}${extraRows.join("")}</table>
       <p class="muted small">"${CHECK}"는 아직 확인된 정보가 없다는 뜻이에요. 이용 전에 시설에 직접 문의해 주세요.</p>
-      <p class="muted small">${sourceNote}</p>
+      <p class="muted small">${sourceNote}${infoNote}</p>
     </section>
 
     <section data-panel="reviews" hidden>

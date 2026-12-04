@@ -381,3 +381,36 @@ main a.type-tab.active b { color: var(--primary); }
   .stat b { font-size: 22px; }
   .admin-actions .btn { flex: 1 1 auto; }
 }
+
+/* 시설 사진 · 소개 */
+.photo-strip { display: flex; gap: 8px; overflow-x: auto; margin: 0 0 16px; padding-bottom: 4px; scroll-snap-type: x mandatory; }
+.photo-strip a { flex: none; scroll-snap-align: start; }
+.photo-strip img { display: block; height: 200px; width: auto; max-width: 85vw; object-fit: cover; border-radius: 12px; background: #eef2f0; }
+.intro-box { background: #fff; border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; margin-bottom: 16px; }
+.intro-box .section-title { margin-top: 0; }
+.intro-box p { margin: 0; }
+
+/* 관리자 > 시설 정보 */
+.admin-search select { font: inherit; min-height: 48px; padding: 8px 10px; border: 1.5px solid var(--border); border-radius: 8px; background: #fff; flex: 1; }
+.fac-list { display: grid; gap: 6px; margin-bottom: 12px; }
+.fac-item { text-align: left; font: inherit; background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; cursor: pointer; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; min-height: 48px; }
+.fac-item:hover { border-color: var(--primary); background: var(--primary-soft); }
+.fac-form { display: grid; gap: 16px; margin-top: 12px; }
+.fac-form fieldset { border: 1px solid var(--border); border-radius: 12px; background: #fff; padding: 14px 16px; display: grid; gap: 10px; margin: 0; min-width: 0; }
+.fac-form legend { font-weight: 700; font-size: 18px; padding: 0 6px; }
+.fac-form label { display: grid; gap: 4px; font-size: 15px; font-weight: 600; color: var(--muted); }
+.fac-form input, .fac-form textarea, .fac-form select { font: inherit; color: var(--text); font-weight: 400; min-height: 46px; padding: 8px 10px; border: 1.5px solid var(--border); border-radius: 8px; background: #fff; width: 100%; }
+.fac-form label.check { display: flex; align-items: center; gap: 8px; color: var(--text); font-weight: 400; }
+.fac-form label.check input { width: 22px; min-height: 22px; }
+.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+.unit-head { font-weight: 700; }
+.unit-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; padding: 10px; border: 1px dashed var(--border); border-radius: 10px; margin-bottom: 8px; background: #fafcfb; }
+.unit-row .btn-link { justify-self: start; align-self: end; color: #b3261e; }
+.price-preview { background: var(--primary-soft); border-radius: 10px; padding: 10px 14px; }
+.price-preview p { margin: 0 0 6px; }
+.preview-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 15px; }
+.photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
+.photo-cell { display: grid; gap: 2px; justify-items: start; }
+.photo-cell img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; background: #eef2f0; }
+.photo-cell .btn-link { min-height: 32px; font-size: 14px; }
+.upload-btn { justify-self: start; cursor: pointer; }

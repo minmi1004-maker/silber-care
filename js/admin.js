@@ -72,10 +72,12 @@
       <button class="tab active" role="tab" data-tab="reports">신고 후기</button>
       <button class="tab" role="tab" data-tab="reviews">전체 후기</button>
       <button class="tab" role="tab" data-tab="users">회원</button>
+      <button class="tab" role="tab" data-tab="facility">시설 정보</button>
     </div>
     <section data-panel="reports"></section>
     <section data-panel="reviews" hidden></section>
-    <section data-panel="users" hidden></section>`;
+    <section data-panel="users" hidden></section>
+    <section data-panel="facility" hidden></section>`;
   $("#logoutBtn").onclick = () => SH.logout();
 
   const panel = (name) => main.querySelector(`[data-panel="${name}"]`);
@@ -230,6 +232,9 @@
     const more = $("#moreUsers");
     if (more) more.onclick = () => { userShown += PAGE; loaders.users(true); };
   };
+
+  // 시설 정보 (js/admin-facility.js)
+  loaders.facility = (refresh) => window.AdminFacility.open(panel("facility"), { c, fail, dt, refresh });
 
   loadStats();
   showTab("reports");

@@ -72,10 +72,43 @@ const SH = (() => {
   }
 
   // ---------- 시설 데이터 ----------
-  const silverList = () => (typeof SILVER_FACILITIES !== "undefined" ? SILVER_FACILITIES : []).map((f) => ({
+  const silverList = () => (typeof SILVER_FACILITIES !== "undefined" ? SILVER_FACILITIES : []).map((f) => applyInfo({
     ...f,
     plans: (typeof SILVER_PRICES !== "undefined" && SILVER_PRICES[f.id]) || null,
+  }, infoCache.get(f.id)));
+
+  // ---------- 관리자가 입력한 시설 정보 (Supabase facility_info) ----------
+  // 공공데이터·코드 파일보다 우선해서 보여줘요. 비어 있는 칸은 원래 정보를 그대로 써요.
+  const infoCache = new Map();
+  async function fetchInfo(query) {
+    const cfg = window.SUPABASE_CONFIG || {};
+    if (!cfg.url || !cfg.anonKey) return [];
+    try {
+      const res = await fetch(`${cfg.url}/rest/v1/facility_info?select=*&${query}`,
+        { headers: { apikey: cfg.anonKey }, signal: AbortSignal.timeout(8000) });
+      return res.ok ? await res.json() : [];
+    } catch { return []; }
+  }
+  let silverInfoPromise = null;
+  const loadSilverInfo = () => (silverInfoPromise ||= fetchInfo("facility_type=eq.silver").then((rows) => {
+    rows.forEach((r) => infoCache.set(r.facility_id, r));
+    return rows;
   }));
+  async function facilityInfo(id, fresh = false) {
+    if (!fresh && infoCache.has(id)) return infoCache.get(id);
+    const [row] = await fetchInfo(`facility_id=eq.${encodeURIComponent(id)}`);
+    infoCache.set(id, row || null);
+    return row || null;
+  }
+  // 사진은 우리 Supabase 보관함 주소만 보여줘요
+  const safePhotos = (list) => (list || []).filter((u) => typeof u === "string" && u.startsWith(`${(window.SUPABASE_CONFIG || {}).url}/storage/v1/object/public/`));
+  function applyInfo(f, info) {
+    if (!f || !info) return f;
+    const o = { ...f, info, photos: safePhotos(info.photos), extra: info.extra || {} };
+    for (const k of ["phone", "homepage", "email", "intro"]) if (info[k]) o[k] = info[k];
+    if (info.prices && typeof window.buildSilverPrice === "function") o.plans = window.buildSilverPrice(info.prices);
+    return o;
+  }
 
   let ltcIndexPromise = null;
   const ltcIndex = () => (ltcIndexPromise ||= fetch("data/ltc/index.json").then((r) => {
@@ -122,16 +155,20 @@ const SH = (() => {
   }
 
   async function facilitiesFor(type, region) {
-    if (type === "silver") return silverList().filter((f) => !region || f.region === region);
+    if (type === "silver") {
+      await loadSilverInfo();
+      return silverList().filter((f) => !region || f.region === region);
+    }
     if (!region) return [];
     return (await loadRegion(region)).filter((f) => f.type === type);
   }
 
   async function findFacility(id, region) {
+    const info = await facilityInfo(id, true);
     const s = silverList().find((f) => f.id === id);
-    if (s) return s;
+    if (s) return applyInfo(s, info);
     if (!region) return null;
-    return (await loadRegion(region)).find((f) => f.id === id) || null;
+    return applyInfo((await loadRegion(region)).find((f) => f.id === id) || null, info);
   }
 
   // ---------- 후기 · 로그인 · 신고 (Supabase) ----------
@@ -348,7 +385,7 @@ const SH = (() => {
   return {
     SITE_NAME, TYPES, CHECK, LTC_SOURCE, SCORE_LABELS,
     $, esc, params, val, gradeText, gradeRank, detailUrl, mapSearchUrl,
-    renderChrome, silverList, ltcIndex, regionsFor, facilitiesFor, findFacility,
+    renderChrome, silverList, loadSilverInfo, facilityInfo, safePhotos, ltcIndex, regionsFor, facilitiesFor, findFacility,
     reviewsFor, saveReview, deleteReview, reportReview, REPORT_REASONS,
     sb, friendlyError, authEnabled, kakaoEnabled, googleEnabled, emailEnabled, currentUser, onAuthChange, userLabel, sendEmailCode, verifyEmailCode, oauthLogin, logout,
     COMPARE_MAX, compareItems, compareList, toggleCompare, setCompareItems, kakaoMaps, geocode, ltcDetail,
