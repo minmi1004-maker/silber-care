@@ -48,7 +48,7 @@
 - Supabase publishable 키, 카카오 JS 키(`js/common.js`)는 브라우저 공개용이라 코드에 있어도 됨. service_role 키는 넣지 않는다.
 - `scripts/out/`, `.env*`, `.vercel`은 `.gitignore` 처리됨.
 
-## 로그인 설정 (Supabase 대시보드에서 사용자가 직접) — 1~5 완료(2026-12-04)
+## 로그인 설정 (Supabase 대시보드에서 사용자가 직접) — 1~6 완료(2026-12-04)
 1. SQL Editor에서 `supabase/02-login-spam-report.sql` 실행
 2. Authentication > URL Configuration: Site URL `https://silber-care-theta.vercel.app`, Redirect URLs에 `https://silber-care-theta.vercel.app/**` 추가
 3. 실제 서비스용 메일 발송(SMTP) 연결 — 기본 메일은 팀원 주소로만 가고, SMTP를 연결해야 메일 양식도 고칠 수 있음
@@ -56,7 +56,7 @@
 4. Authentication > Emails > Templates의 "Confirm sign up"과 "Magic link or OTP" 두 양식에 `{{ .Token }}`(인증번호) 넣기
 5. 카카오: Kakao Developers에 "시니어 케어" 전용 앱 새로 등록(다른 사업 앱과 분리, 개인 개발자 비즈 앱 전환 — 이메일 동의항목 때문) → Supabase Authentication > Providers > Kakao에 REST API 키·Client Secret 입력,
    카카오 Redirect URI에 `https://bekmkpgohtbjcnrpnuyf.supabase.co/auth/v1/callback` 등록 → `config.js`의 `kakaoLogin: true`
-6. 구글(진행 중): Google Cloud Console OAuth 동의 화면(프로덕션 게시) + OAuth 클라이언트(웹), 승인된 리디렉션 URI에 위 Supabase callback 등록
+6. 구글: Google Cloud Console OAuth 동의 화면(프로덕션 게시) + OAuth 클라이언트(웹), 승인된 리디렉션 URI에 위 Supabase callback 등록
    → Supabase Providers > Google에 Client ID·Secret → `config.js`의 `googleLogin: true`, 그다음 `emailLogin: false`(이메일 로그인 숨김)
 
 ## 진행 상황 (2026-12-04 기준)
@@ -75,7 +75,9 @@
   - 쓰기·신고는 로그인한 사람만. 한 시설 1개, 하루 5개, 주소·전화번호·반복 글자·같은 글 차단 (DB 트리거)
   - 신고 3건이면 자동 숨김(`reviews.hidden`), 본인 후기 삭제 가능, 수정 불가
   - 카카오 로그인: 2026-12-04 설정 완료, 버튼 켬(`config.js`의 `kakaoLogin: true`), 휴대폰에서 로그인·후기 작성 확인 완료
-  - 구글 로그인 버튼 코드 준비(2026-12-04), 설정 후 켜고 이메일 로그인은 숨기기로 함. 처음 로그인하면 자동 가입(별도 회원가입 없음)
+  - 구글 로그인: 2026-12-04 설정 완료, 버튼 켬(`googleLogin: true`). Google Cloud 프로젝트 `senior-care`, 웹 클라이언트, 프로덕션 게시
+  - 이메일 로그인은 숨김(`emailLogin: false`, 코드·Supabase 설정은 그대로라 true로 바꾸면 다시 보임)
+  - 처음 로그인하면 자동 가입(별도 회원가입 없음). 로그인 화면: 카카오 → 구글
   - 개인정보처리방침 페이지 추가(2026-12-04, 시행일 같은 날). 회원 탈퇴는 아직 이메일 요청 방식
   - (참고) KOE004 = 카카오 앱에서 카카오 로그인 사용 설정 OFF
   - 신고 기능은 다른 계정으로 아직 확인 안 함
