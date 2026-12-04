@@ -8,9 +8,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          for id in 15124763 15104801; do
-            echo "=== catalog $id"; curl -sS -m 30 "https://www.data.go.kr/catalog/$id/fileData.json" | head -c 3000; echo
-            echo "=== page $id"; curl -sS -m 30 "https://www.data.go.kr/data/$id/fileData.do" -o p$id.html; wc -c p$id.html
-            grep -o -i 'atchFileId[^,;)]\{0,80\}\|fileDetailSn[^,;)]\{0,40\}\|fileDownload[^"'"'"' ]\{0,120\}\|odcloud[^"'"'"' ]\{0,120\}\|uddi:[^"'"'"' ]\{0,80\}\|publicDataDetailPk[^,;]\{0,60\}\|fn_fileDataDown[^;]\{0,120\}' p$id.html | sort -u | head -40
-          done
-          echo "=== api"; curl -sS -m 30 -o /dev/null -w "%{http_code}\n" "https://apis.data.go.kr/B554287/sclWlfrFcltInfoInqirService2/getFcltTypList"
+          curl -sS -m 30 "https://www.data.go.kr/catalog/15124763/fileData.json" | grep -o '"distribution".\{0,800\}' | head -c 1200; echo
+          curl -sS -m 30 "https://www.data.go.kr/data/15124763/fileData.do" -o p.html
+          echo "=== fn"; grep -n "function fn_fileDataDown" -A45 p.html | head -70
+          echo "=== js"; grep -o 'src="[^"]*\.js[^"]*"' p.html | head -30
