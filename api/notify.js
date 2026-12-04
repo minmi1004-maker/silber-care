@@ -29,7 +29,7 @@ function message(b) {
     return {
       subject: `[시니어 케어] ${fac} 시설 담당자 신청이 승인됐어요`,
       text: `${oneLine(b.author, 30)}님, 안녕하세요.\n\n${fac} 시설 담당자 신청이 승인됐어요.\n` +
-        `이제 시설 담당자 페이지에서 고객 문의를 확인하고 답변할 수 있어요.\n\n시설 담당자 페이지: ${SITE}/partner\n\n` +
+        `이제 마이페이지에서 고객 문의에 답변하고 시설 소개·사진·가격 정보를 고칠 수 있어요.\n\n마이페이지: ${SITE}/mypage#partner\n\n` +
         `시설 담당자 약관(${SITE}/partner-terms)을 꼭 지켜 주세요. 이 메일은 회신을 확인하지 않아요.`,
     };
   }
@@ -37,7 +37,7 @@ function message(b) {
     return {
       subject: `[시니어 케어] ${fac} 시설 담당자 신청 결과 안내`,
       text: `${oneLine(b.author, 30)}님, 안녕하세요.\n\n${fac} 시설 담당자 신청이 승인되지 않았어요.\n\n` +
-        `사유: ${String(b.body || "").slice(0, 500)}\n\n내용을 보완해 다시 신청할 수 있어요: ${SITE}/partner\n\n이 메일은 회신을 확인하지 않아요.`,
+        `사유: ${String(b.body || "").slice(0, 500)}\n\n내용을 보완해 다시 신청할 수 있어요: ${SITE}/mypage#partner\n\n이 메일은 회신을 확인하지 않아요.`,
     };
   }
   if (b.kind === "answer") {
@@ -45,7 +45,7 @@ function message(b) {
     return {
       subject: `[시니어 케어] ${fac} 문의에 답변이 왔어요`,
       text: `${oneLine(b.author, 20)}님, 안녕하세요.\n\n${fac}에 남기신 문의에 ${who}가 답변했어요.\n\n` +
-        `── 답변 ──\n${body}\n──────────\n\n답변 확인·추가 질문: ${SITE}/inquiries\n\n` +
+        `── 답변 ──\n${body}\n──────────\n\n답변 확인·추가 질문: ${SITE}/mypage#inquiries\n\n` +
         `이 메일은 시니어 케어에서 문의하실 때 적어 주신 이메일로 보내 드렸어요. 회신 메일은 확인하지 않아요.`,
     };
   }
@@ -54,7 +54,7 @@ function message(b) {
   return {
     subject: `[시니어 케어] ${fac} — ${title}`,
     text: `${fac}에 ${title}.\n\n작성자: ${oneLine(b.author, 20)}\n${contact ? `${contact}\n` : ""}\n── 문의 내용 ──\n${body}\n──────────\n\n` +
-      `답변하기\n· 시설 담당자: ${SITE}/partner\n· 관리자: ${SITE}/admin\n\n` +
+      `답변하기\n· 시설 담당자: ${SITE}/mypage#partner\n· 관리자: ${SITE}/admin\n\n` +
       `고객 연락처는 이 문의에 답변하는 목적으로만 사용해 주세요.`,
   };
 }

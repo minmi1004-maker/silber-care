@@ -471,3 +471,12 @@ main a.type-tab.active b { color: var(--primary); }
 .partner-more { margin-top: 28px; border-top: 1px solid var(--border); padding-top: 12px; display: grid; gap: 10px; }
 .app-table { margin: 8px 0; }
 .app-table th { width: 30%; }
+
+/* ---------- 마이페이지 ---------- */
+.my-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.btn-sm { padding: 6px 12px; font-size: 0.9rem; min-height: 0; }
+.my-tabs { overflow-x: auto; }
+.my-tabs .tab { white-space: nowrap; flex: none; padding-left: 12px; padding-right: 12px; }
+.my-panel { padding-top: 8px; }
+.my-actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 16px 0; }
+.subtabs { margin-top: 8px; }

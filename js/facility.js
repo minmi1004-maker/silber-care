@@ -378,7 +378,7 @@
     inqLoaded = true;
     const box = $("#inquiryBox");
     if (!me) {
-      Inquiry.loginBox(box, "<b>문의하려면 로그인해 주세요.</b> 답변이 오면 <a href=\"inquiries.html\">내 문의함</a>에서 볼 수 있어요.");
+      Inquiry.loginBox(box, "<b>문의하려면 로그인해 주세요.</b> 답변이 오면 <a href=\"mypage.html\">마이페이지</a>에서 볼 수 있어요.");
       box.querySelectorAll("[data-oauth]").forEach((b) => b.addEventListener("click", () => sessionStorage.setItem(AFTER_LOGIN_INQ, "1"), { capture: true }));
       return;
     }
@@ -389,7 +389,7 @@
     box.innerHTML = `
       <p class="muted small">${hasMgr
         ? "이 시설 담당자가 시니어 케어에서 문의를 확인하고 답변해요."
-        : "시니어 케어 상담팀이 먼저 확인하고 답변해 드려요."} 답변은 이 화면과 <a href="inquiries.html">내 문의함</a>에서 볼 수 있어요.</p>
+        : "시니어 케어 상담팀이 먼저 확인하고 답변해 드려요."} 답변은 이 화면과 <a href="mypage.html">마이페이지</a>에서 볼 수 있어요.</p>
       <form class="review-form inquiry-form" id="inquiryForm">
         <label>작성자<input name="author" required maxlength="20" value="${esc(SH.userLabel(me).slice(0, 20))}" placeholder="이름 또는 호칭 (예: 보호자 김**)" autocomplete="name" /></label>
         <label>연락처<input name="phone" required maxlength="20" inputmode="tel" autocomplete="tel" placeholder="예: 010-1234-5678" /></label>
@@ -411,7 +411,7 @@
         await loadInquiry(true);
         const done = document.createElement("p");
         done.className = "save-ok";
-        done.textContent = "✅ 문의를 보냈어요. 답변이 오면 이 화면과 내 문의함에서 볼 수 있고, 이메일을 적었다면 알림 메일도 보내 드려요.";
+        done.textContent = "✅ 문의를 보냈어요. 답변이 오면 이 화면과 마이페이지에서 볼 수 있고, 이메일을 적었다면 알림 메일도 보내 드려요.";
         $("#inquiryForm").before(done);
         done.scrollIntoView({ block: "center" });
       } catch (ex) {

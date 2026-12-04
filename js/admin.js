@@ -246,7 +246,7 @@
     if (!box.dataset.ready) {
       box.dataset.ready = "1";
       box.innerHTML = `
-        <p class="muted small">고객이 시설 화면에서 남긴 문의예요. 시설 담당자가 지정된 시설은 담당자가 <a href="partner.html" target="_blank">시설 담당자 페이지</a>에서 답변해요.
+        <p class="muted small">고객이 시설 화면에서 남긴 문의예요. 시설 담당자가 지정된 시설은 담당자가 마이페이지에서 답변해요.
           관리자가 답변하면 "시니어 케어" 이름으로 보여요. 담당자 지정: [시설 정보] 탭에서 시설을 고른 뒤 맨 아래 "시설 담당자".</p>
         <div class="seg" role="radiogroup">
           <button type="button" class="active" data-inq-filter="open">답변 필요</button>

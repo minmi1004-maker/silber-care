@@ -1,5 +1,5 @@
 // 문의하기 공통: 문의 남기기 · 목록 · 대화 화면 · 답변 (supabase/05-inquiries.sql)
-// 시설 상세(문의 탭), 내 문의함(inquiries.html), 시설 담당자(partner.html), 관리자(문의 탭)에서 함께 써요.
+// 시설 상세(문의 탭), 마이페이지(mypage.html: 내 문의·받은 문의), 관리자(문의 탭)에서 함께 써요.
 window.Inquiry = (() => {
   const { esc } = SH;
   const c = () => SH.sb();

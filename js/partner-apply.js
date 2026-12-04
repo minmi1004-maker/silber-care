@@ -157,8 +157,8 @@ window.PartnerApply = (() => {
           throw new Error(Inquiry.fail(error, "신청하지 못했어요"));
         }
         el.innerHTML = `<div class="login-box"><p class="save-ok">✅ 신청했어요.</p>
-          <p>관리자가 서류를 확인한 뒤 <b>${esc(form.email.value.trim())}</b>(으)로 결과를 알려 드려요. 승인되면 이 페이지에서 고객 문의를 볼 수 있어요.</p>
-          <a class="btn btn-outline" href="partner.html">확인</a></div>`;
+          <p>관리자가 서류를 확인한 뒤 <b>${esc(form.email.value.trim())}</b>(으)로 결과를 알려 드려요. 승인되면 마이페이지에서 고객 문의에 답변하고 시설 정보를 고칠 수 있어요.</p>
+          <a class="btn btn-outline" href="mypage.html#partner">확인</a></div>`;
         el.scrollIntoView({ block: "start" });
       } catch (ex) {
         fail(ex.message);

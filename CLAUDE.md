@@ -20,9 +20,10 @@
 | `facility.html` | 시설 상세 (`?id=`), 카카오 지도, 건보공단 상세조회, 후기 |
 | `grade.html`, `apply.html` | 장기요양등급 안내, 신청·대행 안내 |
 | `admin.html` + `js/admin.js` | 관리자 페이지 (noindex, 메뉴에 링크 없음, 주소로 직접 접속). 현황·신고 후기 처리·전체 후기·회원 탈퇴 처리 |
-| `js/admin-facility.js` | 관리자 > 시설 정보 탭: 시설 찾기 → 전화·소개·사진·실버타운 가격표·노인돌봄 추가 정보 입력 |
-| `inquiries.html` + `js/inquiries.js` | 내 문의함 (고객: 내가 남긴 문의·답변, 추가 질문) |
-| `partner.html` + `js/partner.js` | 시설 담당자 페이지 (noindex): 맡은 시설로 온 문의 확인·답변. 담당자가 아니면 신청 양식 |
+| `js/admin-facility.js` | 시설 정보 입력 화면: 관리자 > 시설 정보 탭(모든 시설) + 마이페이지 > 시설 정보(담당자, `ctx.facilities`로 내 시설만, 출처는 항상 "업체 제공", 담당자 지정·전체 삭제 없음) |
+| `mypage.html` + `js/mypage.js` | 마이페이지 (상단 메뉴, noindex): 탭 `#inquiries` 내 문의 / `#partner` 받은 문의(담당자) 또는 담당자 신청 / `#facility` 시설 정보 수정(담당자만) / `#account` 내 정보·로그아웃·관리자 페이지 링크 |
+| `js/partner.js` | `Partner`: 담당자 받은 문의 목록·답변(`renderInbox`), 담당자 아니면 신청 화면(`renderApply`) |
+| `inquiries.html`, `partner.html` | 옛 주소 → 마이페이지로 자동 이동 (예전 메일 링크용) |
 | `js/partner-apply.js` | 시설 담당자 신청 양식(시설 선택·신청자 정보·사업자등록증 첨부·필수 동의 3개), 내 신청 내역 |
 | `partner-terms.html` | 시설 담당자 약관 (버전 2026-12-04, 허위 신청 책임·회사 책임 제한·고객 정보 보호). 바꾸면 `PartnerApply.TERMS_VERSION`도 올릴 것 |
 | `js/inquiry.js` | 문의 공통(`Inquiry`): 남기기·목록·대화 카드·답변·로그인 버튼 |
@@ -43,6 +44,7 @@
 | `supabase/05-inquiries.sql` | 문의하기: `facility_managers`(시설 담당자), `inquiries`·`inquiry_messages`, `inquiry_create`·`inquiry_reply`, `admin_set_manager`·`admin_list_managers`, `admin_stats`에 문의 숫자 (5단계) |
 | `supabase/06-inquiry-contact-notify.sql` | 문의 연락처·이메일 칸, 새 `inquiry_create`(8칸), 알림: `private.settings`(알림 주소·비밀번호) + `inquiry_messages` 트리거 → pg_net 으로 `/api/notify` 호출 (6단계) |
 | `supabase/07-manager-applications.sql` | 담당자 신청 `manager_applications`, 비공개 Storage `manager-docs`(본인 폴더·관리자만), `manager_apply`, `admin_decide_application`(승인 → `facility_managers`), `admin_stats` 신청 수, 신청·심사 알림 메일(`private.send_notify`) (7단계) |
+| `supabase/09-manager-facility-edit.sql` | 시설 담당자가 자기 시설 `facility_info`·사진(`facility-photos/{시설번호}/`) 쓰기, 담당자 저장 시 출처 "업체 제공" 강제, 수정 기록 `facility_info_history`(관리자만 읽기) (9단계) |
 | `supabase/08-notify-timeout.sql` | 알림 요청 기다리는 시간 5초 → 20초 (`private.send_notify` 공통 함수로 통일) (8단계) |
 | `api/notify.js` | Vercel 서버 함수: 문의 알림 메일 발송(Gmail SMTP, nodemailer). 환경변수 `NOTIFY_SECRET`·`GMAIL_USER`·`GMAIL_APP_PASSWORD` |
 | `package.json` | 서버 함수용 패키지(nodemailer)만. 사이트는 빌드 없음 |
@@ -138,8 +140,13 @@
   - 관리자가 [시설 정보]에서 직접 지정하는 방법도 그대로 있음
   - 약관·동의 문구는 변호사 검토 권장
 
+- 마이페이지 (2026-12-04 코드 완료, **Supabase에서 `09-manager-facility-edit.sql` 실행 필요**)
+  - 상단 메뉴 "내 문의함" → "마이페이지". 로그인·로그아웃, 내 문의, 내 정보(로그인 방법·가입일, 관리자면 관리자 페이지 링크, 탈퇴는 이메일 요청)
+  - 시설 담당자: 받은 문의(답변) + 시설 정보(소개·사진·가격표·추가 정보) 직접 수정 → 저장 즉시 사이트 반영, 수정 기록은 관리자만 볼 수 있게 DB에 남음
+  - 알림 메일 링크도 `/mypage#inquiries`, `/mypage#partner`로 바꿈
+
 ### 다음 할 일 (우선순위 순)
-1. 승인된 담당자 계정으로 담당자 페이지에서 문의 확인·답변 실제 확인
+1. `09` SQL 실행 후 담당자 계정으로 마이페이지에서 문의 답변·시설 정보 수정 실제 확인
 2. 보관 기간 지난 신청서·사업자등록증 파기 방법(지금은 수동). 회원 탈퇴 시 Storage 서류 파일도 지우기
 3. 시설 정보 받기: 입점 시설이 직접 정보를 보내는 방법(입력 양식 또는 시설 전용 페이지)
 4. 시설 연락처(이메일) 수집 — 공개 표(`facility_info`)가 아니라 관리자만 보는 별도 표에 보관 → 관리자 페이지 완성 후 단체 메일로 정보 제공 요청

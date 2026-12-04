@@ -1,5 +1,7 @@
-// 관리자 페이지 > 시설 정보: 시설 찾기 → 연락처·소개·사진·가격(실버타운)·추가 정보(노인돌봄) 입력
+// 시설 정보 입력: 소개·사진·가격(실버타운)·추가 정보(노인돌봄)
 // 저장하면 facility_info 표에 들어가고, 사이트에서 원래 정보보다 먼저 보여요.
+// 관리자 페이지 > 시설 정보: 모든 시설을 찾아서 입력
+// 마이페이지 > 시설 정보 (시설 담당자): ctx.facilities 로 받은 내 담당 시설만 (supabase/09-manager-facility-edit.sql)
 window.AdminFacility = (() => {
   const { $, esc, TYPES } = SH;
   const BUCKET = "facility-photos";
@@ -7,6 +9,7 @@ window.AdminFacility = (() => {
   let ctx = null, box = null, ready = false;
   let cur = null; // { f: 시설, row: 저장된 정보 또는 null, photos: [] }
   let dirty = false; // 저장하지 않은 글 변경이 있는지
+  const isManager = () => Boolean(ctx?.facilities); // 시설 담당자 화면인지 (관리자 아님)
   const setDirty = (on) => {
     dirty = on;
     const bar = $("#saveState");
@@ -26,6 +29,7 @@ window.AdminFacility = (() => {
     ctx = context; box = panel;
     if (ready && !context.refresh) return;
     ready = true;
+    if (isManager()) return openManager();
     box.innerHTML = `
       <div class="fac-picker">
         <p class="muted small">시설에서 받은 정보를 입력하면 사이트에서 공공데이터보다 먼저 보여요. 비워 둔 칸은 원래 정보가 그대로 나와요.</p>
@@ -48,6 +52,24 @@ window.AdminFacility = (() => {
     box.addEventListener("click", onClick);
     await fillRegions();
     loadRecent();
+  }
+
+  // 시설 담당자: 내가 맡은 시설 목록에서 고르기
+  async function openManager() {
+    const list = ctx.facilities;
+    box.innerHTML = `
+      <div class="fac-picker">
+        <p class="muted small">입력한 정보는 [저장]을 누르면 바로 사이트에 보여요. 비워 둔 칸은 원래 공공데이터 정보가 그대로 나와요.
+          사실과 다른 정보를 올리면 <a href="partner-terms.html" target="_blank" rel="noopener">시설 담당자 약관</a>에 따라 담당자에게 책임이 있어요.
+          고친 내용은 모두 기록돼요.</p>
+        <div class="fac-list">${list.map((m) => `
+          <button class="fac-item" type="button" data-pick="${esc(m.facility_id)}" data-region="${esc(m.region || "")}">
+            <b>${esc(m.facility_name || m.facility_id)}</b> <span class="muted small">${esc(TYPES[m.facility_type]?.label || "")}</span>
+          </button>`).join("")}</div>
+      </div>
+      <div id="facEditor" hidden></div>`;
+    box.addEventListener("click", onClick);
+    if (list.length === 1) edit(list[0].facility_id, list[0].region || "");
   }
 
   async function fillRegions() {
@@ -111,7 +133,7 @@ window.AdminFacility = (() => {
     setDirty(false);
     $("#facEditor").hidden = true;
     box.querySelector(".fac-picker").hidden = false;
-    loadRecent();
+    if (!isManager()) loadRecent();
   }
 
   // ---------- 편집 화면 ----------
@@ -136,7 +158,7 @@ window.AdminFacility = (() => {
     const ed = $("#facEditor");
     ed.hidden = false;
     ed.innerHTML = `
-      <button class="btn-link" id="facBack" type="button">← 시설 목록으로</button>
+      ${isManager() && ctx.facilities.length === 1 ? "" : `<button class="btn-link" id="facBack" type="button">← 시설 목록으로</button>`}
       <h2>${esc(f.name)}</h2>
       <p class="muted small">${esc(TYPES[f.type].label)} · ${esc(f.address || `${f.region} ${f.district}`)}
         · <a href="${SH.detailUrl(f)}" target="_blank" rel="noopener">사이트에서 보기</a>
@@ -168,13 +190,13 @@ window.AdminFacility = (() => {
           <button class="btn btn-primary btn-lg" id="facSave" type="button">저장</button>
         </div>
         <div class="admin-actions">
-          ${row ? `<button class="btn btn-danger" id="facDelete" type="button">입력 정보 모두 지우기</button>` : ""}
+          ${row && !isManager() ? `<button class="btn btn-danger" id="facDelete" type="button">입력 정보 모두 지우기</button>` : ""}
         </div>
       </form>
-      <section class="fac-form">
+      ${isManager() ? "" : `<section class="fac-form">
         <fieldset>
           <legend>시설 담당자</legend>
-          <p class="muted small">담당자로 지정한 회원은 <a href="partner.html" target="_blank">시설 담당자 페이지</a>에서 이 시설로 온 문의를 보고 답변할 수 있어요.
+          <p class="muted small">담당자로 지정한 회원은 마이페이지에서 이 시설로 온 문의에 답변하고 시설 정보를 고칠 수 있어요.
             담당자가 먼저 카카오·구글로 한 번 로그인해야 회원 목록에 나와요.</p>
           <div id="mgrList"><p class="muted">불러오는 중…</p></div>
           <form class="admin-search" id="mgrSearch">
@@ -183,10 +205,12 @@ window.AdminFacility = (() => {
           </form>
           <div id="mgrFound"></div>
         </fieldset>
-      </section>`;
+      </section>`}`;
     paintPhotos();
-    loadManagers();
-    $("#mgrSearch").onsubmit = (e) => { e.preventDefault(); findMembers(e.target.q.value.trim()); };
+    if (!isManager()) {
+      loadManagers();
+      $("#mgrSearch").onsubmit = (e) => { e.preventDefault(); findMembers(e.target.q.value.trim()); };
+    }
     setDirty(false);
     $("#photoInput").onchange = (e) => upload([...e.target.files]);
     $("#facForm").addEventListener("input", (e) => { if (e.target.id !== "photoInput") setDirty(true); });
@@ -222,7 +246,7 @@ window.AdminFacility = (() => {
     const S = cur.priceShown || {}, s = S.single || {}, c = S.couple || {};
     const has = (m) => (cur.priceShown ? Boolean(S[m]) : true);
     const one = (k) => (S[k] ?? s[k] ?? c[k] ?? "");
-    const company = S.sourceName === COMPANY || !cur.priceShown; // 새로 입력할 때는 업체 제공이 기본
+    const company = S.sourceName === COMPANY || !cur.priceShown || isManager(); // 새로 입력할 때는 업체 제공이 기본, 담당자는 항상 업체 제공
     const input = (name, v, ph, big) => (big
       ? `<textarea name="${name}" rows="2" placeholder="${txt(ph)}">${txt(v)}</textarea>`
       : `<input name="${name}" value="${txt(v)}" placeholder="${txt(ph)}" />`);
@@ -245,7 +269,7 @@ window.AdminFacility = (() => {
             </td></tr>
             ${PRICE_ROWS.map(tr).join("")}
             <tr><th>확인일자</th><td><input type="date" name="p_checkedAt" value="${txt(S.checkedAt || new Date().toISOString().slice(0, 10))}" /></td></tr>
-            <tr><th>출처</th><td>
+            <tr><th>출처</th><td>${isManager() ? `업체 제공<input type="hidden" name="p_sourceType" value="company" />` : `
               <select name="p_sourceType">
                 <option value="company"${company ? " selected" : ""}>업체 제공</option>
                 <option value="manual"${company ? "" : " selected"}>직접 입력 (공식 홈페이지 등)</option>
@@ -253,7 +277,7 @@ window.AdminFacility = (() => {
               <div class="source-manual" id="sourceManual"${company ? " hidden" : ""}>
                 <input name="p_sourceName" value="${txt(company ? "" : S.sourceName)}" placeholder="출처 이름 (예: 공식 홈페이지)" />
                 <input name="p_source" value="${txt(company ? "" : S.source)}" placeholder="출처 주소 https:// (선택)" inputmode="url" />
-              </div>
+              </div>`}
             </td></tr>
             <tr><th>참고사항</th><td>${input("p_note", S.note, "", true)}</td></tr>
           </table>
@@ -263,7 +287,7 @@ window.AdminFacility = (() => {
   // 1인/부부 입주를 끄면 그 칸은 흐리게
   function toggleSides() {
     const f = $("#facForm");
-    $("#sourceManual").hidden = f.p_sourceType.value === "company";
+    if ($("#sourceManual")) $("#sourceManual").hidden = f.p_sourceType.value === "company";
     for (const m of ["single", "couple"]) {
       const on = f[m === "single" ? "hasSingle" : "hasCouple"].checked;
       f.querySelectorAll(`[data-side="${m}"]`).forEach((el) => {
@@ -441,7 +465,7 @@ window.AdminFacility = (() => {
         const ext = blob.type === "image/png" ? "png" : blob.type === "image/webp" ? "webp" : "jpg";
         const path = `${cur.f.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
         const { error } = await ctx.c.storage.from(BUCKET).upload(path, blob, { contentType: blob.type || "image/jpeg", cacheControl: "31536000" });
-        if (error) throw new Error(/row-level|policy|Unauthorized/i.test(error.message) ? "사진을 올릴 권한이 없어요 (관리자 지정·04-facility-info.sql 확인)" : /size|large/i.test(error.message) ? "사진이 너무 커요 (5MB까지)" : "사진을 올리지 못했어요");
+        if (error) throw new Error(/row-level|policy|Unauthorized/i.test(error.message) ? (isManager() ? "사진을 올릴 권한이 없어요 (09-manager-facility-edit.sql 실행 필요)" : "사진을 올릴 권한이 없어요 (관리자 지정·04-facility-info.sql 확인)") : /size|large/i.test(error.message) ? "사진이 너무 커요 (5MB까지)" : "사진을 올리지 못했어요");
         cur.photos.push(ctx.c.storage.from(BUCKET).getPublicUrl(path).data.publicUrl);
         await savePhotos();
         paintPhotos();
@@ -468,5 +492,5 @@ window.AdminFacility = (() => {
     paintPhotos();
   }
 
-  return { open };
+  return { open, isDirty: () => dirty };
 })();
