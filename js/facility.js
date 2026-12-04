@@ -70,7 +70,6 @@
       row("가능 요일·시간대", val(xval("hours"))),
       ...(X.nonbenefit ? [row("비급여 비용", xval("nonbenefit"))] : []),
       row("제공 서비스", tagList ? `방문요양, ${tagList}` : "방문요양"),
-      row("상담 연락처", f.phone ? `<a href="tel:${esc(f.phone)}">${esc(f.phone)}</a>` : val(null)),
     ],
     daycare: () => [
       row("운영시간", val(xval("hours"))),
@@ -80,7 +79,6 @@
       row("프로그램", X.programs ? xval("programs") : programText ? esc(programText) : tagList ? `${tagList} <span class="muted">(그 밖의 프로그램은 ${CHECK})</span>` : val(null)),
       row("이용 비용", `장기요양급여비용의 15% 본인부담 <span class="muted">+ 식사재료비 등 비급여${mealText || X.nonbenefit ? "" : ` (${CHECK})`}</span>`),
       ...(X.nonbenefit ? [row("비급여 비용", xval("nonbenefit"))] : []),
-      row("상담 연락처", f.phone ? `<a href="tel:${esc(f.phone)}">${esc(f.phone)}</a>` : val(null)),
     ],
     nursing: () => [
       row("입소 조건", `장기요양등급 수급자 <span class="muted">(등급별 조건은 <a href="grade.html">등급 안내</a> 참고)</span>`),
@@ -128,14 +126,10 @@
       <p class="detail-addr">📍 ${esc(f.address || `${f.region} ${f.district}`)}</p>
       <div class="action-row">
         ${SH.authEnabled() ? `<button class="btn btn-primary btn-lg" id="askBtn" type="button">💬 문의하기</button>` : ""}
-        ${f.phone
-          ? `<a class="btn ${SH.authEnabled() ? "btn-outline" : "btn-primary"} btn-lg" href="tel:${esc(f.phone)}">📞 전화 문의</a>`
-          : `<a class="btn ${SH.authEnabled() ? "btn-outline" : "btn-primary"} btn-lg" href="https://www.longtermcare.or.kr" target="_blank" rel="noopener" title="전화번호가 아직 등록되지 않았어요">📞 전화번호 확인</a>`}
         <a class="btn btn-outline btn-lg" href="${SH.mapSearchUrl(f)}" target="_blank" rel="noopener">🗺️ 지도에서 보기</a>
         <a class="btn btn-outline btn-lg" href="${directions}" target="_blank" rel="noopener">🧭 길찾기</a>
         <button class="btn btn-outline btn-lg" id="addCompare" type="button"></button>
       </div>
-      ${f.phone ? "" : `<p class="muted small">이 시설의 전화번호는 아직 등록되지 않았어요. 버튼을 누르면 노인장기요양보험 누리집에서 기관명으로 찾을 수 있어요.</p>`}
     </div>
     ${f.photos?.length ? `<div class="photo-strip" aria-label="시설 사진">${f.photos.map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="${esc(f.name)} 사진 ${i + 1}" loading="lazy" /></a>`).join("")}</div>` : ""}
     ${f.intro ? `<div class="intro-box"><h2 class="section-title">시설 소개</h2><p>${esc(f.intro).replace(/\n/g, "<br>")}</p></div>` : ""}
@@ -396,11 +390,12 @@
       <p class="muted small">${hasMgr
         ? "이 시설 담당자가 시니어 케어에서 문의를 확인하고 답변해요."
         : "시니어 케어 상담팀이 먼저 확인하고 답변해 드려요."} 답변은 이 화면과 <a href="inquiries.html">내 문의함</a>에서 볼 수 있어요.</p>
-      <form class="review-form" id="inquiryForm">
-        <input name="author" required maxlength="20" value="${esc(SH.userLabel(me).slice(0, 20))}" placeholder="이름 또는 호칭 (예: 보호자 김**)" aria-label="이름 또는 호칭" />
-        <textarea name="body" required minlength="5" maxlength="2000" rows="5" placeholder="궁금한 점을 적어 주세요. (예: 입주 가능 시기, 견학 예약, 비용 상담)
-전화로 답변을 받고 싶으면 연락처를 함께 적어 주세요."></textarea>
-        <label class="check small"><input type="checkbox" name="agree" required /><span>문의 내용과 이름이 <b>이 시설 담당자와 시니어 케어 상담팀</b>에게 전달되는 것에 동의해요.
+      <form class="review-form inquiry-form" id="inquiryForm">
+        <label>작성자<input name="author" required maxlength="20" value="${esc(SH.userLabel(me).slice(0, 20))}" placeholder="이름 또는 호칭 (예: 보호자 김**)" autocomplete="name" /></label>
+        <label>연락처<input name="phone" required maxlength="20" inputmode="tel" autocomplete="tel" placeholder="예: 010-1234-5678" /></label>
+        <label>이메일 <span class="muted small">(답변 알림 메일을 받을 주소, 선택)</span><input name="email" type="email" maxlength="200" autocomplete="email" value="${esc(me.email || "")}" placeholder="example@email.com" /></label>
+        <label>문의내용<textarea name="body" required minlength="5" maxlength="2000" rows="5" placeholder="궁금한 점을 적어 주세요. (예: 입주 가능 시기, 견학 예약, 비용 상담)"></textarea></label>
+        <label class="check small"><input type="checkbox" name="agree" required /><span>작성자·연락처·이메일·문의내용이 <b>이 시설 담당자와 시니어 케어 상담팀</b>에게 전달되는 것에 동의해요.
           (답변을 위해서만 쓰고, 탈퇴하면 함께 지워져요. <a href="privacy.html" target="_blank">개인정보처리방침</a>)</span></label>
         <p class="form-error" id="inquiryError" hidden></p>
         <button class="btn btn-primary btn-lg" type="submit">문의 보내기</button>
@@ -412,11 +407,11 @@
       const form = e.target, btn = form.querySelector("button[type=submit]"), err = $("#inquiryError");
       btn.disabled = true; btn.textContent = "보내는 중…"; err.hidden = true;
       try {
-        await Inquiry.create(f, form.author.value.trim(), form.body.value.trim());
+        await Inquiry.create(f, { author: form.author.value.trim(), phone: form.phone.value.trim(), email: form.email.value.trim(), body: form.body.value.trim() });
         await loadInquiry(true);
         const done = document.createElement("p");
         done.className = "save-ok";
-        done.textContent = "✅ 문의를 보냈어요. 답변이 오면 이 화면과 내 문의함에서 볼 수 있어요.";
+        done.textContent = "✅ 문의를 보냈어요. 답변이 오면 이 화면과 내 문의함에서 볼 수 있고, 이메일을 적었다면 알림 메일도 보내 드려요.";
         $("#inquiryForm").before(done);
         done.scrollIntoView({ block: "center" });
       } catch (ex) {

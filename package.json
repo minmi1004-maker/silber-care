@@ -1,0 +1,8 @@
+{
+  "name": "silber-care",
+  "private": true,
+  "description": "Vercel 서버 함수(api/)용 패키지. 사이트 자체는 빌드 없는 정적 파일이에요.",
+  "dependencies": {
+    "nodemailer": "^10.6.3"
+  }
+}

@@ -145,7 +145,6 @@ window.AdminFacility = (() => {
       <form id="facForm" class="fac-form" onsubmit="return false">
         <fieldset>
           <legend>기본 정보</legend>
-          <label>전화번호<input name="phone" value="${txt(row?.phone)}" placeholder="${txt(f.phone || "예: 02-123-4567")}" maxlength="30" inputmode="tel" /></label>
           <label>시설 소개<textarea name="intro" rows="4" maxlength="2000" placeholder="시설의 특징, 분위기, 강점 등">${txt(row?.intro)}</textarea></label>
         </fieldset>
 
@@ -344,7 +343,6 @@ window.AdminFacility = (() => {
     const fix = (u) => (u && !/^https?:\/\//i.test(u) ? `https://${u}` : u);
     const row = {
       ...baseRow(),
-      phone: clean(fd.get("phone")),
       // 홈페이지·이메일은 받지 않아요 (고객 문의는 우리 플랫폼으로). 예전에 넣은 값도 저장할 때 지워요
       homepage: null,
       email: null,

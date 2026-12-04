@@ -39,6 +39,9 @@
 | `supabase/02-login-spam-report.sql` | 로그인 후기·스팸 방지·신고 (2단계, schema.sql 다음에 실행) |
 | `supabase/04-facility-info.sql` | 시설 정보 표(`facility_info`: 누구나 읽기, 관리자만 쓰기) + 사진 보관함(Storage `facility-photos`) (4단계) |
 | `supabase/05-inquiries.sql` | 문의하기: `facility_managers`(시설 담당자), `inquiries`·`inquiry_messages`, `inquiry_create`·`inquiry_reply`, `admin_set_manager`·`admin_list_managers`, `admin_stats`에 문의 숫자 (5단계) |
+| `supabase/06-inquiry-contact-notify.sql` | 문의 연락처·이메일 칸, 새 `inquiry_create`(8칸), 알림: `private.settings`(알림 주소·비밀번호) + `inquiry_messages` 트리거 → pg_net 으로 `/api/notify` 호출 (6단계) |
+| `api/notify.js` | Vercel 서버 함수: 문의 알림 메일 발송(Gmail SMTP, nodemailer). 환경변수 `NOTIFY_SECRET`·`GMAIL_USER`·`GMAIL_APP_PASSWORD` |
+| `package.json` | 서버 함수용 패키지(nodemailer)만. 사이트는 빌드 없음 |
 | `supabase/03-admin.sql` | 관리자 명단(`admins`)·`is_admin()`·관리자 함수(`admin_stats`, `admin_review_action`, `admin_list_users`, `admin_delete_user`), 후기에 시설 이름·지역 저장 (3단계) |
 | `js/vendor/supabase-js-*.js` | Supabase 브라우저 라이브러리 (로그인용, 시설 상세에서만 불러옴) |
 | `scripts/` | 데이터 수집·생성 스크립트 (Node, `npm install` 후 실행) |
@@ -53,6 +56,7 @@
 
 ## 키·비밀값
 - `DATA_GO_KR_KEY`(공공데이터포털 인증키): Vercel 환경변수 / 로컬은 `scripts/.env`. **절대 커밋 금지.**
+- 문의 알림 메일: Vercel 환경변수 `NOTIFY_SECRET`(06 SQL 실행 결과 값, DB `private.settings`와 같아야 함), `GMAIL_USER`, `GMAIL_APP_PASSWORD`. **절대 커밋 금지.**
 - Supabase publishable 키, 카카오 JS 키(`js/common.js`)는 브라우저 공개용이라 코드에 있어도 됨. service_role 키는 넣지 않는다.
 - `scripts/out/`, `.env*`, `.vercel`은 `.gitignore` 처리됨.
 
@@ -106,17 +110,21 @@
   - 노인돌봄 추가 정보(`extra`): hours, serviceArea, visit, programs, nonbenefit → 상세 화면의 "시설 확인 필요" 칸을 채움
   - 사진: 긴 변 1600px로 줄여 Storage에 올림, 최대 10장, 첫 장이 대표. 우리 Storage 주소만 표시(`SH.safePhotos`)
 
-- 문의하기 1단계 (2026-12-04 코드 완료, Supabase에서 `05-inquiries.sql` 실행 필요)
-  - 시설 상세: "💬 문의하기" 버튼(맨 앞, 전화 문의는 옆 보조 버튼) + "문의하기" 탭. 로그인 필요, 시설 담당자·상담팀 전달 동의 체크 필수
+- 문의하기 (2026-12-04 코드 완료, Supabase에서 `05-inquiries.sql` → `06-inquiry-contact-notify.sql` 실행 + Vercel 환경변수 필요)
+  - 시설 상세: "💬 문의하기" 버튼 + "문의하기" 탭. 로그인 필요, 시설 담당자·상담팀 전달 동의 체크 필수
+  - 문의 칸(2026-12-04 사용자 지정): 작성자 · 연락처(필수) · 이메일(선택, 로그인 이메일 미리 채움, 답변 알림 받을 주소) · 문의내용 — 06 SQL 필요
+  - 전화 문의 버튼·상담 연락처 줄·비교표 전화 줄 삭제(2026-12-04 사용자 결정: 문의는 플랫폼으로만). 관리자 화면 전화번호 칸도 삭제
+  - 상단 메뉴에 "내 문의함"
+  - 알림 메일: 새 문의·추가 질문 → 그 시설 담당자 + 관리자(숨은 참조), 답변 → 고객(문의 때 적은 이메일, 없으면 로그인 이메일)
   - 볼 수 있는 사람: 문의한 고객 / 그 시설 담당자(`facility_managers`) / 관리자. 쓰기는 DB 함수로만(하루 10건, 같은 글 차단)
   - 담당자가 없는 시설은 관리자가 `/admin` [문의] 탭에서 "시니어 케어" 이름으로 답변
   - 담당자 지정: 담당자가 먼저 카카오·구글 로그인 → `/admin` [시설 정보] → 시설 선택 → 맨 아래 "시설 담당자"에서 회원 검색·지정
-  - 고객 이메일은 담당자에게 보이지 않음(이름·문의 내용만). 개인정보처리방침에 제3자 제공(시설) 내용 추가
-  - 푸터에 "내 문의함 · 시설 담당자" 링크
-  - 아직 없음: 새 문의·답변 알림(메일·카카오 알림톡), 문의 삭제
+  - 담당자에게 보이는 것: 문의 칸에 적은 작성자·연락처·이메일·내용 (로그인 계정 정보는 안 보임). 개인정보처리방침에 제3자 제공(시설)·알림 메일 내용 추가
+  - 푸터에 "시설 담당자" 링크
+  - 아직 없음: 카카오 알림톡, 문의 삭제
 
 ### 다음 할 일 (우선순위 순)
-1. 문의 알림: 새 문의 → 담당자·관리자에게, 답변 → 고객에게 메일 알림 (Vercel 서버 함수 + 메일 발송 설정 필요)
+1. 문의 알림 설정 마무리(사용자): Supabase에서 05·06 SQL 실행 → Vercel 환경변수 3개 → 재배포 → 실제 메일 수신 확인
 2. 시설 정보 받기: 입점 시설이 직접 정보를 보내는 방법(입력 양식 또는 시설 전용 페이지)
 3. 시설 연락처(이메일) 수집 — 공개 표(`facility_info`)가 아니라 관리자만 보는 별도 표에 보관 → 관리자 페이지 완성 후 단체 메일로 정보 제공 요청
 4. 공공데이터 정기 갱신 방법 마련

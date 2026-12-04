@@ -1,7 +1,7 @@
 // 내 문의함: 내가 시설에 남긴 문의와 답변
 (async () => {
   const { $, esc } = SH;
-  SH.renderChrome();
+  SH.renderChrome("inquiries");
   const main = $("#page");
   if (!SH.authEnabled()) { main.innerHTML = `<p class="form-error">지금은 문의 기능을 쓸 수 없어요.</p>`; return; }
   let me = await SH.currentUser();

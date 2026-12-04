@@ -450,3 +450,15 @@ main a.type-tab.active b { color: var(--primary); }
 .btn-link.danger { color: #b3261e; }
 #inquiryForm label.check { display: flex; gap: 8px; align-items: flex-start; font-weight: 400; }
 #inquiryForm label.check input { width: 22px; height: 22px; flex: none; margin-top: 2px; }
+.inquiry-form > label:not(.check) { display: grid; gap: 4px; font-weight: 600; }
+.inquiry-form input, .inquiry-form textarea { font-weight: 400; }
+.inq-contact { background: #fff8e6; border-radius: 8px; padding: 6px 10px; }
+.nav-link { white-space: nowrap; }
+@media (max-width: 420px) {
+  .header-inner { gap: 6px; }
+  .logo { font-size: 17px; }
+  .nav { font-size: 15px; gap: 0; }
+  .nav-link { padding: 0 7px; }
+}
+@media (max-width: 380px) { .logo { font-size: 15px; } .nav { font-size: 14px; } .nav-link { padding: 0 5px; } }
+@media (max-width: 330px) { .logo strong { display: none; } }

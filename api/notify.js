@@ -1,0 +1,66 @@
+// Vercel 서버 함수: /api/notify — 문의·답변 알림 메일 보내기
+// Supabase 데이터베이스(supabase/06-inquiry-contact-notify.sql)가 문의·답변이 저장될 때 이 주소로 요청해요.
+// 필요한 Vercel 환경변수 (코드에 넣지 않아요):
+//   NOTIFY_SECRET      — 06 SQL 실행 결과로 나온 알림 비밀번호 (데이터베이스가 보낸 요청인지 확인)
+//   GMAIL_USER         — 보내는 Gmail 주소
+//   GMAIL_APP_PASSWORD — Gmail 앱 비밀번호 (Supabase 메일 설정에 쓴 것과 같은 것)
+const crypto = require("crypto");
+const nodemailer = require("nodemailer");
+
+const SITE = "https://silber-care-theta.vercel.app";
+const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+const oneLine = (s, n = 60) => String(s || "").replace(/[\r\n]+/g, " ").trim().slice(0, n);
+const same = (a, b) => {
+  const x = Buffer.from(String(a || "")), y = Buffer.from(String(b || ""));
+  return x.length === y.length && crypto.timingSafeEqual(x, y);
+};
+
+function message(b) {
+  const fac = oneLine(b.facility_name, 80);
+  const body = String(b.body || "").slice(0, 1000);
+  if (b.kind === "answer") {
+    const who = b.from_role === "facility" ? "시설 담당자" : "시니어 케어";
+    return {
+      subject: `[시니어 케어] ${fac} 문의에 답변이 왔어요`,
+      text: `${oneLine(b.author, 20)}님, 안녕하세요.\n\n${fac}에 남기신 문의에 ${who}가 답변했어요.\n\n` +
+        `── 답변 ──\n${body}\n──────────\n\n답변 확인·추가 질문: ${SITE}/inquiries\n\n` +
+        `이 메일은 시니어 케어에서 문의하실 때 적어 주신 이메일로 보내 드렸어요. 회신 메일은 확인하지 않아요.`,
+    };
+  }
+  const title = b.kind === "new" ? "새 문의가 왔어요" : "고객이 추가로 질문했어요";
+  const contact = [b.contact_phone && `연락처: ${oneLine(b.contact_phone, 30)}`, b.contact_email && `이메일: ${oneLine(b.contact_email, 200)}`].filter(Boolean).join("\n");
+  return {
+    subject: `[시니어 케어] ${fac} — ${title}`,
+    text: `${fac}에 ${title}.\n\n작성자: ${oneLine(b.author, 20)}\n${contact ? `${contact}\n` : ""}\n── 문의 내용 ──\n${body}\n──────────\n\n` +
+      `답변하기\n· 시설 담당자: ${SITE}/partner\n· 관리자: ${SITE}/admin\n\n` +
+      `고객 연락처는 이 문의에 답변하는 목적으로만 사용해 주세요.`,
+  };
+}
+
+module.exports = async (req, res) => {
+  if (req.method !== "POST") return res.status(405).json({ error: "POST only" });
+  if (!process.env.NOTIFY_SECRET || !same(req.headers["x-notify-secret"], process.env.NOTIFY_SECRET)) {
+    return res.status(401).json({ error: "unauthorized" });
+  }
+  const user = process.env.GMAIL_USER, pass = process.env.GMAIL_APP_PASSWORD;
+  if (!user || !pass) return res.status(500).json({ error: "mail not configured" });
+
+  const b = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {};
+  const to = [...new Set((Array.isArray(b.to) ? b.to : []).map((x) => String(x).trim()).filter((x) => EMAIL.test(x) && x.length <= 200))].slice(0, 20);
+  if (!to.length) return res.status(400).json({ error: "no recipients" });
+
+  const { subject, text } = message(b);
+  const transport = nodemailer.createTransport({ host: "smtp.gmail.com", port: 465, secure: true, auth: { user, pass } });
+  try {
+    // 담당자·관리자 여러 명에게 보낼 때는 서로의 주소가 보이지 않도록 숨은 참조로 보내요
+    await transport.sendMail({
+      from: `"시니어 케어" <${user}>`,
+      ...(b.kind === "answer" ? { to } : { to: user, bcc: to }),
+      subject, text,
+    });
+    return res.status(200).json({ ok: true, sent: to.length });
+  } catch (e) {
+    console.error("notify mail failed", e.message);
+    return res.status(502).json({ error: "mail failed" });
+  }
+};

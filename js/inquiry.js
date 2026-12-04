@@ -11,10 +11,11 @@ window.Inquiry = (() => {
     return SH.friendlyError(e, fallback);
   };
 
-  async function create(f, author, body) {
+  // v: { author, phone, email, body }
+  async function create(f, v) {
     const { data, error } = await c().rpc("inquiry_create", {
       p_facility_id: f.id, p_facility_name: f.name?.slice(0, 100) || null, p_facility_type: f.type,
-      p_region: f.region?.slice(0, 10) || null, p_author: author, p_body: body,
+      p_region: f.region?.slice(0, 10) || null, p_author: v.author, p_phone: v.phone, p_email: v.email || null, p_body: v.body,
     });
     if (error) throw new Error(fail(error, "문의를 보내지 못했어요"));
     return data;
@@ -65,6 +66,8 @@ window.Inquiry = (() => {
           <span class="muted small">${esc(i.author)} · ${dt(i.created_at)}${i.inquiry_messages.length > 1 ? ` · 글 ${i.inquiry_messages.length}개` : ""}</span>
         </summary>
         ${showFacility ? `<p class="small"><a href="${facilityUrl(i)}" target="_blank" rel="noopener">시설 화면 보기 ›</a></p>` : ""}
+        ${i.contact_phone || i.contact_email ? `<p class="inq-contact small">${viewer === "customer" ? "내가 남긴 연락처" : "고객 연락처"}:
+          ${i.contact_phone ? `📞 ${esc(i.contact_phone)}` : ""}${i.contact_phone && i.contact_email ? " · " : ""}${i.contact_email ? `✉️ ${esc(i.contact_email)}` : ""}</p>` : ""}
         <div class="msgs">${msgs}</div>
         <form class="reply-form" data-reply="${i.id}">
           <textarea name="body" rows="3" maxlength="2000" required placeholder="${replyLabel}"></textarea>
