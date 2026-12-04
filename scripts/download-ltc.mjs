@@ -35,7 +35,8 @@ for (const s of SETS) {
 
   // 3) 파일 받기
   const file = await fetch(`${SITE}/cmm/cmm/fileDownload.do?atchFileId=${encodeURIComponent(info.atchFileId)}&fileDetailSn=${encodeURIComponent(info.fileDetailSn || 1)}`, { headers: UA });
-  const cd = file.headers.get("content-disposition") || "";
+  // 한글 파일 이름이 깨지지 않게 (헤더는 latin1 로 읽혀요)
+  const cd = Buffer.from(file.headers.get("content-disposition") || "", "latin1").toString("utf8");
   const name = decodeURIComponent((cd.match(/filename\*?=(?:UTF-8'')?"?([^";]+)"?/i)?.[1] || "").replace(/\+/g, " "));
   const buf = Buffer.from(await file.arrayBuffer());
   if (!file.ok || !s.ext.test(name) || buf.length < 100_000) {
