@@ -414,3 +414,9 @@ main a.type-tab.active b { color: var(--primary); }
 .photo-cell img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; background: #eef2f0; }
 .photo-cell .btn-link { min-height: 32px; font-size: 14px; }
 .upload-btn { justify-self: start; cursor: pointer; }
+.save-bar { position: sticky; bottom: 0; z-index: 5; background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; display: grid; gap: 6px; box-shadow: 0 -4px 14px rgba(0,0,0,.06); }
+.save-bar p { margin: 0; }
+.save-state { color: #8a5a00; font-weight: 600; font-size: 15px; }
+.save-ok { color: var(--primary-dark); font-weight: 700; }
+.admin .tabs { overflow-x: auto; }
+.admin .tab { white-space: nowrap; flex: none; padding-left: 12px; padding-right: 12px; }

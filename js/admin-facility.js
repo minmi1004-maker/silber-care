@@ -6,6 +6,16 @@ window.AdminFacility = (() => {
   const MAX_PHOTOS = 10;
   let ctx = null, box = null, ready = false;
   let cur = null; // { f: 시설, row: 저장된 정보 또는 null, photos: [] }
+  let dirty = false; // 저장하지 않은 글 변경이 있는지
+  const setDirty = (on) => {
+    dirty = on;
+    const bar = $("#saveState");
+    if (bar) {
+      bar.textContent = on ? "✏️ 저장하지 않은 변경 사항이 있어요. 아래 [저장]을 눌러 주세요." : "";
+      bar.hidden = !on;
+    }
+  };
+  window.addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
 
   // ---------- 숫자 입력 도우미 ----------
   const digits = (v) => { const n = String(v ?? "").replace(/[^\d]/g, ""); return n ? Number(n) : null; };
@@ -90,10 +100,13 @@ window.AdminFacility = (() => {
   async function onClick(e) {
     const pick = e.target.closest("[data-pick]");
     if (pick) return edit(pick.dataset.pick, pick.dataset.region);
-    if (e.target.closest("#facBack")) return closeEditor();
-    if (e.target.closest("#addUnit")) return addUnitRow({});
+    if (e.target.closest("#facBack")) {
+      if (dirty && !confirm("저장하지 않은 변경 사항이 있어요. 저장하지 않고 목록으로 갈까요?")) return;
+      return closeEditor();
+    }
+    if (e.target.closest("#addUnit")) { setDirty(true); return addUnitRow({}); }
     const delUnit = e.target.closest("[data-del-unit]");
-    if (delUnit) { delUnit.closest(".unit-row").remove(); return preview(); }
+    if (delUnit) { delUnit.closest(".unit-row").remove(); setDirty(true); return preview(); }
     const delPhoto = e.target.closest("[data-del-photo]");
     if (delPhoto) return removePhoto(delPhoto.dataset.delPhoto);
     const movePhoto = e.target.closest("[data-first-photo]");
@@ -104,6 +117,7 @@ window.AdminFacility = (() => {
 
   function closeEditor() {
     cur = null;
+    setDirty(false);
     $("#facEditor").hidden = true;
     box.querySelector(".fac-picker").hidden = false;
     loadRecent();
@@ -150,7 +164,7 @@ window.AdminFacility = (() => {
           <legend>사진 <span class="muted small">(최대 ${MAX_PHOTOS}장, 첫 번째 사진이 대표 사진)</span></legend>
           <div class="photo-grid" id="photoGrid"></div>
           <label class="btn btn-outline upload-btn">📷 사진 올리기<input type="file" id="photoInput" accept="image/*" multiple hidden /></label>
-          <p class="muted small" id="photoMsg">사진은 올리는 즉시 저장돼요. 큰 사진은 자동으로 줄여서 올려요.</p>
+          <p class="muted small" id="photoMsg">사진은 올리는 즉시 저장돼요 (다른 칸은 아래 [저장] 버튼을 눌러야 저장돼요). 큰 사진은 자동으로 줄여서 올려요.</p>
         </fieldset>
 
         ${silver ? `
@@ -189,14 +203,20 @@ window.AdminFacility = (() => {
           ${careFields.map(([k, label]) => `<label>${label}<textarea name="x_${k}" rows="2" maxlength="1000">${txt(X[k])}</textarea></label>`).join("")}
         </fieldset>`}
 
-        <p class="form-error" id="facError" hidden></p>
-        <div class="admin-actions">
+        <div class="save-bar">
+          <p class="save-state" id="saveState" hidden></p>
+          <p class="form-error" id="facError" hidden></p>
+          <p class="save-ok" id="facOk" hidden></p>
           <button class="btn btn-primary btn-lg" id="facSave" type="button">저장</button>
+        </div>
+        <div class="admin-actions">
           ${row ? `<button class="btn btn-danger" id="facDelete" type="button">입력 정보 모두 지우기</button>` : ""}
         </div>
       </form>`;
     paintPhotos();
+    setDirty(false);
     $("#photoInput").onchange = (e) => upload([...e.target.files]);
+    $("#facForm").addEventListener("input", (e) => { if (e.target.id !== "photoInput") setDirty(true); });
     if (silver) {
       (P.units?.length ? P.units : [{}]).forEach(addUnitRow);
       $("#facForm").addEventListener("input", preview);
@@ -280,6 +300,7 @@ window.AdminFacility = (() => {
     const fd = new FormData($("#facForm"));
     const err = $("#facError");
     err.hidden = true;
+    $("#facOk").hidden = true;
     const homepage = clean(fd.get("homepage")), email = clean(fd.get("email"));
     const fix = (u) => (u && !/^https?:\/\//i.test(u) ? `https://${u}` : u);
     const row = {
@@ -310,12 +331,18 @@ window.AdminFacility = (() => {
     const { error } = await ctx.c.from("facility_info").upsert(row);
     btn.disabled = false; btn.textContent = "저장";
     if (error) {
+      err.hidden = false;
+      err.scrollIntoView({ block: "center" });
       err.textContent = /homepage/.test(error.message) ? "홈페이지 주소를 확인해 주세요 (https:// 로 시작)" : /email/.test(error.message) ? "이메일 주소를 확인해 주세요" : ctx.fail(error, "저장하지 못했어요");
       err.hidden = false;
       return;
     }
-    alert("저장했어요. 사이트에 바로 반영돼요.");
-    edit(cur.f.id, cur.f.region);
+    setDirty(false);
+    await edit(cur.f.id, cur.f.region);
+    const ok = $("#facOk");
+    ok.textContent = "✅ 저장했어요. 사이트에 바로 반영돼요.";
+    ok.hidden = false;
+    ok.scrollIntoView({ block: "center" });
   }
 
   async function removeAll() {
