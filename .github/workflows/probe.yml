@@ -8,7 +8,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          curl -sS -m 30 "https://www.data.go.kr/catalog/15124763/fileData.json" | grep -o '"distribution".\{0,800\}' | head -c 1200; echo
-          curl -sS -m 30 "https://www.data.go.kr/data/15124763/fileData.do" -o p.html
-          echo "=== fn"; grep -n "function fn_fileDataDown" -A45 p.html | head -70
-          echo "=== js"; grep -o 'src="[^"]*\.js[^"]*"' p.html | head -30
+          curl -sS -m 30 "https://www.data.go.kr/js/biz/datset/script_fileDetail.js" -o f.js
+          grep -n "fn_fileDataDown\s*=\|function fn_fileDataDown\|fileDataDown" f.js | head
+          L=$(grep -n "fn_fileDataDown\s*=\s*function\|function fn_fileDataDown" f.js | head -1 | cut -d: -f1)
+          [ -n "$L" ] && sed -n "${L},$((L+60))p" f.js
+          grep -n "fileDownload.do\|selectFileDataDownload\|downloadFile\|\.do'" f.js | head -30
