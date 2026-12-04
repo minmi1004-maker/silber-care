@@ -72,6 +72,7 @@
     <div class="tabs" role="tablist">
       <button class="tab active" role="tab" data-tab="inquiries">문의</button>
       <button class="tab" role="tab" data-tab="applications">담당자 신청</button>
+      <button class="tab" role="tab" data-tab="care">간병</button>
       <button class="tab" role="tab" data-tab="reports">신고 후기</button>
       <button class="tab" role="tab" data-tab="reviews">전체 후기</button>
       <button class="tab" role="tab" data-tab="users">회원</button>
@@ -79,6 +80,7 @@
     </div>
     <section data-panel="inquiries"></section>
     <section data-panel="applications" hidden></section>
+    <section data-panel="care" hidden></section>
     <section data-panel="reports" hidden></section>
     <section data-panel="reviews" hidden></section>
     <section data-panel="users" hidden></section>
@@ -131,6 +133,9 @@
   async function removeUserDocs(userId) {
     const { data } = await c.storage.from(DOCS).list(userId, { limit: 1000 });
     if (data?.length) await removeDocs(data.map((f) => `${userId}/${f.name}`));
+    // 간병인 서류도 (supabase/11-caregiving.sql)
+    const cg = await c.storage.from("caregiver-docs").list(userId, { limit: 1000 });
+    if (cg.data?.length) await c.storage.from("caregiver-docs").remove(cg.data.map((f) => `${userId}/${f.name}`));
   }
 
   async function loadStats() {
@@ -140,6 +145,7 @@
     $("#stats").innerHTML =
       (data.inquiries_open != null ? tile("답변 필요 문의", data.inquiries_open, `전체 ${data.inquiries}건`) : "") +
       (data.applications_pending != null ? tile("담당자 신청 심사", data.applications_pending) : "") +
+      (data.caregivers_pending != null ? tile("간병인 심사", data.caregivers_pending, `간병 요청 진행 ${data.care_open}건`) : "") +
       tile("신고된 후기", data.reported, data.hidden ? `숨김 ${data.hidden}개` : "") +
       tile("전체 후기", data.reviews, `오늘 +${data.reviews_today}`) +
       tile("회원", data.users, `오늘 +${data.users_today}`);
@@ -239,13 +245,13 @@
           <input name="q" placeholder="이메일·이름 검색 (탈퇴 요청 메일의 주소로 찾기)" />
           <button class="btn btn-primary" type="submit">검색</button>
         </form>
-        <p class="muted small">탈퇴 처리를 하면 그 회원의 후기·신고·문의와 계정이 모두 삭제돼요. 되돌릴 수 없어요.</p>
+        <p class="muted small">탈퇴 처리를 하면 그 회원의 후기·신고·문의·간병 요청·간병인 정보와 계정이 모두 삭제돼요. 되돌릴 수 없어요.</p>
         <div id="userRows"></div>`;
       $("#userSearch").onsubmit = (e) => { e.preventDefault(); userQuery = e.target.q.value.trim(); userShown = PAGE; loaders.users(true); };
       box.addEventListener("click", async (e) => {
         const b = e.target.closest("[data-del-user]");
         if (!b) return;
-        if (!confirm(`${b.dataset.label} 회원을 탈퇴 처리할까요?\n후기·신고·문의·계정이 모두 삭제되고 되돌릴 수 없어요.`)) return;
+        if (!confirm(`${b.dataset.label} 회원을 탈퇴 처리할까요?\n후기·신고·문의·간병 정보·계정이 모두 삭제되고 되돌릴 수 없어요.`)) return;
         b.disabled = true;
         await removeUserDocs(b.dataset.delUser).catch(() => {}); // 못 지운 파일은 다음에 관리자 페이지를 열 때 정리돼요
         const { error } = await c.rpc("admin_delete_user", { p_user_id: b.dataset.delUser });
@@ -402,6 +408,105 @@
 
   // 시설 정보 (js/admin-facility.js)
   loaders.facility = (refresh) => window.AdminFacility.open(panel("facility"), { c, fail, dt, refresh });
+
+  // ---------- 간병 (supabase/11-caregiving.sql): 간병인 심사 · 간병 요청 ----------
+  let careView = "pending";
+  const CG_STATUS = { pending: `<span class="badge-warn">심사 중</span>`, approved: `<span class="badge-ok">승인</span>`,
+    rejected: `<span class="badge-warn">반려</span>`, suspended: `<span class="badge-warn">활동 정지</span>` };
+  loaders.care = async (refresh) => {
+    const box = panel("care");
+    if (!box.dataset.ready) {
+      box.dataset.ready = "1";
+      box.innerHTML = `
+        <p class="muted small">간병인은 자격증·신분 확인 서류를 보고 승인해 주세요. 승인하면 간병 요청을 보고 지원할 수 있고, 결과 메일이 가요.</p>
+        <div class="seg" role="radiogroup">
+          <button type="button" class="active" data-care-view="pending">간병인 심사</button>
+          <button type="button" data-care-view="caregivers">전체 간병인</button>
+          <button type="button" data-care-view="requests">간병 요청</button>
+        </div>
+        <div id="careRows"></div>`;
+      box.querySelector(".seg").onclick = (e) => {
+        const b = e.target.closest("[data-care-view]");
+        if (!b) return;
+        careView = b.dataset.careView;
+        box.querySelectorAll("[data-care-view]").forEach((x) => x.classList.toggle("active", x === b));
+        loaders.care(true);
+      };
+      box.addEventListener("click", async (e) => {
+        const doc = e.target.closest("[data-cg-doc]");
+        if (doc) {
+          const win = window.open("", "_blank");
+          const { data, error } = await c.storage.from("caregiver-docs").createSignedUrl(doc.dataset.cgDoc, 300);
+          if (error || !data?.signedUrl) { win?.close(); alert("서류를 열지 못했어요"); return; }
+          if (win) win.location = data.signedUrl;
+          else doc.insertAdjacentHTML("afterend", ` <a href="${esc(data.signedUrl)}" target="_blank" rel="noopener">서류 열기</a>`);
+          return;
+        }
+        const dec = e.target.closest("[data-cg-decide]");
+        if (dec) {
+          const st = dec.dataset.cgDecide;
+          let note = null;
+          if (st === "approved") {
+            if (!confirm(`${dec.dataset.label} 간병인을 승인할까요?`)) return;
+          } else {
+            note = prompt(st === "rejected" ? "반려 사유를 적어 주세요. 간병인에게 메일로 보내져요." : "활동 정지 사유를 적어 주세요. 간병인에게 메일로 보내져요.");
+            if (note == null) return;
+            if (!note.trim()) return alert("사유를 적어 주세요");
+          }
+          dec.disabled = true;
+          const { error } = await c.rpc("admin_decide_caregiver", { p_user_id: dec.dataset.id, p_status: st, p_note: note });
+          if (error) { alert(fail(error, "처리하지 못했어요")); dec.disabled = false; return; }
+          loadStats();
+          return loaders.care(true);
+        }
+        const cancel = e.target.closest("[data-care-cancel]");
+        if (cancel) {
+          if (!confirm("이 간병 요청을 취소(내리기)할까요?")) return;
+          const { error } = await c.rpc("care_request_set_status", { p_id: Number(cancel.dataset.careCancel), p_status: "cancelled" });
+          if (error) return alert(fail(error, "처리하지 못했어요"));
+          loadStats();
+          loaders.care(true);
+        }
+      });
+    } else if (!refresh) return;
+    const rows = $("#careRows");
+    rows.innerHTML = `<p class="muted">불러오는 중…</p>`;
+    if (careView === "requests") {
+      const { data, error } = await c.from("care_requests").select("*").order("created_at", { ascending: false }).limit(100);
+      if (error) { rows.innerHTML = `<p class="form-error">${esc(fail(error, "불러오지 못했어요"))} — Supabase에서 <code>supabase/11-caregiving.sql</code>을 먼저 실행해 주세요.</p>`; return; }
+      rows.innerHTML = data.length ? data.map((r) => `
+        <div class="review care-card">
+          <div class="review-head"><span class="${r.status === "open" ? "badge-warn" : "badge-ok"}">${esc(Care.L.request[r.status])}</span>
+            <b>${esc(r.region)} ${esc(r.district || "")}</b> · ${esc(Care.L.care[r.care_type])} <span class="muted small">${dt(r.created_at)} 등록</span></div>
+          <details><summary class="small">요청 내용 보기</summary>${Care.requestTable(r, { contact: { name: r.contact_name, phone: r.contact_phone } })}</details>
+          ${r.status === "open" || r.status === "matched" ? `<div class="admin-actions"><button class="btn-link danger" type="button" data-care-cancel="${r.id}">요청 내리기</button></div>` : ""}
+        </div>`).join("") : `<div class="empty-box"><p>아직 간병 요청이 없어요.</p></div>`;
+      return;
+    }
+    let q = c.from("caregivers").select("*").order("created_at", { ascending: false }).limit(100);
+    if (careView === "pending") q = q.eq("status", "pending");
+    const { data, error } = await q;
+    if (error) { rows.innerHTML = `<p class="form-error">${esc(fail(error, "불러오지 못했어요"))} — Supabase에서 <code>supabase/11-caregiving.sql</code>을 먼저 실행해 주세요.</p>`; return; }
+    rows.innerHTML = data.length ? data.map((g) => `
+      <div class="review">
+        <div class="review-head">${CG_STATUS[g.status] || ""} <b>${esc(g.name)}</b>
+          <span class="muted small">${g.gender === "여" ? "여성" : "남성"} · ${esc(g.birth_year)}년생 · 경력 ${esc(g.career_years)}년</span></div>
+        <table class="info-table app-table">
+          <tr><th>연락처</th><td><a href="tel:${esc(g.phone)}">${esc(g.phone)}</a> · ${esc(g.email)}</td></tr>
+          <tr><th>지역</th><td>${g.regions.map(esc).join(", ")} · ${g.work_types.map((w) => esc(Care.WORK[w] || w)).join(", ")}</td></tr>
+          <tr><th>자격</th><td>${g.licenses.length ? g.licenses.map(esc).join(", ") : "없음"}</td></tr>
+          ${g.skills.length ? `<tr><th>잘하는 돌봄</th><td>${g.skills.map(esc).join(", ")}</td></tr>` : ""}
+          ${g.intro ? `<tr><th>소개</th><td>${esc(g.intro).replace(/\n/g, "<br>")}</td></tr>` : ""}
+          <tr><th>서류</th><td>${g.doc_path ? `<button class="btn-link" type="button" data-cg-doc="${esc(g.doc_path)}">서류 보기 (새 창)</button>` : "없음"}</td></tr>
+          <tr><th>신청</th><td>${dt(g.updated_at)} · 약관 ${esc(g.terms_version)} 동의${g.decided_at ? ` · 처리 ${dt(g.decided_at)}` : ""}${g.admin_note ? ` · ${esc(g.admin_note)}` : ""}</td></tr>
+        </table>
+        <div class="admin-actions">
+          ${g.status !== "approved" ? `<button class="btn btn-primary" type="button" data-cg-decide="approved" data-id="${esc(g.user_id)}" data-label="${esc(g.name)}">승인</button>` : ""}
+          ${g.status === "pending" ? `<button class="btn btn-danger" type="button" data-cg-decide="rejected" data-id="${esc(g.user_id)}" data-label="${esc(g.name)}">반려</button>` : ""}
+          ${g.status === "approved" ? `<button class="btn btn-danger" type="button" data-cg-decide="suspended" data-id="${esc(g.user_id)}" data-label="${esc(g.name)}">활동 정지</button>` : ""}
+        </div>
+      </div>`).join("") : `<div class="empty-box"><p>${careView === "pending" ? "심사할 간병인이 없어요. 👍" : "아직 등록한 간병인이 없어요."}</p></div>`;
+  };
 
   loadStats();
   purgeExpired().catch(() => {});

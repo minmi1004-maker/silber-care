@@ -54,6 +54,7 @@ const SH = (() => {
               <a href="care.html" class="nav-link ${active === "care" ? "active" : ""}">노인돌봄 <span aria-hidden="true">▾</span></a>
               <div class="submenu">${sub.map(([href, label]) => `<a href="${href}">${label}</a>`).join("")}</div>
             </div>
+            <a href="caregiving.html" class="nav-link ${active === "caregiving" ? "active" : ""}">간병</a>
             <a href="mypage.html" class="nav-link ${active === "mypage" ? "active" : ""}">마이페이지</a>
           </nav>
         </div>`;
@@ -67,7 +68,7 @@ const SH = (() => {
           <p>시설 정보 출처: 공공데이터포털(한국사회보장정보원 「사회복지시설정보」, ${LTC_SOURCE}).
           비용·입소 가능 여부 등 최신 정보는 시설에 직접 확인해 주세요.</p>
           <p>장기요양 문의: 국민건강보험공단 <a href="tel:1577-1000">1577-1000</a> (평일 09~18시, 유료)</p>
-          <p class="footer-links"><a href="mypage.html#partner">시설 담당자</a> · <a href="privacy.html"><b>개인정보처리방침</b></a> · 운영: 브레인메디 · 문의: <a href="mailto:brainmedi1@gmail.com">brainmedi1@gmail.com</a></p>
+          <p class="footer-links"><a href="mypage.html#partner">시설 담당자</a> · <a href="care-jobs.html">간병인 등록</a> · <a href="privacy.html"><b>개인정보처리방침</b></a> · 운영: 브레인메디 · 문의: <a href="mailto:brainmedi1@gmail.com">brainmedi1@gmail.com</a></p>
         </div>`;
     }
   }

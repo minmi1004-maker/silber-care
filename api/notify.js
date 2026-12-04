@@ -1,4 +1,4 @@
-// Vercel 서버 함수: /api/notify — 문의·답변 알림 메일 보내기
+// Vercel 서버 함수: /api/notify — 문의·답변·담당자 신청·간병 알림 메일 보내기
 // Supabase 데이터베이스(supabase/06-inquiry-contact-notify.sql)가 문의·답변이 저장될 때 이 주소로 요청해요.
 // 필요한 Vercel 환경변수 (코드에 넣지 않아요):
 //   NOTIFY_SECRET      — 06 SQL 실행 결과로 나온 알림 비밀번호 (데이터베이스가 보낸 요청인지 확인)
@@ -18,6 +18,38 @@ const same = (a, b) => {
 function message(b) {
   const fac = oneLine(b.facility_name, 80);
   const body = String(b.body || "").slice(0, 1000);
+  // ---------- 간병 (supabase/11-caregiving.sql) ----------
+  const who = oneLine(b.author, 20);
+  if (b.kind === "cg_apply") {
+    return { subject: `[시니어 케어] 간병인 등록 신청 — ${who}`,
+      text: `${who}님이 간병인 등록을 신청했어요.\n\n자격증·서류를 확인하고 승인·반려해 주세요.\n심사하기: ${SITE}/admin (간병 탭)` };
+  }
+  if (b.kind === "cg_approved") {
+    return { subject: "[시니어 케어] 간병인 등록이 승인됐어요",
+      text: `${who}님, 안녕하세요.\n\n간병인 등록이 승인됐어요. 이제 간병 일감을 보고 지원할 수 있어요.\n\n간병 일감: ${SITE}/care-jobs\n\n` +
+        `간병 서비스 이용약관(${SITE}/care-terms)을 꼭 지켜 주세요. 이 메일은 회신을 확인하지 않아요.` };
+  }
+  if (b.kind === "cg_rejected" || b.kind === "cg_suspended") {
+    const what = b.kind === "cg_rejected" ? "간병인 등록이 승인되지 않았어요" : "간병인 활동이 정지됐어요";
+    return { subject: `[시니어 케어] ${what}`,
+      text: `${who}님, 안녕하세요.\n\n${what}.\n\n사유: ${String(b.body || "").slice(0, 500)}\n\n` +
+        `문의: ${SITE}/care-jobs (내용을 보완해 다시 신청할 수 있어요)\n\n이 메일은 회신을 확인하지 않아요.` };
+  }
+  if (b.kind === "care_request") {
+    return { subject: `[시니어 케어] 새 간병 요청 — ${fac}`,
+      text: `새 간병 요청이 올라왔어요.\n\n지역: ${fac}\n보호자: ${who}\n${oneLine(b.body, 100)}\n\n확인: ${SITE}/admin (간병 탭)` };
+  }
+  if (b.kind === "care_proposal") {
+    const rate = Number(b.body) ? `${Number(b.body).toLocaleString("ko-KR")}원` : "";
+    return { subject: "[시니어 케어] 간병 요청에 간병인이 지원했어요",
+      text: `${who}님, 안녕하세요.\n\n${fac} 간병 요청에 간병인이 지원했어요.${rate ? ` (제시 금액 ${rate})` : ""}\n\n` +
+        `간병인의 경력·자격을 확인하고 선택해 주세요. 선택하면 서로의 연락처가 보여요.\n\n지원 확인: ${SITE}/mypage#care\n\n이 메일은 회신을 확인하지 않아요.` };
+  }
+  if (b.kind === "care_matched") {
+    return { subject: "[시니어 케어] 간병 지원이 선택됐어요",
+      text: `${who}님, 안녕하세요.\n\n지원하신 ${fac} 간병(${oneLine(b.body, 20)} 시작)에 보호자가 선택했어요.\n` +
+        `보호자 연락처와 장소를 확인하고 먼저 연락해 주세요.\n\n확인: ${SITE}/care-jobs#mine\n\n이 메일은 회신을 확인하지 않아요.` };
+  }
   if (b.kind === "application") {
     return {
       subject: `[시니어 케어] 시설 담당자 신청 — ${fac}`,
@@ -81,7 +113,7 @@ module.exports = async (req, res) => {
     // 담당자·관리자 여러 명에게 보낼 때는 서로의 주소가 보이지 않도록 숨은 참조로 보내요
     await transport.sendMail({
       from: `"시니어 케어" <${user}>`,
-      ...(["answer", "approved", "rejected"].includes(b.kind) ? { to } : { to: user, bcc: to }),
+      ...(["answer", "approved", "rejected", "cg_approved", "cg_rejected", "cg_suspended", "care_proposal", "care_matched"].includes(b.kind) ? { to } : { to: user, bcc: to }),
       subject, text,
     });
     return res.status(200).json({ ok: true, sent: to.length });

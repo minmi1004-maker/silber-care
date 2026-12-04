@@ -1,6 +1,6 @@
 # CLAUDE.md — 시니어 케어 (silber-care)
 
-실버타운과 노인돌봄(방문요양·주야간보호·요양원)을 찾고 비교하는 사이트.
+실버타운과 노인돌봄(방문요양·주야간보호·요양원)을 찾고 비교하고, 간병인을 연결하는 사이트.
 사용자는 주로 **모바일 Claude Code**로 작업하고, 개발자가 아니므로 **설명은 한국어, 쉬운 말로** 한다.
 
 ## 작업 규칙
@@ -28,6 +28,11 @@
 | `partner-terms.html` | 시설 담당자 약관 (버전 2026-12-04, 허위 신청 책임·회사 책임 제한·고객 정보 보호). 바꾸면 `PartnerApply.TERMS_VERSION`도 올릴 것 |
 | `js/inquiry.js` | 문의 공통(`Inquiry`): 남기기·목록·대화 카드·답변·로그인 버튼 |
 | `privacy.html` | 개인정보처리방침 (운영: 브레인메디, 책임자 이영섭, 푸터에 링크). 수집 항목·위탁 업체가 바뀌면 함께 고칠 것 |
+| `caregiving.html` | 간병 안내 (상단 메뉴 "간병"): 이용 순서, 간병 형태, 간호·간병통합서비스, 회사는 연결만 한다는 안내 |
+| `care-request.html` + `js/care-request.js` | 보호자 간병 요청서 (장소·기간·형태·환자 상태·연락처, 약관·민감정보 동의 2개) |
+| `care-jobs.html` + `js/care-jobs.js` | 간병인: 등록 신청(자격증·신분 서류 첨부, 동의 3개) → 심사 중 → 승인 후 탭 `#jobs` 간병 일감·지원 / `#mine` 내 지원(선택되면 보호자 연락처) / `#profile` 내 정보 |
+| `js/care.js` | 간병 공통(`Care`): 선택지 이름, 요청 표, 간병인 소개, 칩 선택(`picks`) |
+| `care-terms.html` | 간병 서비스 이용약관 (버전 2026-12-04, 회사는 연결만·계약 당사자 아님). 바꾸면 `Care.TERMS_VERSION`도 올릴 것 |
 | `js/common.js` | 공통(`SH`): 메뉴, 유형 정의, 데이터 로딩, 후기, 카카오 지도 로더 |
 | `js/search.js` | 검색·필터·정렬(시·군·구 다중 선택, 유형 탭) |
 | `js/compare.js` | 비교 담기·비교하기 |
@@ -46,6 +51,7 @@
 | `supabase/07-manager-applications.sql` | 담당자 신청 `manager_applications`, 비공개 Storage `manager-docs`(본인 폴더·관리자만), `manager_apply`, `admin_decide_application`(승인 → `facility_managers`), `admin_stats` 신청 수, 신청·심사 알림 메일(`private.send_notify`) (7단계) |
 | `supabase/09-manager-facility-edit.sql` | 시설 담당자가 자기 시설 `facility_info`·사진(`facility-photos/{시설번호}/`) 쓰기, 담당자 저장 시 출처 "업체 제공" 강제, 수정 기록 `facility_info_history`(관리자만 읽기) (9단계) |
 | `supabase/10-application-retention.sql` | 담당자 신청 보관 기간: `ended_at`(담당 해제 시각, `facility_managers` 트리거로 자동 기록), `admin_retention_targets`(지울 목록: 기간 지난 신청 + 주인 없는 파일), `admin_purge_applications` (10단계) |
+| `supabase/11-caregiving.sql` | 간병 매칭: `caregivers`(심사)·`care_requests`·`care_proposals`, 비공개 Storage `caregiver-docs`, 함수 `caregiver_apply/update`, `admin_decide_caregiver`, `care_request_create`, `care_jobs`(연락처·병원 이름 뺌), `care_propose/withdraw`, `care_my_proposals`, `care_request_proposals`(이름 일부만), `care_accept`(서로 연락처 공개), `care_request_set_status`, 알림 메일, `admin_stats` 간병 숫자 (11단계) |
 | `supabase/08-notify-timeout.sql` | 알림 요청 기다리는 시간 5초 → 20초 (`private.send_notify` 공통 함수로 통일) (8단계) |
 | `api/notify.js` | Vercel 서버 함수: 문의 알림 메일 발송(Gmail SMTP, nodemailer). 환경변수 `NOTIFY_SECRET`·`GMAIL_USER`·`GMAIL_APP_PASSWORD` |
 | `package.json` | 서버 함수용 패키지(nodemailer)만. 사이트는 빌드 없음 |
@@ -160,9 +166,17 @@
   실버타운 자동 갱신은 사용자가 GitHub Secret `DATA_GO_KR_KEY` 등록 후 동작
 - (시설 정보 받기는 마이페이지 > 시설 정보로 해결: 승인된 담당자가 직접 입력)
 
+- 간병 매칭 1단계 (2026-12-04 코드 완료, 화면 시험 완료, **Supabase에서 `11-caregiving.sql` 실행 필요**). 벤치마킹: carenine.co.kr (작업 환경에서 접속 불가라 직접 확인은 못 함)
+  - 보호자: 간병 요청 → 지원 메일 → 마이페이지 [간병]에서 간병인 비교(이름 첫 글자·성별·나이대·경력·자격·잘하는 돌봄·소개·금액) → 선택 → 서로 연락처 공개 → 간병 완료/취소
+  - 간병인: 등록 신청(서류) → 관리자 `/admin` [간병] 탭에서 승인·반려·활동 정지 → 간병 일감(지역 필터) 보고 금액 제시 지원 → 선택되면 메일
+  - 결제·수수료 없음 (보호자·간병인이 직접). 환자 이름 안 받음, 건강 정보는 민감정보 별도 동의
+  - 상단 메뉴 4개가 되어 480px 이하 휴대폰은 머리말이 두 줄(로고 줄 + 메뉴 줄)
+  - ⚠ 사업화 전 확인: 직업안정법(유료·무료 직업소개사업 등록/직업정보제공사업 신고 해당 여부), 간병 중 사고 대비 보험, 약관·동의 문구 변호사 검토
+
 ### 다음 할 일 (우선순위 순)
-1. 시설 연락처(이메일) 수집 — 공개 표(`facility_info`)가 아니라 관리자만 보는 별도 표에 보관 → 관리자 페이지 완성 후 단체 메일로 정보 제공 요청
-2. 실제 휴대폰 화면 점검, 상세조회 API 오류 점검
+1. 간병 2단계: 간병 후기(완료된 간병만), 간병인 서류 보관 기간 관리, 새 간병 요청 → 해당 지역 간병인 알림(메일 한도 고려), 간병 요청 수정
+2. 시설 연락처(이메일) 수집 — 공개 표(`facility_info`)가 아니라 관리자만 보는 별도 표에 보관 → 관리자 페이지 완성 후 단체 메일로 정보 제공 요청
+3. 실제 휴대폰 화면 점검, 상세조회 API 오류 점검
 
 ### 정해 둔 방침
 - **확인하지 못한 공식 정보(실버타운 나머지 20곳 가격 등)는 지금 찾아서 넣지 않는다.**

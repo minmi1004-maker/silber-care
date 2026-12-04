@@ -1,5 +1,5 @@
-// 마이페이지: 로그인·로그아웃, 내 문의, (시설 담당자) 받은 문의·시설 정보 수정, 담당자 신청, 내 정보
-// 주소 뒤 #inquiries / #partner / #facility / #account 로 바로 그 탭을 열 수 있어요.
+// 마이페이지: 로그인·로그아웃, 내 문의, 간병 요청, (시설 담당자) 받은 문의·시설 정보 수정, 담당자 신청, 내 정보
+// 주소 뒤 #inquiries / #care / #partner / #facility / #account 로 바로 그 탭을 열 수 있어요.
 (async () => {
   const { $, esc } = SH;
   SH.renderChrome("mypage");
@@ -30,6 +30,7 @@
 
   const tabs = [
     ["inquiries", "내 문의"],
+    ["care", "간병"],
     ...(isManager ? [["partner", "받은 문의"], ["facility", "시설 정보"]] : [["partner", "시설 담당자 신청"]]),
     ["account", "내 정보"],
   ];
@@ -50,6 +51,7 @@
   const loaded = new Set();
   const loaders = {
     inquiries: loadMyInquiries,
+    care: loadCare,
     partner: (el) => (isManager ? Partner.renderInbox(el, me, facs) : Partner.renderApply(el, me)),
     facility: (el) => AdminFacility.open(el, { c, facilities: facs, fail: (e, f) => Inquiry.fail(e, f), dt: Inquiry.dt }),
     account: loadAccount,
@@ -93,6 +95,66 @@
     }
     Inquiry.bindReplies(el, load);
     await load();
+  }
+
+  // ---------- 간병 (보호자: 내 간병 요청과 지원한 간병인) ----------
+  async function loadCare(el) {
+    const { L, won, rateLabel } = Care;
+    const { data: cgRow } = await c.from("caregivers").select("status").eq("user_id", me.id).maybeSingle();
+    const { data: reqs, error } = await c.from("care_requests").select("*").eq("user_id", me.id).order("created_at", { ascending: false }).limit(50);
+    if (error) { el.innerHTML = `<p class="form-error">${esc(Care.fail(error, "불러오지 못했어요"))}</p>`; return; }
+    const props = {};
+    await Promise.all(reqs.filter((r) => r.status === "open" || r.status === "matched").map(async (r) => {
+      const { data } = await c.rpc("care_request_proposals", { p_request_id: r.id });
+      props[r.id] = data || [];
+    }));
+    const badge = (st) => `<span class="${st === "open" ? "badge-warn" : "badge-ok"}">${esc(L.request[st])}</span>`;
+    el.innerHTML = `
+      <div class="my-actions">
+        <a class="btn btn-primary" href="care-request.html">＋ 새 간병 요청</a>
+        <a class="btn btn-outline" href="care-jobs.html">${cgRow ? "간병인 페이지" : "간병인으로 일하기"}</a>
+      </div>
+      ${reqs.length ? reqs.map((r) => {
+        const list = props[r.id] || [];
+        const mine = { name: r.contact_name, phone: r.contact_phone };
+        return `
+        <div class="review care-card" data-req="${r.id}">
+          <div class="review-head">${badge(r.status)} <b>${esc(r.region)} ${esc(r.district || "")}</b> · ${esc(L.care[r.care_type])}
+            <span class="muted small">${Care.date(r.start_date)} 시작</span></div>
+          <details${r.status === "open" && !list.length ? " open" : ""}><summary class="small">내가 올린 요청 내용</summary>${Care.requestTable(r, { contact: mine })}</details>
+          ${r.status === "open" || r.status === "matched" ? `
+            <h3 class="care-sub">${r.status === "open" ? `지원한 간병인 ${list.length}명` : "선택한 간병인"}</h3>
+            ${list.length ? list.map((p) => `
+              <div class="care-proposal${p.status === "accepted" ? " picked" : ""}">
+                ${Care.caregiverInfo(p)}
+                <p><b>${rateLabel(r.care_type)} ${won(p.rate)}</b>${p.message ? ` <span class="small">· ${esc(p.message)}</span>` : ""}</p>
+                ${p.status === "accepted"
+                  ? `<p class="save-ok">연락처: <a href="tel:${esc(p.phone)}">📞 ${esc(p.phone)}</a> <span class="muted small">일정·금액·지급 방법을 직접 확인해 주세요</span></p>`
+                  : r.status === "open" ? `<button class="btn btn-primary" type="button" data-accept="${p.proposal_id}" data-label="${esc(p.caregiver_name)}">이 간병인 선택</button>` : ""}
+              </div>`).join("") : `<p class="muted small">아직 지원한 간병인이 없어요. 지원이 오면 메일로 알려 드려요.</p>`}
+            <div class="admin-actions">
+              ${r.status === "matched" ? `<button class="btn btn-outline" type="button" data-status="done" data-id="${r.id}">간병 완료</button>` : ""}
+              <button class="btn-link danger" type="button" data-status="cancelled" data-id="${r.id}">요청 취소</button>
+            </div>` : ""}
+        </div>`;
+      }).join("") : `<div class="empty-box"><p>아직 올린 간병 요청이 없어요.</p></div>`}`;
+    el.onclick = async (e) => {
+      const acc = e.target.closest("[data-accept]");
+      if (acc) {
+        if (!confirm(`${acc.dataset.label} 간병인을 선택할까요?\n선택하면 서로의 연락처가 보이고, 다른 지원은 마감돼요.`)) return;
+        acc.disabled = true;
+        const { error } = await c.rpc("care_accept", { p_proposal_id: Number(acc.dataset.accept) });
+        if (error) { alert(Care.fail(error, "선택하지 못했어요")); acc.disabled = false; return; }
+        return loadCare(el);
+      }
+      const st = e.target.closest("[data-status]");
+      if (st) {
+        if (!confirm(st.dataset.status === "done" ? "간병이 끝났나요? 이 요청을 완료로 바꿔요." : "이 간병 요청을 취소할까요?\n간병인들이 더 이상 볼 수 없게 돼요.")) return;
+        const { error } = await c.rpc("care_request_set_status", { p_id: Number(st.dataset.id), p_status: st.dataset.status });
+        if (error) return alert(Care.fail(error, "처리하지 못했어요"));
+        loadCare(el);
+      }
+    };
   }
 
   // ---------- 내 정보 ----------

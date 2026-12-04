@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>간병인 찾기 - 시니어 케어</title>
+  <meta name="description" content="병원·요양병원·집에서 간병이 필요할 때, 간병 요청을 올리면 간병인이 지원해요. 경력·자격을 보고 직접 선택하세요." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header id="site-header"></header>
+
+  <main>
+    <section class="page-head">
+      <div class="container">
+        <p class="crumb"><a href="index.html">홈</a> › 간병</p>
+        <h1>간병인 찾기</h1>
+        <p class="page-intro">병원·요양병원·집에서 간병이 필요할 때 <b>간병 요청</b>을 올리면, 관리자가 확인한 간병인들이 금액을 제시하며 지원해요.
+          경력과 자격을 비교해 보고 직접 선택하세요.</p>
+        <div class="cta-row">
+          <a class="btn btn-primary btn-lg" href="care-request.html">🙋 간병 요청하기</a>
+          <a class="btn btn-outline btn-lg" href="care-jobs.html">🧑‍⚕️ 간병인으로 일하기</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="container section">
+      <h2 class="section-title">이용 순서</h2>
+      <ol class="steps">
+        <li><h2>1. 간병 요청 올리기</h2>장소(병원·집), 기간, 24시간 상주 또는 시간제, 환자 상태를 적어요. 환자 이름은 받지 않고, 보호자 연락처는 선택한 간병인에게만 보여요.</li>
+        <li><h2>2. 간병인 지원 받기</h2>지역이 맞는 간병인이 금액(하루 또는 시간당)과 함께 지원해요. 지원이 오면 메일로 알려 드려요.</li>
+        <li><h2>3. 비교하고 선택하기</h2><a href="mypage.html#care">마이페이지 → 간병</a>에서 간병인의 경력·자격·잘하는 돌봄·제시 금액을 비교하고 한 명을 선택해요.</li>
+        <li><h2>4. 연락하고 간병 시작</h2>선택하면 서로의 연락처가 보여요. 간병 시작일·금액·지급 방법은 간병인과 직접 확인해 주세요.</li>
+      </ol>
+
+      <div class="two-col" style="margin-top:28px">
+        <div class="info-box">
+          <h2>간병 형태</h2>
+          <ul class="plain-list">
+            <li><b>24시간 상주</b>: 간병인이 병실이나 집에서 함께 지내며 돌봐요. 보통 하루 단위로 금액을 정해요.</li>
+            <li><b>시간제</b>: 정해진 시간에만 돌봐요 (예: 낮 시간, 병원 동행). 보통 시간 단위로 금액을 정해요.</li>
+          </ul>
+        </div>
+        <div class="info-box">
+          <h2>간병인 고를 때 확인할 것</h2>
+          <ul class="plain-list">
+            <li>환자 상태(치매, 석션, 욕창 등)에 맞는 경험이 있는지</li>
+            <li>식비·교통비·명절 추가 금액 등 <b>별도 비용</b>이 있는지</li>
+            <li>쉬는 날·교대 방법, 금액 지급 시기와 방법</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="info-box muted-box" style="margin-top:20px">
+        <h2>간호·간병통합서비스도 알아보세요</h2>
+        <p>간호·간병통합서비스 병동은 보호자나 개인 간병인 없이 병원의 간호 인력이 입원 환자를 돌보는 건강보험 제도예요.
+          입원하려는 병원에 이 병동이 있는지 먼저 물어보세요. 자세한 내용은 국민건강보험공단(<a href="tel:1577-1000">1577-1000</a>)에서 안내받을 수 있어요.</p>
+      </div>
+
+      <div class="info-box warn" style="margin-top:20px">
+        <p><b>알아 두세요.</b> 시니어 케어는 보호자와 간병인을 연결하는 곳이에요. 간병 계약·금액 지급은 보호자와 간병인이 직접 하며,
+          간병인은 관리자가 자격증·서류를 확인한 사람만 지원할 수 있어요. 자세한 내용은 <a href="care-terms.html">간병 서비스 이용약관</a>을 확인해 주세요.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer id="site-footer"></footer>
+  <script src="config.js"></script>
+  <script src="js/common.js"></script>
+  <script>SH.renderChrome("caregiving");</script>
+</body>
+</html>

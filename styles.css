@@ -454,14 +454,14 @@ main a.type-tab.active b { color: var(--primary); }
 .inquiry-form input, .inquiry-form textarea { font-weight: 400; }
 .inq-contact { background: #fff8e6; border-radius: 8px; padding: 6px 10px; }
 .nav-link { white-space: nowrap; }
-@media (max-width: 420px) {
-  .header-inner { gap: 6px; }
-  .logo { font-size: 17px; }
-  .nav { font-size: 15px; gap: 0; }
-  .nav-link { padding: 0 7px; }
+/* 작은 휴대폰: 로고 줄 + 메뉴 줄 (글자를 줄이지 않고 두 줄로) */
+@media (max-width: 480px) {
+  .header-inner { height: auto; flex-wrap: wrap; gap: 0; padding-top: 8px; padding-bottom: 2px; }
+  .logo { font-size: 19px; }
+  .nav { width: 100%; justify-content: space-between; font-size: 16px; gap: 0; }
+  .nav-link { padding: 0 6px; min-height: 42px; }
 }
-@media (max-width: 380px) { .logo { font-size: 15px; } .nav { font-size: 14px; } .nav-link { padding: 0 5px; } }
-@media (max-width: 330px) { .logo strong { display: none; } }
+@media (max-width: 340px) { .nav { font-size: 15px; } .nav-link { padding: 0 3px; } }
 
 /* ---------- 시설 담당자 신청 ---------- */
 .apply-form label.check { display: flex; gap: 10px; align-items: flex-start; font-weight: 400; color: var(--text); font-size: 15px; line-height: 1.55; }
@@ -480,3 +480,20 @@ main a.type-tab.active b { color: var(--primary); }
 .my-panel { padding-top: 8px; }
 .my-actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 16px 0; }
 .subtabs { margin-top: 8px; }
+
+/* ---------- 간병 ---------- */
+.picks { display: flex; flex-wrap: wrap; gap: 8px; }
+.pick { position: relative; }
+.pick input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.pick span { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 14px; border: 2px solid var(--border); border-radius: 999px; background: #fff; font-size: 16px; cursor: pointer; }
+.pick input:checked + span { border-color: var(--primary); background: var(--primary-soft); color: var(--primary-dark); font-weight: 700; }
+.pick input:focus-visible + span { outline: 3px solid var(--primary); outline-offset: 2px; }
+.pick-label { margin: 6px 0 0; font-weight: 600; }
+.date-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+.care-card { display: grid; gap: 8px; }
+.care-table th { width: 7em; }
+.care-sub { font-size: 18px; margin: 8px 0 0; }
+.care-proposal { border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; background: #fff; display: grid; gap: 4px; }
+.care-proposal p { margin: 0; }
+.care-proposal.picked { border: 2px solid var(--primary); background: var(--primary-soft); }
+.care-proposal .btn { justify-self: start; }
