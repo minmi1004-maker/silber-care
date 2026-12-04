@@ -210,7 +210,7 @@ begin
   perform net.http_post(
     url := v_url, body := p_body,
     headers := jsonb_build_object('Content-Type', 'application/json', 'x-notify-secret', v_secret),
-    timeout_milliseconds := 5000
+    timeout_milliseconds := 20000
   );
 exception when others then
   raise warning 'notify failed: %', sqlerrm;

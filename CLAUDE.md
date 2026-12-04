@@ -43,6 +43,7 @@
 | `supabase/05-inquiries.sql` | 문의하기: `facility_managers`(시설 담당자), `inquiries`·`inquiry_messages`, `inquiry_create`·`inquiry_reply`, `admin_set_manager`·`admin_list_managers`, `admin_stats`에 문의 숫자 (5단계) |
 | `supabase/06-inquiry-contact-notify.sql` | 문의 연락처·이메일 칸, 새 `inquiry_create`(8칸), 알림: `private.settings`(알림 주소·비밀번호) + `inquiry_messages` 트리거 → pg_net 으로 `/api/notify` 호출 (6단계) |
 | `supabase/07-manager-applications.sql` | 담당자 신청 `manager_applications`, 비공개 Storage `manager-docs`(본인 폴더·관리자만), `manager_apply`, `admin_decide_application`(승인 → `facility_managers`), `admin_stats` 신청 수, 신청·심사 알림 메일(`private.send_notify`) (7단계) |
+| `supabase/08-notify-timeout.sql` | 알림 요청 기다리는 시간 5초 → 20초 (`private.send_notify` 공통 함수로 통일) (8단계) |
 | `api/notify.js` | Vercel 서버 함수: 문의 알림 메일 발송(Gmail SMTP, nodemailer). 환경변수 `NOTIFY_SECRET`·`GMAIL_USER`·`GMAIL_APP_PASSWORD` |
 | `package.json` | 서버 함수용 패키지(nodemailer)만. 사이트는 빌드 없음 |
 | `supabase/03-admin.sql` | 관리자 명단(`admins`)·`is_admin()`·관리자 함수(`admin_stats`, `admin_review_action`, `admin_list_users`, `admin_delete_user`), 후기에 시설 이름·지역 저장 (3단계) |
@@ -125,7 +126,7 @@
   - 담당자에게 보이는 것: 문의 칸에 적은 작성자·연락처·이메일·내용 (로그인 계정 정보는 안 보임). 개인정보처리방침에 제3자 제공(시설)·알림 메일 내용 추가
   - 푸터에 "시설 담당자" 링크
   - 알림 문제 확인: Supabase SQL `select status_code, content::text, created from net._http_response order by created desc limit 5;`
-    → 401 비밀번호 불일치 / 500 메일 설정 없음 / 502 + EAUTH·535 = Gmail 앱 비밀번호 틀림(평소 로그인 비밀번호는 안 됨, 앱 비밀번호 16자리만) / 200 ok
+    → status_code가 비어 있음(NULL) = 시간 초과(08 SQL로 20초로 늘림) / 401 비밀번호 불일치 / 500 메일 설정 없음 / 502 + EAUTH·535 = Gmail 앱 비밀번호 틀림(평소 로그인 비밀번호는 안 됨, 앱 비밀번호 16자리만) / 200 ok
   - Vercel 환경변수를 고치면 반드시 Redeploy 해야 적용됨
   - 아직 없음: 카카오 알림톡, 문의 삭제
 

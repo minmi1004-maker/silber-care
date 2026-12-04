@@ -138,7 +138,7 @@ begin
       'body', left(new.body, 1000)
     ),
     headers := jsonb_build_object('Content-Type', 'application/json', 'x-notify-secret', v_secret),
-    timeout_milliseconds := 5000
+    timeout_milliseconds := 20000
   );
   return new;
 exception when others then
