@@ -18,7 +18,7 @@
 | `care.html` | 노인돌봄 안내 |
 | `homecare.html` / `daycare.html` / `nursinghome.html` | 방문요양 / 주야간보호 / 요양원 검색 |
 | `facility.html` | 시설 상세 (`?id=`), 카카오 지도, 건보공단 상세조회, 후기 |
-| `grade.html`, `apply.html` | 장기요양등급 안내, 신청·대행 안내 |
+| `grade.html`, `apply.html` | 장기요양등급 안내(인정점수·판정기준 표, 등급별 이용 가능한 급여 표 — 사용자 제공 2026-12-04), 신청·대행 안내 |
 | `admin.html` + `js/admin.js` | 관리자 페이지 (noindex, 메뉴에 링크 없음, 주소로 직접 접속). 현황·신고 후기 처리·전체 후기·회원 탈퇴 처리 |
 | `js/admin-facility.js` | 시설 정보 입력 화면: 관리자 > 시설 정보 탭(모든 시설) + 마이페이지 > 시설 정보(담당자, `ctx.facilities`로 내 시설만, 출처는 항상 "업체 제공", 담당자 지정·전체 삭제 없음) |
 | `mypage.html` + `js/mypage.js` | 마이페이지 (상단 메뉴, noindex): 탭 `#inquiries` 내 문의 / `#partner` 받은 문의(담당자) 또는 담당자 신청 / `#facility` 시설 정보 수정(담당자만) / `#account` 내 정보·로그아웃·관리자 페이지 링크 |

@@ -103,6 +103,9 @@ body.menu-open { overflow: hidden; }
 
 .section { padding-top: 36px; padding-bottom: 48px; }
 .section > h2, .section-title { font-size: 24px; margin: 36px 0 14px; }
+h3.section-title { font-size: 20px; margin-top: 28px; }
+.benefit-table td { word-break: keep-all; }
+@media (max-width: 600px) { .benefit-table th, .benefit-table td { padding: 10px 8px; font-size: 15px; } .benefit-table thead th { font-size: 14px; } }
 .section > h2:first-child, .section-title:first-child { margin-top: 0; }
 
 /* ---------- Care hub ---------- */
@@ -151,13 +154,13 @@ body.menu-open { overflow: hidden; }
 
 /* Tables */
 .table-wrap { overflow-x: auto; }
-.grade-table, .info-table { width: 100%; border-collapse: collapse; background: var(--card); }
-.grade-table { border: 1px solid var(--border); border-radius: var(--radius); }
-.grade-table th, .grade-table td, .info-table th, .info-table td {
+.grade-table, .benefit-table, .info-table { width: 100%; border-collapse: collapse; background: var(--card); }
+.grade-table, .benefit-table { border: 1px solid var(--border); border-radius: var(--radius); }
+.grade-table th, .grade-table td, .benefit-table th, .benefit-table td, .info-table th, .info-table td {
   border-bottom: 1px solid var(--border); padding: 12px 14px; text-align: left; vertical-align: top;
 }
-.grade-table thead th { background: var(--primary-soft); color: var(--primary-dark); font-size: 16px; white-space: nowrap; }
-.grade-table tbody th { white-space: nowrap; color: var(--primary-dark); }
+.grade-table thead th, .benefit-table thead th { background: var(--primary-soft); color: var(--primary-dark); font-size: 16px; white-space: nowrap; }
+.grade-table tbody th, .benefit-table tbody th { white-space: nowrap; color: var(--primary-dark); }
 .info-table th { width: 32%; color: var(--muted); font-weight: 600; }
 .info-table th small, .compare-table th small { display: block; font-weight: 400; font-size: 13px; color: var(--muted); }
 .info-box .info-table { margin-top: 10px; }
