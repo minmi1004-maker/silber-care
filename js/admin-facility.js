@@ -17,15 +17,7 @@ window.AdminFacility = (() => {
   };
   window.addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
 
-  // ---------- 숫자 입력 도우미 ----------
-  const digits = (v) => { const n = String(v ?? "").replace(/[^\d]/g, ""); return n ? Number(n) : null; };
-  const decimal = (v) => { const n = parseFloat(String(v ?? "").replace(/[^\d.]/g, "")); return Number.isFinite(n) ? n : null; };
-  const won = (n) => (n == null ? "" : n.toLocaleString("ko-KR"));
-  const eok = (n) => {
-    if (!n) return "";
-    const e = Math.floor(n / 1e8), m = Math.round((n % 1e8) / 1e4);
-    return [e ? `${e}억` : "", m ? `${m.toLocaleString("ko-KR")}만` : ""].filter(Boolean).join(" ") + " 원";
-  };
+  // ---------- 입력 도우미 ----------
   const txt = (v) => (v == null ? "" : esc(String(v)));
   const clean = (v) => { const t = String(v ?? "").trim(); return t || null; };
 
@@ -104,9 +96,6 @@ window.AdminFacility = (() => {
       if (dirty && !confirm("저장하지 않은 변경 사항이 있어요. 저장하지 않고 목록으로 갈까요?")) return;
       return closeEditor();
     }
-    if (e.target.closest("#addUnit")) { setDirty(true); return addUnitRow({}); }
-    const delUnit = e.target.closest("[data-del-unit]");
-    if (delUnit) { delUnit.closest(".unit-row").remove(); setDirty(true); return preview(); }
     const delPhoto = e.target.closest("[data-del-photo]");
     if (delPhoto) return removePhoto(delPhoto.dataset.delPhoto);
     const movePhoto = e.target.closest("[data-first-photo]");
@@ -133,8 +122,8 @@ window.AdminFacility = (() => {
     const X = row?.extra || {};
     const silver = f.type === "silver";
     const base = (silver && (row?.prices || (typeof SILVER_PRICE_DATA !== "undefined" && SILVER_PRICE_DATA[id]))) || null;
-    cur.priceBase = base ? JSON.parse(JSON.stringify(base)) : {};
-    const P = cur.priceBase;
+    // 지금 사이트에 보이는 가격 문구 (저장할 때 바뀌었는지 비교용)
+    cur.priceShown = base && typeof window.buildSilverPrice === "function" ? window.buildSilverPrice(base) : null;
     const careFields = {
       homecare: [["hours", "가능 요일·시간대"], ["serviceArea", "방문 가능 지역"], ["nonbenefit", "비급여 비용"]],
       daycare: [["hours", "운영시간"], ["serviceArea", "차량 송영 가능 지역"], ["programs", "프로그램"], ["nonbenefit", "비급여 비용 (식사재료비 등)"]],
@@ -167,37 +156,7 @@ window.AdminFacility = (() => {
           <p class="muted small" id="photoMsg">사진은 올리는 즉시 저장돼요 (다른 칸은 아래 [저장] 버튼을 눌러야 저장돼요). 큰 사진은 자동으로 줄여서 올려요.</p>
         </fieldset>
 
-        ${silver ? `
-        <fieldset>
-          <legend>가격표</legend>
-          <p class="muted small">${row?.prices ? "입력한 가격표예요." : base ? "지금 사이트에 나오는 공식 가격표를 불러왔어요. 고친 뒤 저장하면 이 내용으로 바뀌어요." : "아직 가격표가 없어요."} 보증금은 <b>만 원</b>, 월 금액은 <b>원</b> 단위로 넣어 주세요.</p>
-          <div class="unit-head"><span>평형/타입</span></div>
-          <div id="units"></div>
-          <button class="btn btn-outline" id="addUnit" type="button">＋ 평형 추가</button>
-          <div class="form-grid">
-            <label>면적 단위<select name="areaUnit"><option value="㎡"${P.areaUnit !== "평" ? " selected" : ""}>㎡</option><option value="평"${P.areaUnit === "평" ? " selected" : ""}>평</option></select></label>
-            <label>면적 이름 (선택)<input name="areaLabel" value="${txt(P.areaLabel)}" placeholder="예: 전용면적, 계약면적" /></label>
-            <label>1인 의무 식비 (원/월)<input name="mealSingle" value="${txt(won(P.meal?.single))}" inputmode="numeric" /></label>
-            <label>부부 의무 식비 (원/월)<input name="mealCouple" value="${txt(won(P.meal?.couple))}" inputmode="numeric" /></label>
-            <label>1인 식사 설명<input name="mealTextSingle" value="${txt(P.mealText?.single)}" placeholder="예: 월 60식 의무 48만 원" /></label>
-            <label>부부 식사 설명<input name="mealTextCouple" value="${txt(P.mealText?.couple)}" /></label>
-            <label>1인 입주 안내<input name="peopleSingle" value="${txt(P.people?.single)}" placeholder="예: 1인 (모든 평형)" /></label>
-            <label>부부 입주 안내<input name="peopleCouple" value="${txt(P.people?.couple)}" placeholder="예: 2인 (76㎡ 이상)" /></label>
-          </div>
-          <label class="check"><input type="checkbox" name="mealIncluded"${P.mealIncluded ? " checked" : ""} /> 월 생활비에 식비가 이미 포함돼 있어요</label>
-          <label>계약 방식<input name="contract" value="${txt(P.contract)}" placeholder="예: 임대보증금 방식 (최소 3년)" /></label>
-          <label>입주 조건<input name="condition" value="${txt(P.condition)}" placeholder="예: 만 60세 이상, 독립생활 가능" /></label>
-          <label>생활 서비스 (생활비에 포함)<textarea name="services" rows="2">${txt(P.services)}</textarea></label>
-          <label>별도 비용<textarea name="extraCost" rows="2">${txt(P.extra)}</textarea></label>
-          <label>보증금 반환·위약금<textarea name="refund" rows="2">${txt(P.refund)}</textarea></label>
-          <label>참고 사항<textarea name="note" rows="2">${txt(P.note)}</textarea></label>
-          <div class="form-grid">
-            <label>가격 확인일<input type="date" name="checkedAt" value="${txt(P.checkedAt || new Date().toISOString().slice(0, 10))}" /></label>
-            <label>출처 이름<input name="sourceName" value="${txt(P.sourceName)}" placeholder="예: 시설 제공 자료, 공식 홈페이지" /></label>
-          </div>
-          <label>출처 주소 (선택)<input name="source" value="${txt(P.source)}" placeholder="https://" inputmode="url" /></label>
-          <div class="price-preview" id="pricePreview"></div>
-        </fieldset>` : `
+        ${silver ? priceForm(row, base) : `
         <fieldset>
           <legend>추가 정보</legend>
           ${careFields.map(([k, label]) => `<label>${label}<textarea name="x_${k}" rows="2" maxlength="1000">${txt(X[k])}</textarea></label>`).join("")}
@@ -218,79 +177,107 @@ window.AdminFacility = (() => {
     $("#photoInput").onchange = (e) => upload([...e.target.files]);
     $("#facForm").addEventListener("input", (e) => { if (e.target.id !== "photoInput") setDirty(true); });
     if (silver) {
-      (P.units?.length ? P.units : [{}]).forEach(addUnitRow);
-      $("#facForm").addEventListener("input", preview);
-      preview();
+      $("#facForm").addEventListener("change", toggleSides);
+      toggleSides();
     }
     window.scrollTo({ top: box.offsetTop - 80 });
   }
 
-  // 평형 한 줄
-  function addUnitRow(u) {
-    const [dmin, dmax] = Array.isArray(u.deposit) ? u.deposit : [u.deposit, null];
-    const man = (n) => (n == null ? "" : won(Math.round(n / 1e4)));
-    const el = document.createElement("div");
-    el.className = "unit-row";
-    el.innerHTML = `
-      <label>면적<input data-k="area" value="${txt(u.area)}" inputmode="decimal" placeholder="예: 49.6" /></label>
-      <label>보증금 (만 원)<input data-k="depMin" value="${man(dmin)}" inputmode="numeric" placeholder="예: 23,000" /></label>
-      <label>보증금 최고 (선택)<input data-k="depMax" value="${man(dmax)}" inputmode="numeric" placeholder="범위일 때만" /></label>
-      <label>월 임대료 (원)<input data-k="rent" value="${won(u.rent)}" inputmode="numeric" placeholder="없으면 비움" /></label>
-      <label>1인 월 생활비 (원)<input data-k="single" value="${won(u.single)}" inputmode="numeric" placeholder="1인 불가면 비움" /></label>
-      <label>부부 월 생활비 (원)<input data-k="couple" value="${won(u.couple)}" inputmode="numeric" placeholder="부부 불가면 비움" /></label>
-      <label>1인 월 합계 (선택)<input data-k="singleTotal" value="${won(u.singleTotal)}" inputmode="numeric" placeholder="공식 합계가 있을 때" /></label>
-      <label>부부 월 합계 (선택)<input data-k="coupleTotal" value="${won(u.coupleTotal)}" inputmode="numeric" /></label>
-      <button class="btn-link" type="button" data-del-unit>이 평형 삭제</button>`;
-    $("#units").appendChild(el);
-    preview();
+  // ---------- 실버타운 가격표: 사이트 상세 화면의 표와 같은 모양으로 입력 ----------
+  // [이름, 화면 제목, 도움말, 1인/부부 따로 입력하는지, 예시]
+  const PRICE_ROWS = [
+    ["area", "면적", "시설 표기 기준", true, "예: 49.60~99.20㎡ (3개 타입)"],
+    ["people", "입주 인원", "", true, "예: 2인 (76㎡ 이상)"],
+    ["contract", "계약 방식", "", false, "예: 임대보증금 방식 (최소 3년)"],
+    ["deposit", "보증금", "", true, "예: 2억 3,000만~3억 9,000만 원"],
+    ["rent", "월 임대료", "없으면 비워 두세요 (사이트에 안 나와요)", true, ""],
+    ["living", "월 생활비", "관리비 등", true, "예: 1,559,630~2,552,380원"],
+    ["required", "월 필수 부담액", "생활비 + 의무 식비 등", true, "예: 2,279,630~3,272,380원"],
+    ["meal", "의무 식사", "", true, "예: 월 90식 의무 72만 원"],
+    ["services", "생활 서비스", "생활비에 포함된 것", false, "예: 주 2회 청소, 난방비 포함"],
+    ["extra", "별도 비용", "", false, "예: 전기세·TV 수신료 별도"],
+    ["refund", "보증금 반환·위약금", "", false, ""],
+  ];
+
+  function priceForm(row, base) {
+    const S = cur.priceShown || {}, s = S.single || {}, c = S.couple || {};
+    const has = (m) => (cur.priceShown ? Boolean(S[m]) : true);
+    const one = (k) => (S[k] ?? s[k] ?? c[k] ?? "");
+    const mi = s.mealIncluded ?? c.mealIncluded;
+    const input = (name, v, ph, big) => (big
+      ? `<textarea name="${name}" rows="2" placeholder="${txt(ph)}">${txt(v)}</textarea>`
+      : `<input name="${name}" value="${txt(v)}" placeholder="${txt(ph)}" />`);
+    const tr = ([k, label, help, both, ph]) => `<tr><th>${label}${help ? `<small>${help}</small>` : ""}</th><td>${both
+      ? `<div class="side-pair">
+          <label class="side" data-side="single"><span>1인</span>${input(`single_${k}`, s[k], ph)}</label>
+          <label class="side" data-side="couple"><span>부부</span>${input(`couple_${k}`, c[k], "")}</label>
+        </div>`
+      : input(`p_${k}`, one(k), ph, k !== "contract")}</td></tr>`;
+    return `
+        <fieldset>
+          <legend>가격표</legend>
+          <p class="muted small">${row?.prices ? "입력한 가격표예요." : base ? "지금 사이트에 나오는 공식 가격표를 그대로 불러왔어요." : "아직 가격표가 없어요."}
+            사이트 상세 화면의 표와 같은 모양이에요. <b>적은 글자 그대로</b> 사이트에 나와요. 모르는 칸은 비워 두면 "시설 확인 필요"로 보여요.</p>
+          <table class="info-table edit-table">
+            <tr><th>입주 조건</th><td>${input("p_condition", S.condition, "예: 만 60세 이상, 혼자 생활 가능", true)}</td></tr>
+            <tr><th>1인·부부 입주</th><td>
+              <label class="check"><input type="checkbox" name="hasSingle"${has("single") ? " checked" : ""} /> 1인 입주 가능</label>
+              <label class="check"><input type="checkbox" name="hasCouple"${has("couple") ? " checked" : ""} /> 부부 입주 가능</label>
+            </td></tr>
+            ${PRICE_ROWS.map(tr).join("")}
+            <tr><th>생활비에 식비 포함</th><td><select name="p_mealIncluded">
+              <option value=""${mi == null ? " selected" : ""}>모름</option>
+              <option value="yes"${mi === true ? " selected" : ""}>포함</option>
+              <option value="no"${mi === false ? " selected" : ""}>미포함 (별도)</option>
+            </select></td></tr>
+            <tr><th>가격 확인일</th><td><input type="date" name="p_checkedAt" value="${txt(S.checkedAt || new Date().toISOString().slice(0, 10))}" /></td></tr>
+            <tr><th>출처</th><td>
+              <input name="p_sourceName" value="${txt(S.sourceName)}" placeholder="예: 시설 제공 자료, 공식 홈페이지" />
+              <input name="p_source" value="${txt(S.source)}" placeholder="출처 주소 https:// (선택)" inputmode="url" />
+            </td></tr>
+            <tr><th>참고 사항<small>출처 아래 작은 글씨</small></th><td>${input("p_note", S.note, "", true)}</td></tr>
+          </table>
+        </fieldset>`;
   }
 
-  // 폼 → 가격표(data/silver-prices.js 와 같은 모양)
+  // 1인/부부 입주를 끄면 그 칸은 흐리게
+  function toggleSides() {
+    const f = $("#facForm");
+    for (const m of ["single", "couple"]) {
+      const on = f[m === "single" ? "hasSingle" : "hasCouple"].checked;
+      f.querySelectorAll(`[data-side="${m}"]`).forEach((el) => {
+        el.classList.toggle("off", !on);
+        el.querySelector("input,textarea").disabled = !on;
+      });
+    }
+  }
+
+  // 폼 → 가격표 (format: "display", data/silver-prices.js 의 display() 가 읽는 모양)
   function readPrices() {
     const fd = new FormData($("#facForm"));
-    const units = [...document.querySelectorAll("#units .unit-row")].map((r) => {
-      const g = (k) => r.querySelector(`[data-k="${k}"]`).value;
-      const dmin = digits(g("depMin")), dmax = digits(g("depMax"));
-      const u = { area: decimal(g("area")), deposit: dmin == null ? null : dmax && dmax !== dmin ? [dmin * 1e4, dmax * 1e4] : dmin * 1e4 };
-      for (const k of ["rent", "single", "couple", "singleTotal", "coupleTotal"]) { const v = digits(g(k)); if (v != null) u[k] = v; }
-      if (u.single === undefined) u.single = null;
-      if (u.couple === undefined) u.couple = null;
-      return u;
-    }).filter((u) => u.area != null || u.deposit != null || u.single != null || u.couple != null);
-    const mealS = digits(fd.get("mealSingle")), mealC = digits(fd.get("mealCouple"));
-    const pair = (a, b) => (clean(a) || clean(b) ? { single: clean(a), couple: clean(b) } : null);
-    return {
-      ...cur.priceBase, // 폼에 없는 항목(직접 지정한 화면 문구 등)은 그대로 둬요
-      units,
-      areaUnit: fd.get("areaUnit") === "평" ? "평" : undefined,
-      areaLabel: clean(fd.get("areaLabel")) || undefined,
-      meal: mealS != null || mealC != null ? { single: mealS, couple: mealC } : null,
-      mealText: pair(fd.get("mealTextSingle"), fd.get("mealTextCouple")),
-      people: pair(fd.get("peopleSingle"), fd.get("peopleCouple")),
-      mealIncluded: fd.get("mealIncluded") ? true : undefined,
-      contract: clean(fd.get("contract")),
-      condition: clean(fd.get("condition")),
-      services: clean(fd.get("services")),
-      extra: clean(fd.get("extraCost")),
-      refund: clean(fd.get("refund")),
-      note: clean(fd.get("note")),
-      checkedAt: clean(fd.get("checkedAt")),
-      sourceName: clean(fd.get("sourceName")),
-      source: clean(fd.get("source")),
+    const side = (m, on) => {
+      if (!on) return null;
+      const o = {};
+      for (const [k, , , both] of PRICE_ROWS) if (both) o[k] = clean(fd.get(`${m}_${k}`));
+      return o;
     };
-  }
-
-  // 사이트에 어떻게 보일지 미리보기
-  function preview() {
-    const el = $("#pricePreview");
-    if (!el || typeof window.buildSilverPrice !== "function") return;
-    document.querySelectorAll("#units .unit-row").forEach((r) => {
-      const d = r.querySelector('[data-k="depMin"]');
-      d.title = eok((digits(d.value) || 0) * 1e4);
-    });
-    const p = window.buildSilverPrice(readPrices());
-    const col = (m, label) => (m ? `<div><b>${label}</b><br>보증금 ${esc(m.deposit || "-")}<br>월 생활비 ${esc(m.living || "-")}<br>월 필수 부담액 ${esc(m.required || "-")}</div>` : `<div><b>${label}</b><br><span class="muted">입주 정보 없음</span></div>`);
-    el.innerHTML = `<p class="small"><b>사이트 미리보기</b></p><div class="preview-cols">${col(p.single, "1인")}${col(p.couple, "부부")}</div>`;
+    const p = (k) => clean(fd.get(`p_${k}`));
+    const mi = fd.get("p_mealIncluded");
+    return {
+      format: "display",
+      single: side("single", fd.get("hasSingle")),
+      couple: side("couple", fd.get("hasCouple")),
+      condition: p("condition"),
+      contract: p("contract"),
+      services: p("services"),
+      extra: p("extra"),
+      refund: p("refund"),
+      mealIncluded: mi === "yes" ? true : mi === "no" ? false : null,
+      checkedAt: p("checkedAt"),
+      sourceName: p("sourceName"),
+      source: p("source"),
+      note: p("note"),
+    };
   }
 
   // ---------- 저장 · 삭제 ----------
@@ -316,9 +303,12 @@ window.AdminFacility = (() => {
       const p = readPrices();
       if (p.source) p.source = fix(p.source);
       // 코드 파일의 공식 가격표를 고치지 않고 그대로 두었으면 저장하지 않아요 (공식 가격표가 계속 쓰여요)
-      const norm = (d) => JSON.stringify(window.buildSilverPrice(d), (k, v) => (v === undefined ? null : v));
-      const changed = Boolean(cur.row?.prices) || norm(p) !== norm(cur.priceBase);
-      row.prices = p.units.length && changed ? JSON.parse(JSON.stringify(p)) : null;
+      // 칸 순서와 상관없이 내용만 비교해요
+      const norm = (d) => JSON.stringify(d, (k, v) => (v === undefined || v === "" ? null
+        : v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map((x) => [x, v[x]])) : v));
+      const changed = Boolean(cur.row?.prices) || norm(window.buildSilverPrice(p)) !== norm(cur.priceShown || window.buildSilverPrice({ format: "display" }));
+      const empty = !p.single && !p.couple;
+      row.prices = changed && !empty ? p : null;
       row.extra = cur.row?.extra || {};
     } else {
       const extra = {};

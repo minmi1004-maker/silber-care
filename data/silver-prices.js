@@ -432,7 +432,40 @@ const SILVER_PRICES = (() => {
   }
 
   // 가격표 하나를 화면용으로 바꿔요 (관리자 페이지에서 입력한 가격표에도 같은 방식을 써요)
+  // 관리자 페이지에서 "사이트 화면 그대로" 입력한 가격표 (format: "display") — 적은 문구를 그대로 보여줘요
+  const DISPLAY_KEYS = ["area", "people", "deposit", "rent", "living", "required", "meal"];
+  function display(d) {
+    const t = (v) => (typeof v === "string" && v.trim() ? v.trim() : null);
+    const url = (v) => (/^https?:\/\//i.test(t(v) || "") ? t(v) : null); // 링크는 http(s) 주소만
+    const side = (m) => {
+      if (!d[m]) return null;
+      const o = {};
+      for (const k of DISPLAY_KEYS) o[k] = t(d[m][k]);
+      return {
+        ...o,
+        contract: t(d.contract),
+        mealIncluded: typeof d.mealIncluded === "boolean" ? d.mealIncluded : null,
+        extra: t(d.extra),
+        refund: t(d.refund),
+        checkedAt: t(d.checkedAt),
+        source: url(d.source),
+        sourceName: t(d.sourceName),
+      };
+    };
+    return {
+      single: side("single"),
+      couple: side("couple"),
+      condition: t(d.condition),
+      services: t(d.services),
+      note: t(d.note),
+      checkedAt: t(d.checkedAt),
+      source: url(d.source),
+      sourceName: t(d.sourceName),
+    };
+  }
+
   function build(d) {
+    if (d && d.format === "display") return display(d);
     return {
       single: plan(d, "single"),
       couple: plan(d, "couple"),

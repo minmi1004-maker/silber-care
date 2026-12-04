@@ -29,7 +29,7 @@
 | `styles.css` | 전체 디자인 |
 | `config.js` | Supabase URL·publishable 키 (공개 가능한 값만) |
 | `data-silver.js` | 실버타운 35곳 — **자동 생성, 직접 수정 금지** |
-| `data/silver-prices.js` | 실버타운 공식 가격표 (직접 입력, 출처·확인일 필수). `window.buildSilverPrice(d)`로 화면용 변환 — 관리자 입력 가격표도 같은 함수 사용 |
+| `data/silver-prices.js` | 실버타운 공식 가격표 (직접 입력, 출처·확인일 필수). `window.buildSilverPrice(d)`로 화면용 변환 — 관리자 입력 가격표(`format: "display"`, 문구 그대로)도 같은 함수 사용 |
 | `data/ltc/*.json` | 장기요양기관 지역별 데이터(약 2.3만 곳) — **자동 생성** |
 | `api/ltc-detail.js` | Vercel 서버 함수: 건보공단 상세조회 API 프록시 (CDN 1일 캐시) |
 | `supabase/schema.sql` | 후기 테이블 (1단계) |
@@ -93,7 +93,8 @@
 - 관리자 페이지 2단계 (2026-12-04 배포, `04-facility-info.sql` 실행 완료, 사진 올리기 확인 완료)
   - 사진은 올리는 즉시 저장, 나머지 칸(소개·연락처·가격 등)은 [저장] 버튼을 눌러야 저장됨 → 화면 아래 고정 저장 막대·저장 안 한 변경 경고 표시
   - 관리자가 입력한 정보(`facility_info`)가 공공데이터·코드 파일보다 우선 (`SH.findFacility`, 실버타운은 `SH.loadSilverInfo`로 검색·비교에도 반영)
-  - 실버타운 가격표: 코드 파일 가격표를 불러와 고칠 수 있음. 고치지 않고 저장하면 가격은 저장 안 함(코드 파일 그대로 사용)
+  - 실버타운 가격표: 사이트 상세 화면의 표와 같은 모양(면적·보증금·월 생활비 등, 1인/부부 칸)으로 **적은 글자 그대로** 입력 (평형별 숫자 입력 없음).
+    저장 모양은 `prices.format = "display"` → `buildSilverPrice`가 그대로 화면에 씀. 지금 사이트에 보이는 문구를 불러와 고치고, 고치지 않고 저장하면 가격은 저장 안 함(코드 파일 그대로 사용)
   - 노인돌봄 추가 정보(`extra`): hours, serviceArea, visit, programs, nonbenefit → 상세 화면의 "시설 확인 필요" 칸을 채움
   - 사진: 긴 변 1600px로 줄여 Storage에 올림, 최대 10장, 첫 장이 대표. 우리 Storage 주소만 표시(`SH.safePhotos`)
 
