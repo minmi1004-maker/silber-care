@@ -260,6 +260,29 @@ main a.type-tab.active b { color: var(--primary); }
 .form-row { display: grid; grid-template-columns: 1fr 160px; gap: 10px; }
 .score-inputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
 .score-inputs label { font-size: 15px; color: var(--muted); display: grid; gap: 4px; }
+.review-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+.review-actions .btn-link { font-size: 14px; min-height: 36px; }
+.badge-mine { font-size: 13px; background: var(--primary-soft); color: var(--primary-dark); border-radius: 999px; padding: 1px 10px; font-weight: 600; }
+.review-rules { margin-top: 10px; }
+
+/* 로그인 · 신고 */
+.login-box { display: grid; gap: 12px; background: #fff; border: 1px solid var(--border); padding: 18px; border-radius: 12px; }
+.login-box p { margin: 0; }
+.login-form { display: grid; gap: 10px; }
+.login-form label { font-weight: 600; }
+.login-form input, .report-form input, .report-form select {
+  font: inherit; min-height: 48px; padding: 10px 12px; border: 1.5px solid var(--border); border-radius: 8px; background: #fff; width: 100%;
+}
+.login-form input[name="code"] { font-size: 22px; letter-spacing: 6px; text-align: center; }
+.login-box button:disabled { opacity: .6; cursor: wait; }
+.login-or { text-align: center; color: var(--muted); font-size: 14px; }
+.btn-kakao { background: #fee500; color: #191919; border: 0; }
+.btn-kakao:hover { background: #f5dc00; }
+.login-status { background: var(--primary-soft); border-radius: 12px; padding: 10px 14px; margin: 0 0 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.report-form { display: grid; gap: 10px; margin-top: 10px; padding: 12px; background: var(--warn-bg); border: 1px solid var(--warn-border); border-radius: 10px; }
+.report-form label { display: grid; gap: 4px; font-size: 15px; font-weight: 600; }
+.report-actions { display: flex; gap: 8px; }
+.report-actions .btn { flex: 1; }
 .score-inputs select { color: var(--accent); }
 
 /* ---------- Compare ---------- */

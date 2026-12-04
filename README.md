@@ -9,6 +9,7 @@
 - **비교하기**: 여러 시설을 담아서 나란히 비교
 - **시설 상세**: 전화, 현원, 방, 인력, 프로그램(건보공단 실시간 조회), 카카오 지도 위치
 - **후기**: 항목별 평점(시설·직원·프로그램·식사·가격)과 후기 작성 (Supabase 저장)
+  - 이메일 인증번호·카카오 로그인 후 작성, 스팸 방지 규칙, 신고 3건 시 자동 숨김, 내 후기 삭제
 - **안내**: 장기요양등급, 신청·대행 방법
 
 ## 기술 구성
@@ -28,7 +29,8 @@
 |---|---|
 | 공공데이터 인증키 `DATA_GO_KR_KEY` | Vercel 환경변수 (로컬 스크립트는 `scripts/.env`) — GitHub에 올리지 않음 |
 | Supabase 주소·공개 키 | `config.js` |
-| 후기 테이블 만들기 | `supabase/schema.sql`을 Supabase SQL Editor에서 실행 |
+| 후기 테이블 만들기 | `supabase/schema.sql` → `supabase/02-login-spam-report.sql` 순서로 Supabase SQL Editor에서 실행 |
+| 로그인 설정 | [`CLAUDE.md`](CLAUDE.md)의 "로그인 설정" 참고 |
 
 ## 파일 구조와 개발 안내
 자세한 파일 역할, 데이터 갱신 방법, 진행 상황은 [`CLAUDE.md`](CLAUDE.md)를 참고하세요.

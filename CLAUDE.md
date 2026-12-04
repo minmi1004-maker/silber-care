@@ -29,7 +29,9 @@
 | `data/silver-prices.js` | 실버타운 공식 가격표 (직접 입력, 출처·확인일 필수) |
 | `data/ltc/*.json` | 장기요양기관 지역별 데이터(약 2.3만 곳) — **자동 생성** |
 | `api/ltc-detail.js` | Vercel 서버 함수: 건보공단 상세조회 API 프록시 (CDN 1일 캐시) |
-| `supabase/schema.sql` | 후기 테이블 + RLS(읽기·쓰기만, 수정·삭제 불가) |
+| `supabase/schema.sql` | 후기 테이블 (1단계) |
+| `supabase/02-login-spam-report.sql` | 로그인 후기·스팸 방지·신고 (2단계, schema.sql 다음에 실행) |
+| `js/vendor/supabase-js-*.js` | Supabase 브라우저 라이브러리 (로그인용, 시설 상세에서만 불러옴) |
 | `scripts/` | 데이터 수집·생성 스크립트 (Node, `npm install` 후 실행) |
 
 ## 데이터 출처와 갱신
@@ -45,6 +47,14 @@
 - Supabase publishable 키, 카카오 JS 키(`js/common.js`)는 브라우저 공개용이라 코드에 있어도 됨. service_role 키는 넣지 않는다.
 - `scripts/out/`, `.env*`, `.vercel`은 `.gitignore` 처리됨.
 
+## 로그인 설정 (Supabase 대시보드에서 사용자가 직접)
+1. SQL Editor에서 `supabase/02-login-spam-report.sql` 실행
+2. Authentication > URL Configuration: Site URL `https://silber-care-theta.vercel.app`, Redirect URLs에 `https://silber-care-theta.vercel.app/**` 추가
+3. Authentication > Emails > Magic Link 템플릿에 `{{ .Token }}`(인증번호) 추가
+4. 실제 서비스용 메일 발송(SMTP) 연결 — Supabase 기본 메일은 시간당 발송 수가 매우 적고 팀원 주소로만 보내짐
+5. 카카오: Kakao Developers 앱 등록 → Supabase Authentication > Providers > Kakao에 REST API 키·Client Secret 입력,
+   카카오 Redirect URI에 `https://bekmkpgohtbjcnrpnuyf.supabase.co/auth/v1/callback` 등록 → `config.js`의 `kakaoLogin: true`
+
 ## 진행 상황 (2026-12-03 기준)
 ### 완료
 - 실버타운 / 노인돌봄 메뉴 구조, 장기요양등급·신청 안내 페이지
@@ -54,12 +64,16 @@
 - 비교 담기·비교하기 (실버타운 + 노인돌봄)
 - 카카오 지도(검색 결과 지도, 상세 위치), 건보공단 상세조회 API 연동
 - 후기 Supabase 저장
+- 후기 로그인(이메일 인증번호 + 카카오), 스팸 방지, 신고 (2026-12-04, 코드 완료 · Supabase 설정 필요)
+  - 쓰기·신고는 로그인한 사람만. 한 시설 1개, 하루 5개, 주소·전화번호·반복 글자·같은 글 차단 (DB 트리거)
+  - 신고 3건이면 자동 숨김(`reviews.hidden`), 본인 후기 삭제 가능, 수정 불가
+  - 카카오 버튼은 `config.js`의 `kakaoLogin: true` 일 때만 보임
 
 ### 다음 할 일 (우선순위 순)
 1. 관리자 페이지: 시설 정보(가격·홈페이지·연락처·사진 등) 입력·수정
 2. 시설 정보 받기: 입점 시설이 직접 정보를 보내는 방법(입력 양식 또는 시설 전용 페이지)
 3. 시설 연락처(이메일) 수집 → 관리자 페이지 완성 후 단체 메일로 정보 제공 요청
-4. 후기 관리: 로그인 또는 스팸 방지, 신고 기능
+4. 후기 로그인 Supabase 설정 마무리 (아래 "로그인 설정")
 5. 공공데이터 정기 갱신 방법 마련
 6. 실제 휴대폰 화면 점검, 상세조회 API 오류 점검
 

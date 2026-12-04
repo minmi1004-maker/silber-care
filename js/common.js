@@ -133,28 +133,92 @@ const SH = (() => {
     return (await loadRegion(region)).find((f) => f.id === id) || null;
   }
 
-  // ---------- 후기 (Supabase) ----------
+  // ---------- 후기 · 로그인 · 신고 (Supabase) ----------
+  // 읽기는 누구나, 쓰기·신고는 로그인한 사람만 (규칙은 supabase/02-login-spam-report.sql 에서 데이터베이스가 검사)
   const SB = window.SUPABASE_CONFIG || {};
   const useDb = Boolean(SB.url && SB.anonKey);
-  const sbHeaders = () => ({
-    apikey: SB.anonKey,
-    ...(SB.anonKey?.startsWith("eyJ") ? { Authorization: `Bearer ${SB.anonKey}` } : {}),
-    "Content-Type": "application/json",
-  });
+  let sbClient = null;
+  const sb = () => {
+    if (!useDb || !window.supabase) return null;
+    if (!sbClient) {
+      sbClient = window.supabase.createClient(SB.url, SB.anonKey, {
+        auth: { flowType: "pkce", detectSessionInUrl: true, persistSession: true, autoRefreshToken: true },
+      });
+    }
+    return sbClient;
+  };
   const SCORE_LABELS = { facility: "시설·청결", staff: "직원 친절", program: "프로그램", meal: "식사", value: "가격 대비 만족" };
+  const REPORT_REASONS = ["욕설·비방", "광고·스팸", "허위 사실", "개인정보 노출", "기타"];
   const fromRow = (r) => ({
+    id: r.id, userId: r.user_id || null, hidden: Boolean(r.hidden),
     facilityId: r.facility_id, author: r.author, relation: r.relation, rating: r.rating,
     scores: { facility: r.score_facility, staff: r.score_staff, program: r.score_program, meal: r.score_meal, value: r.score_value },
     text: r.body, date: r.created_at.slice(0, 10),
   });
   const LOCAL_KEY = "dolbom-reviews-v1";
 
+  // 데이터베이스 오류를 사용자가 이해할 수 있는 말로
+  function friendlyError(err, fallback) {
+    const code = err?.code, msg = err?.message || "";
+    if (code === "P0001") return msg; // 스팸 방지 규칙이 보낸 안내 문구
+    if (code === "23505") return msg.includes("report") ? "이미 신고한 후기예요" : "이 시설에는 이미 후기를 남기셨어요";
+    if (code === "42501" || /row-level security|permission denied|JWT/i.test(msg)) return "로그인이 필요해요. 다시 로그인해 주세요";
+    if (code === "42P01" || /review_reports/.test(msg)) return "신고 기능을 준비하고 있어요. 잠시 후 다시 시도해 주세요";
+    return fallback;
+  }
+
+  // 로그인 상태
+  const authEnabled = () => Boolean(sb());
+  const kakaoEnabled = () => authEnabled() && SB.kakaoLogin === true;
+  async function currentUser() {
+    const c = sb();
+    if (!c) return null;
+    const { data } = await c.auth.getSession();
+    return data.session?.user || null;
+  }
+  function onAuthChange(cb) {
+    const c = sb();
+    if (c) c.auth.onAuthStateChange((_event, session) => cb(session?.user || null));
+  }
+  const userLabel = (u) => {
+    const m = u?.user_metadata || {};
+    return m.name || m.nickname || m.full_name || m.preferred_username || u?.email || "회원";
+  };
+  // 로그인 후 돌아올 주소 (지금 보고 있는 시설 화면, 로그인 처리용 값은 뺌)
+  const returnUrl = () => {
+    const u = new URL(location.href);
+    ["code", "error", "error_code", "error_description"].forEach((k) => u.searchParams.delete(k));
+    u.hash = "";
+    return u.toString();
+  };
+  async function sendEmailCode(email) {
+    const { error } = await sb().auth.signInWithOtp({ email, options: { emailRedirectTo: returnUrl(), shouldCreateUser: true } });
+    if (error) throw new Error(/rate|seconds|limit/i.test(error.message)
+      ? "인증 메일을 너무 자주 요청했어요. 잠시 후 다시 시도해 주세요"
+      : "인증 메일을 보내지 못했어요. 이메일 주소를 확인해 주세요");
+  }
+  async function verifyEmailCode(email, token) {
+    const { error } = await sb().auth.verifyOtp({ email, token, type: "email" });
+    if (error) throw new Error("인증번호가 맞지 않거나 시간이 지났어요. 다시 받아 주세요");
+  }
+  async function kakaoLogin() {
+    const { error } = await sb().auth.signInWithOAuth({ provider: "kakao", options: { redirectTo: returnUrl() } });
+    if (error) throw new Error("카카오 로그인을 시작하지 못했어요");
+  }
+  async function logout() { await sb()?.auth.signOut(); }
+
   async function reviewsFor(id) {
     if (!useDb) {
       try { return (JSON.parse(localStorage.getItem(LOCAL_KEY)) || []).filter((r) => r.facilityId === id); }
       catch { return []; }
     }
-    const res = await fetch(`${SB.url}/rest/v1/reviews?select=*&facility_id=eq.${encodeURIComponent(id)}&order=created_at.desc`, { headers: sbHeaders() });
+    const c = sb();
+    if (c) {
+      const { data, error } = await c.from("reviews").select("*").eq("facility_id", id).order("created_at", { ascending: false });
+      if (error) throw new Error("후기를 불러오지 못했어요");
+      return data.map(fromRow);
+    }
+    const res = await fetch(`${SB.url}/rest/v1/reviews?select=*&facility_id=eq.${encodeURIComponent(id)}&order=created_at.desc`, { headers: { apikey: SB.anonKey } });
     if (!res.ok) throw new Error(`후기를 불러오지 못했어요 (${res.status})`);
     return (await res.json()).map(fromRow);
   }
@@ -166,16 +230,25 @@ const SH = (() => {
       localStorage.setItem(LOCAL_KEY, JSON.stringify(all));
       return;
     }
-    const res = await fetch(`${SB.url}/rest/v1/reviews`, {
-      method: "POST",
-      headers: { ...sbHeaders(), Prefer: "return=minimal" },
-      body: JSON.stringify({
-        facility_id: r.facilityId, author: r.author, relation: r.relation, rating: r.rating,
-        score_facility: r.scores.facility, score_staff: r.scores.staff, score_program: r.scores.program,
-        score_meal: r.scores.meal, score_value: r.scores.value, body: r.text,
-      }),
+    const c = sb();
+    if (!c || !(await currentUser())) throw new Error("로그인 후 후기를 남길 수 있어요");
+    const { error } = await c.from("reviews").insert({
+      facility_id: r.facilityId, author: r.author, relation: r.relation, rating: r.rating,
+      score_facility: r.scores.facility, score_staff: r.scores.staff, score_program: r.scores.program,
+      score_meal: r.scores.meal, score_value: r.scores.value, body: r.text,
     });
-    if (!res.ok) throw new Error(`후기를 저장하지 못했어요 (${res.status})`);
+    if (error) throw new Error(friendlyError(error, "후기를 저장하지 못했어요"));
+  }
+
+  async function deleteReview(id) {
+    const { error, count } = await sb().from("reviews").delete({ count: "exact" }).eq("id", id);
+    if (error || !count) throw new Error(friendlyError(error, "후기를 삭제하지 못했어요"));
+  }
+
+  async function reportReview(reviewId, reason, detail) {
+    if (!(await currentUser())) throw new Error("로그인 후 신고할 수 있어요");
+    const { error } = await sb().from("review_reports").insert({ review_id: reviewId, reason, detail: detail || null });
+    if (error) throw new Error(friendlyError(error, "신고를 접수하지 못했어요"));
   }
 
   // ---------- 비교 담기 (유형별 따로, 페이지를 옮겨도 유지) ----------
@@ -263,6 +336,8 @@ const SH = (() => {
     SITE_NAME, TYPES, CHECK, LTC_SOURCE, SCORE_LABELS,
     $, esc, params, val, gradeText, gradeRank, detailUrl, mapSearchUrl,
     renderChrome, silverList, ltcIndex, regionsFor, facilitiesFor, findFacility,
-    reviewsFor, saveReview, COMPARE_MAX, compareItems, compareList, toggleCompare, setCompareItems, kakaoMaps, geocode, ltcDetail,
+    reviewsFor, saveReview, deleteReview, reportReview, REPORT_REASONS,
+    authEnabled, kakaoEnabled, currentUser, onAuthChange, userLabel, sendEmailCode, verifyEmailCode, kakaoLogin, logout,
+    COMPARE_MAX, compareItems, compareList, toggleCompare, setCompareItems, kakaoMaps, geocode, ltcDetail,
   };
 })();

@@ -145,7 +145,8 @@
     <section data-panel="reviews" hidden>
       <div id="reviewList"><p class="muted">후기를 불러오는 중…</p></div>
       <h2 class="section-title">후기 남기기</h2>
-      <form class="review-form" id="reviewForm">
+      <div id="authBox"></div>
+      <form class="review-form" id="reviewForm"${SH.authEnabled() ? " hidden" : ""}>
         <div class="form-row">
           <input name="author" required maxlength="20" placeholder="닉네임 (예: 보호자 김**)" />
           <select name="relation"><option>자녀</option><option>배우자</option><option>본인</option><option>기타 가족</option></select>
@@ -158,6 +159,7 @@
         <p class="form-error" id="reviewError" hidden></p>
         <button class="btn btn-primary btn-lg" type="submit">후기 등록</button>
       </form>
+      <p class="muted small review-rules">후기 규칙: 한 시설에 1개, 하루 5개까지 남길 수 있어요. 인터넷 주소·전화번호·광고는 넣을 수 없고, 신고가 3건 쌓인 후기는 자동으로 숨겨져요.</p>
     </section>`;
 
   // ---------- 탭 ----------
@@ -171,6 +173,81 @@
     if (b) { showTab(b.dataset.tab); history.replaceState(null, "", `${location.pathname}${location.search}${b.dataset.tab === "reviews" ? "#reviews" : ""}`); }
   });
 
+  // ---------- 로그인 ----------
+  let me = null;
+  const AFTER_LOGIN = "sh-open-reviews";
+  const authBox = $("#authBox");
+  const showAuthError = (msg) => {
+    const el = $("#authError");
+    if (!el) return;
+    el.textContent = msg;
+    el.hidden = !msg;
+  };
+  function renderAuth() {
+    if (!SH.authEnabled()) return;
+    $("#reviewForm").hidden = !me;
+    if (me) {
+      authBox.innerHTML = `<p class="login-status">✅ <b>${esc(SH.userLabel(me))}</b>님으로 로그인했어요 <button class="btn-link" id="logoutBtn" type="button">로그아웃</button></p>`;
+      $("#logoutBtn").onclick = async () => { await SH.logout(); };
+      return;
+    }
+    authBox.innerHTML = `
+      <div class="login-box">
+        <p><b>후기를 남기려면 로그인해 주세요.</b><br><span class="muted small">로그인하면 후기를 남기고, 부적절한 후기를 신고할 수 있어요. 이메일 주소는 다른 사람에게 보이지 않아요.</span></p>
+        ${SH.kakaoEnabled() ? `<button class="btn btn-kakao btn-lg" id="kakaoBtn" type="button">카카오로 로그인</button><p class="login-or">또는</p>` : ""}
+        <form class="login-form" id="emailForm">
+          <label for="loginEmail">이메일로 로그인</label>
+          <input id="loginEmail" type="email" name="email" required autocomplete="email" placeholder="example@email.com" />
+          <button class="btn btn-outline btn-lg" type="submit">인증번호 받기</button>
+        </form>
+        <form class="login-form" id="codeForm" hidden>
+          <p class="small">📩 <b id="codeEmail"></b>(으)로 보낸 메일의 인증번호를 입력해 주세요. 메일 속 로그인 링크를 눌러도 돼요.</p>
+          <input name="code" required inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" maxlength="10" placeholder="인증번호 6자리" />
+          <button class="btn btn-primary btn-lg" type="submit">로그인</button>
+          <button class="btn-link" id="codeBack" type="button">이메일 다시 입력</button>
+        </form>
+        <p class="form-error" id="authError" hidden></p>
+      </div>`;
+    const busy = (btn, on, text) => { btn.disabled = on; if (text) btn.textContent = text; };
+    const kakaoBtn = $("#kakaoBtn");
+    if (kakaoBtn) kakaoBtn.onclick = async () => {
+      busy(kakaoBtn, true, "카카오로 이동 중…");
+      sessionStorage.setItem(AFTER_LOGIN, "1");
+      try { await SH.kakaoLogin(); } catch (e) { showAuthError(e.message); busy(kakaoBtn, false, "카카오로 로그인"); }
+    };
+    let email = "";
+    $("#emailForm").onsubmit = async (e) => {
+      e.preventDefault();
+      const btn = e.target.querySelector("button");
+      email = e.target.email.value.trim();
+      busy(btn, true, "보내는 중…");
+      showAuthError("");
+      try {
+        sessionStorage.setItem(AFTER_LOGIN, "1");
+        await SH.sendEmailCode(email);
+        $("#codeEmail").textContent = email;
+        $("#emailForm").hidden = true;
+        $("#codeForm").hidden = false;
+        $("#codeForm").code.focus();
+      } catch (err) { showAuthError(err.message); }
+      finally { busy(btn, false, "인증번호 받기"); }
+    };
+    $("#codeForm").onsubmit = async (e) => {
+      e.preventDefault();
+      const btn = e.target.querySelector("button[type=submit]");
+      busy(btn, true, "확인 중…");
+      showAuthError("");
+      try { await SH.verifyEmailCode(email, e.target.code.value.trim()); }
+      catch (err) { showAuthError(err.message); busy(btn, false, "로그인"); }
+    };
+    $("#codeBack").onclick = () => { $("#codeForm").hidden = true; $("#emailForm").hidden = false; showAuthError(""); };
+  }
+  const askLogin = (msg) => {
+    showTab("reviews");
+    showAuthError(msg);
+    authBox.scrollIntoView({ behavior: "smooth", block: "center" });
+  };
+
   // ---------- 후기 ----------
   const stars = (n) => `<span class="stars">${"★".repeat(Math.round(n))}${"☆".repeat(5 - Math.round(n))}</span>`;
   let loaded = false;
@@ -180,17 +257,69 @@
     const box = $("#reviewList");
     try {
       const list = await SH.reviewsFor(f.id);
-      box.innerHTML = `<h2 class="section-title">이용 후기 (${list.length})</h2>` + (list.length
-        ? list.map((r) => `
-          <div class="review">
-            <div class="review-head">${stars(r.rating)} <b>${esc(r.author)}</b> <span class="muted">${esc(r.relation)} · ${r.date}</span></div>
+      const visible = list.filter((r) => !r.hidden || (me && r.userId === me.id));
+      box.innerHTML = `<h2 class="section-title">이용 후기 (${visible.length})</h2>` + (visible.length
+        ? visible.map((r) => {
+          const mine = me && r.userId && r.userId === me.id;
+          const actions = !SH.authEnabled() || r.id == null ? ""
+            : mine ? `<button class="btn-link" type="button" data-del="${r.id}">내 후기 삭제</button>`
+            : `<button class="btn-link" type="button" data-report="${r.id}">신고</button>`;
+          return `
+          <div class="review" data-review="${r.id ?? ""}">
+            <div class="review-head">${stars(r.rating)} <b>${esc(r.author)}</b> <span class="muted">${esc(r.relation)} · ${r.date}</span>${mine ? ` <span class="badge-mine">내 후기</span>` : ""}</div>
             <p>${esc(r.text)}</p>
-          </div>`).join("")
+            ${mine && r.hidden ? `<p class="form-error small">신고가 쌓여 다른 사람에게는 보이지 않는 후기예요.</p>` : ""}
+            ${actions ? `<div class="review-actions">${actions}</div>` : ""}
+          </div>`;
+        }).join("")
         : `<p class="muted">아직 후기가 없어요. 첫 후기를 남겨주세요!</p>`);
     } catch (e) {
       box.innerHTML = `<p class="form-error">${esc(e.message)}</p>`;
     }
   }
+
+  // 삭제 · 신고 버튼
+  $("#reviewList").addEventListener("click", async (e) => {
+    const del = e.target.closest("[data-del]");
+    if (del) {
+      if (!confirm("내 후기를 삭제할까요? 삭제하면 되돌릴 수 없어요.")) return;
+      del.disabled = true;
+      try { await SH.deleteReview(Number(del.dataset.del)); await loadReviews(true); }
+      catch (err) { alert(err.message); del.disabled = false; }
+      return;
+    }
+    const rep = e.target.closest("[data-report]");
+    if (!rep) return;
+    if (!me) return askLogin("신고하려면 먼저 로그인해 주세요.");
+    const card = rep.closest(".review");
+    if (card.querySelector(".report-form")) return;
+    rep.hidden = true;
+    card.insertAdjacentHTML("beforeend", `
+      <form class="report-form">
+        <label>신고 이유<select name="reason">${SH.REPORT_REASONS.map((x) => `<option>${x}</option>`).join("")}</select></label>
+        <input name="detail" maxlength="300" placeholder="자세한 내용 (선택)" />
+        <div class="report-actions">
+          <button class="btn btn-primary" type="submit">신고하기</button>
+          <button class="btn btn-ghost" type="button" data-cancel>취소</button>
+        </div>
+        <p class="form-error" hidden></p>
+      </form>`);
+    const form = card.querySelector(".report-form");
+    form.querySelector("[data-cancel]").onclick = () => { form.remove(); rep.hidden = false; };
+    form.onsubmit = async (ev) => {
+      ev.preventDefault();
+      const btn = form.querySelector("button[type=submit]");
+      btn.disabled = true;
+      try {
+        await SH.reportReview(Number(rep.dataset.report), form.reason.value, form.detail.value.trim());
+        form.outerHTML = `<p class="muted small">🚩 신고가 접수됐어요. 확인 후 조치할게요.</p>`;
+      } catch (err) {
+        const msg = form.querySelector(".form-error");
+        msg.textContent = err.message; msg.hidden = false; btn.disabled = false;
+      }
+    };
+  });
+
   $("#reviewForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const form = e.target, fd = new FormData(form), btn = form.querySelector("button[type=submit]");
@@ -207,12 +336,25 @@
       $("#reviewError").hidden = true;
       await loadReviews(true);
     } catch (err) {
-      $("#reviewError").textContent = `${err.message}. 잠시 후 다시 시도해 주세요.`;
+      $("#reviewError").textContent = err.message;
       $("#reviewError").hidden = false;
     } finally {
       btn.disabled = false; btn.textContent = "후기 등록";
     }
   });
+
+  // 로그인 상태가 바뀌면 (로그인·로그아웃·카카오에서 돌아옴) 화면을 다시 그려요
+  if (SH.authEnabled()) {
+    me = await SH.currentUser();
+    SH.onAuthChange((user) => {
+      if ((user?.id || null) === (me?.id || null)) return;
+      me = user;
+      if (me) sessionStorage.removeItem(AFTER_LOGIN);
+      renderAuth();
+      if (loaded) loadReviews(true);
+    });
+  }
+  renderAuth();
 
   // ---------- 비교 담기 (같은 유형끼리, 최대 3곳) ----------
   const cmpBtn = $("#addCompare");
@@ -228,7 +370,10 @@
     paint();
   }
 
-  if (location.hash === "#reviews") showTab("reviews");
+  if (location.hash === "#reviews" || sessionStorage.getItem(AFTER_LOGIN)) {
+    sessionStorage.removeItem(AFTER_LOGIN);
+    showTab("reviews");
+  }
 
   // ---------- 위치 지도 (카카오맵) ----------
   const mapEl = $("#detailMap");
