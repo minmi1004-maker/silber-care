@@ -12,13 +12,12 @@ jobs:
           sed -n 73,91p f.js
           for f in script_cmmFunction.js custom.js; do :; done
           curl -sS -m 30 "https://www.data.go.kr/js/biz/cmm/cmm/script_cmmFunction.js" -o c.js
-          grep -n "function fn_fileDataDownload" -A12 c.js || true
+          for u in /js/biz/cmm/cmm/script_cmmFunction.js /common/portal/js/custom.js /js/biz/cmm/cmm/script_formUtil.js; do curl -sS -m 30 "https://www.data.go.kr$u" | grep -n "fn_fileDataDownload" -A8 | head -14; done
           for pair in "15124763 uddi:bf74fa79-43fd-4cd4-b724-fc0381af7dba" "15104801 uddi:894abcb2-822d-4e53-87a3-9d805e5c915d"; do
             set -- $pair
             echo "=== $1"
             J=$(curl -sS -m 30 "https://www.data.go.kr/tcs/dss/selectFileDataDownload.do" --data-urlencode "publicDataPk=$1" --data-urlencode "publicDataDetailPk=$2" --data-urlencode "fileDetailSn=1")
-            echo "$J" | head -c 600; echo
-            A=$(echo "$J" | grep -o '"atchFileId":"[^"]*"' | cut -d'"' -f4); S=$(echo "$J" | grep -o '"fileDetailSn":[0-9"]*' | grep -o '[0-9]\+')
+            A=$(echo "$J" | grep -o '"atchFileId":"[^"]*"' | cut -d'"' -f4 | head -1); S=$(echo "$J" | grep -o '"fileDetailSn":[0-9"]*' | grep -o '[0-9]\+' | head -1)
             echo "atch=$A sn=$S"
             curl -sS -m 120 -L "https://www.data.go.kr/cmm/cmm/fileDownload.do?atchFileId=$A&fileDetailSn=$S" -o d$1 -D h$1
             grep -i "content-type\|content-disposition" h$1; ls -l d$1; file d$1
