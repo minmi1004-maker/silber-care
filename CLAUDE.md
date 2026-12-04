@@ -22,7 +22,9 @@
 | `admin.html` + `js/admin.js` | 관리자 페이지 (noindex, 메뉴에 링크 없음, 주소로 직접 접속). 현황·신고 후기 처리·전체 후기·회원 탈퇴 처리 |
 | `js/admin-facility.js` | 관리자 > 시설 정보 탭: 시설 찾기 → 전화·소개·사진·실버타운 가격표·노인돌봄 추가 정보 입력 |
 | `inquiries.html` + `js/inquiries.js` | 내 문의함 (고객: 내가 남긴 문의·답변, 추가 질문) |
-| `partner.html` + `js/partner.js` | 시설 담당자 페이지 (noindex): 맡은 시설로 온 문의 확인·답변. 담당자 지정은 관리자 |
+| `partner.html` + `js/partner.js` | 시설 담당자 페이지 (noindex): 맡은 시설로 온 문의 확인·답변. 담당자가 아니면 신청 양식 |
+| `js/partner-apply.js` | 시설 담당자 신청 양식(시설 선택·신청자 정보·사업자등록증 첨부·필수 동의 3개), 내 신청 내역 |
+| `partner-terms.html` | 시설 담당자 약관 (버전 2026-12-04, 허위 신청 책임·회사 책임 제한·고객 정보 보호). 바꾸면 `PartnerApply.TERMS_VERSION`도 올릴 것 |
 | `js/inquiry.js` | 문의 공통(`Inquiry`): 남기기·목록·대화 카드·답변·로그인 버튼 |
 | `privacy.html` | 개인정보처리방침 (운영: 브레인메디, 책임자 이영섭, 푸터에 링크). 수집 항목·위탁 업체가 바뀌면 함께 고칠 것 |
 | `js/common.js` | 공통(`SH`): 메뉴, 유형 정의, 데이터 로딩, 후기, 카카오 지도 로더 |
@@ -40,6 +42,7 @@
 | `supabase/04-facility-info.sql` | 시설 정보 표(`facility_info`: 누구나 읽기, 관리자만 쓰기) + 사진 보관함(Storage `facility-photos`) (4단계) |
 | `supabase/05-inquiries.sql` | 문의하기: `facility_managers`(시설 담당자), `inquiries`·`inquiry_messages`, `inquiry_create`·`inquiry_reply`, `admin_set_manager`·`admin_list_managers`, `admin_stats`에 문의 숫자 (5단계) |
 | `supabase/06-inquiry-contact-notify.sql` | 문의 연락처·이메일 칸, 새 `inquiry_create`(8칸), 알림: `private.settings`(알림 주소·비밀번호) + `inquiry_messages` 트리거 → pg_net 으로 `/api/notify` 호출 (6단계) |
+| `supabase/07-manager-applications.sql` | 담당자 신청 `manager_applications`, 비공개 Storage `manager-docs`(본인 폴더·관리자만), `manager_apply`, `admin_decide_application`(승인 → `facility_managers`), `admin_stats` 신청 수, 신청·심사 알림 메일(`private.send_notify`) (7단계) |
 | `api/notify.js` | Vercel 서버 함수: 문의 알림 메일 발송(Gmail SMTP, nodemailer). 환경변수 `NOTIFY_SECRET`·`GMAIL_USER`·`GMAIL_APP_PASSWORD` |
 | `package.json` | 서버 함수용 패키지(nodemailer)만. 사이트는 빌드 없음 |
 | `supabase/03-admin.sql` | 관리자 명단(`admins`)·`is_admin()`·관리자 함수(`admin_stats`, `admin_review_action`, `admin_list_users`, `admin_delete_user`), 후기에 시설 이름·지역 저장 (3단계) |
@@ -126,12 +129,21 @@
   - Vercel 환경변수를 고치면 반드시 Redeploy 해야 적용됨
   - 아직 없음: 카카오 알림톡, 문의 삭제
 
+- 시설 담당자 신청 (2026-12-04 코드 완료, Supabase에서 `07-manager-applications.sql` 실행 필요)
+  - `/partner`에서 담당자가 아니면 신청 양식: 시설 찾기 → 이름·직책·연락처·이메일 → 사업자등록번호·사업자등록증(사진·PDF 10MB, 비공개) → 필수 동의 3개(사실 확인·책임, 약관, 개인정보)
+  - 약관(`partner-terms.html`): 허위 신청·허위 정보 책임은 신청자, 회사·제3자 손해 배상, 회사는 고의·중대한 과실 없으면 책임 제한(약관규제법상 전부 면책은 무효라 이렇게 씀), 위반 시 지정 해제·수사기관 제공
+  - 관리자 `/admin` [담당자 신청] 탭: 서류 보기(5분짜리 비공개 링크) → 승인(자동 담당자 지정) / 반려(사유 필수, 신청자에게 보임) / 승인 취소
+  - 메일: 새 신청 → 관리자, 승인·반려 → 신청자
+  - 관리자가 [시설 정보]에서 직접 지정하는 방법도 그대로 있음
+  - 약관·동의 문구는 변호사 검토 권장
+
 ### 다음 할 일 (우선순위 순)
-1. 시설 담당자 지정·담당자 페이지 실제 확인 (다른 계정으로)
-2. 시설 정보 받기: 입점 시설이 직접 정보를 보내는 방법(입력 양식 또는 시설 전용 페이지)
-3. 시설 연락처(이메일) 수집 — 공개 표(`facility_info`)가 아니라 관리자만 보는 별도 표에 보관 → 관리자 페이지 완성 후 단체 메일로 정보 제공 요청
-4. 공공데이터 정기 갱신 방법 마련
-5. 실제 휴대폰 화면 점검, 상세조회 API 오류 점검
+1. `07` SQL 실행 후 다른 계정으로 담당자 신청 → 승인 → 담당자 페이지에서 문의 답변까지 실제 확인
+2. 보관 기간 지난 신청서·사업자등록증 파기 방법(지금은 수동). 회원 탈퇴 시 Storage 서류 파일도 지우기
+3. 시설 정보 받기: 입점 시설이 직접 정보를 보내는 방법(입력 양식 또는 시설 전용 페이지)
+4. 시설 연락처(이메일) 수집 — 공개 표(`facility_info`)가 아니라 관리자만 보는 별도 표에 보관 → 관리자 페이지 완성 후 단체 메일로 정보 제공 요청
+5. 공공데이터 정기 갱신 방법 마련
+6. 실제 휴대폰 화면 점검, 상세조회 API 오류 점검
 
 ### 정해 둔 방침
 - **확인하지 못한 공식 정보(실버타운 나머지 20곳 가격 등)는 지금 찾아서 넣지 않는다.**

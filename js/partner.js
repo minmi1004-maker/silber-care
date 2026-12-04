@@ -1,5 +1,5 @@
 // 시설 담당자 페이지: 내가 맡은 시설로 온 문의를 확인하고 답변
-// 담당자 지정은 관리자가 합니다 (관리자 > 시설 정보 > 시설 담당자).
+// 담당자가 아니면 신청 양식(js/partner-apply.js)을 보여주고, 관리자가 심사·승인하면 담당자로 지정돼요.
 (async () => {
   const { $, esc } = SH;
   SH.renderChrome();
@@ -13,16 +13,21 @@
 
   const { data: facs, error } = await SH.sb().from("facility_managers").select("*").eq("user_id", me.id).order("created_at");
   if (error) { box.innerHTML = `<p class="form-error">${esc(Inquiry.fail(error, "불러오지 못했어요"))}</p>`; return; }
+  const apps = await PartnerApply.myApplications(me);
   if (!facs.length) {
+    const pending = apps.some((a) => a.status === "pending");
     box.innerHTML = `
-      <div class="login-box">
-        <p><b>${esc(SH.userLabel(me))}</b> 계정은 아직 시설 담당자로 등록되지 않았어요.</p>
-        <p>등록하려면 아래 내용을 <a href="mailto:brainmedi1@gmail.com">brainmedi1@gmail.com</a>으로 보내 주세요.
-          확인 후 담당자로 등록해 드려요.</p>
-        <ul class="small"><li>시설 이름과 주소</li><li>담당자 이름·연락처</li><li>로그인한 계정: ${esc(me.email || SH.userLabel(me))}</li><li>회원 번호: <code>${esc(me.id)}</code></li></ul>
-        <button class="btn-link" id="logoutBtn" type="button">로그아웃</button>
-      </div>`;
+      <p class="muted small">${esc(SH.userLabel(me))}님 · <button class="btn-link" id="logoutBtn" type="button">로그아웃</button></p>
+      ${pending ? "" : `<div class="login-box"><p><b>아직 시설 담당자로 등록되지 않았어요.</b><br>
+        <span class="small">시설 담당자가 되면 우리 시설로 온 고객 문의를 확인하고 답변할 수 있어요. 아래 양식으로 신청해 주세요.</span></p></div>`}
+      ${PartnerApply.historyHtml(apps)}
+      <div id="applyBox"></div>`;
     $("#logoutBtn").onclick = () => SH.logout();
+    const showForm = () => PartnerApply.render($("#applyBox"), me, { title: pending ? "다른 시설 신청" : "시설 담당자 신청" });
+    if (pending) {
+      $("#applyBox").innerHTML = `<button class="btn btn-outline" id="openApply" type="button">＋ 다른 시설 담당자 신청</button>`;
+      $("#openApply").onclick = showForm;
+    } else showForm();
     return;
   }
   let filter = "open";
@@ -56,4 +61,13 @@
   };
   Inquiry.bindReplies(box, load);
   load();
+
+  // 다른 시설 추가 신청 · 신청 내역
+  box.insertAdjacentHTML("beforeend", `
+    <div class="partner-more">
+      ${PartnerApply.historyHtml(apps.filter((a) => a.status !== "approved"))}
+      <div id="applyBox"><button class="btn btn-outline" id="openApply" type="button">＋ 다른 시설 담당자 신청</button></div>
+      <p class="muted small"><a href="partner-terms.html">시설 담당자 약관</a> · 담당 해제를 원하시면 brainmedi1@gmail.com으로 알려 주세요.</p>
+    </div>`);
+  $("#openApply").onclick = () => PartnerApply.render($("#applyBox"), me, { title: "다른 시설 담당자 신청", onCancel: () => location.reload() });
 })();

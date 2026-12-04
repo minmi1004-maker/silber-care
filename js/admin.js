@@ -70,12 +70,14 @@
     <div class="stat-row" id="stats"></div>
     <div class="tabs" role="tablist">
       <button class="tab active" role="tab" data-tab="inquiries">문의</button>
+      <button class="tab" role="tab" data-tab="applications">담당자 신청</button>
       <button class="tab" role="tab" data-tab="reports">신고 후기</button>
       <button class="tab" role="tab" data-tab="reviews">전체 후기</button>
       <button class="tab" role="tab" data-tab="users">회원</button>
       <button class="tab" role="tab" data-tab="facility">시설 정보</button>
     </div>
     <section data-panel="inquiries"></section>
+    <section data-panel="applications" hidden></section>
     <section data-panel="reports" hidden></section>
     <section data-panel="reviews" hidden></section>
     <section data-panel="users" hidden></section>
@@ -101,6 +103,7 @@
     const tile = (label, n, sub = "") => `<div class="stat"><span>${label}</span><b>${n.toLocaleString("ko-KR")}</b>${sub ? `<small>${sub}</small>` : ""}</div>`;
     $("#stats").innerHTML =
       (data.inquiries_open != null ? tile("답변 필요 문의", data.inquiries_open, `전체 ${data.inquiries}건`) : "") +
+      (data.applications_pending != null ? tile("담당자 신청 심사", data.applications_pending) : "") +
       tile("신고된 후기", data.reported, data.hidden ? `숨김 ${data.hidden}개` : "") +
       tile("전체 후기", data.reviews, `오늘 +${data.reviews_today}`) +
       tile("회원", data.users, `오늘 +${data.users_today}`);
@@ -269,6 +272,87 @@
     } catch (e) {
       rows.innerHTML = `<p class="form-error">${esc(e.message)}${/준비/.test(e.message) ? " — Supabase에서 <code>supabase/05-inquiries.sql</code>을 먼저 실행해 주세요." : ""}</p>`;
     }
+  };
+
+  // 시설 담당자 신청 심사 (supabase/07-manager-applications.sql)
+  let appFilter = "pending";
+  const APP_STATUS = { pending: `<span class="badge-warn">심사 중</span>`, approved: `<span class="badge-ok">승인</span>`, rejected: `<span class="badge-warn">반려</span>` };
+  const TYPE_LABEL = (t) => SH.TYPES[t]?.label || "";
+  loaders.applications = async (refresh) => {
+    const box = panel("applications");
+    if (!box.dataset.ready) {
+      box.dataset.ready = "1";
+      box.innerHTML = `
+        <p class="muted small">사업자등록증의 상호·대표자·주소가 신청한 시설과 맞는지 확인하고 승인해 주세요. 직원이 신청했다면 필요 시 전화로 확인하세요.
+          승인하면 바로 그 시설의 담당자로 지정되고, 신청자에게 결과 메일이 가요.</p>
+        <div class="seg" role="radiogroup">
+          <button type="button" class="active" data-app-filter="pending">심사 중</button>
+          <button type="button" data-app-filter="">전체</button>
+        </div>
+        <div id="appRows"></div>`;
+      box.querySelector(".seg").onclick = (e) => {
+        const b = e.target.closest("[data-app-filter]");
+        if (!b) return;
+        appFilter = b.dataset.appFilter;
+        box.querySelectorAll("[data-app-filter]").forEach((x) => x.classList.toggle("active", x === b));
+        loaders.applications(true);
+      };
+      box.addEventListener("click", async (e) => {
+        const doc = e.target.closest("[data-doc]");
+        if (doc) {
+          const win = window.open("", "_blank");
+          const { data, error } = await c.storage.from("manager-docs").createSignedUrl(doc.dataset.doc, 300);
+          if (error || !data?.signedUrl) { win?.close(); alert("서류를 열지 못했어요"); return; }
+          if (win) win.location = data.signedUrl;
+          else doc.insertAdjacentHTML("afterend", ` <a href="${esc(data.signedUrl)}" target="_blank" rel="noopener">서류 열기</a>`);
+          return;
+        }
+        const dec = e.target.closest("[data-decide]");
+        if (!dec) return;
+        const approve = dec.dataset.decide === "approve";
+        let note = null;
+        if (approve) {
+          if (!confirm(`${dec.dataset.label} 신청을 승인할까요?\n바로 그 시설의 담당자로 지정돼요.`)) return;
+        } else {
+          note = prompt("반려 사유를 적어 주세요. 신청자에게 메일로 보내져요.\n(예: 사업자등록증의 상호가 신청한 시설과 달라요)");
+          if (note == null) return;
+          if (!note.trim()) return alert("반려 사유를 적어 주세요");
+        }
+        dec.disabled = true;
+        const { error } = await c.rpc("admin_decide_application", { p_id: Number(dec.dataset.id), p_approve: approve, p_note: note });
+        if (error) { alert(fail(error, "처리하지 못했어요")); dec.disabled = false; return; }
+        loadStats();
+        loaders.applications(true);
+      });
+    } else if (!refresh) return;
+    const rows = $("#appRows");
+    rows.innerHTML = `<p class="muted">불러오는 중…</p>`;
+    let q = c.from("manager_applications").select("*").order("created_at", { ascending: false }).limit(100);
+    if (appFilter) q = q.eq("status", appFilter);
+    const { data, error } = await q;
+    if (error) { rows.innerHTML = `<p class="form-error">${esc(fail(error, "불러오지 못했어요"))} — Supabase에서 <code>supabase/07-manager-applications.sql</code>을 먼저 실행해 주세요.</p>`; return; }
+    rows.innerHTML = data.length ? data.map((a) => {
+      const label = `${a.applicant_name} (${a.facility_name || a.facility_id})`;
+      const url = `facility.html?id=${encodeURIComponent(a.facility_id)}${a.region ? `&r=${encodeURIComponent(a.region)}` : ""}`;
+      return `
+      <div class="review">
+        <div class="review-head">${APP_STATUS[a.status] || ""} <b><a href="${url}" target="_blank" rel="noopener">${esc(a.facility_name || a.facility_id)}</a></b>
+          <span class="muted small">${esc(TYPE_LABEL(a.facility_type))} · ${esc(a.region || "")}</span></div>
+        <table class="info-table app-table">
+          <tr><th>신청자</th><td>${esc(a.applicant_name)} · ${esc(a.position)}</td></tr>
+          <tr><th>연락처</th><td><a href="tel:${esc(a.phone)}">${esc(a.phone)}</a> · ${esc(a.email)}</td></tr>
+          <tr><th>사업자등록번호</th><td>${esc(a.biz_no)}</td></tr>
+          <tr><th>사업자등록증</th><td><button class="btn-link" type="button" data-doc="${esc(a.doc_path)}">서류 보기 (새 창)</button></td></tr>
+          ${a.message ? `<tr><th>남긴 말</th><td>${esc(a.message).replace(/\n/g, "<br>")}</td></tr>` : ""}
+          <tr><th>신청·동의</th><td>${dt(a.created_at)} · 약관 ${esc(a.terms_version)} 동의</td></tr>
+          ${a.status !== "pending" ? `<tr><th>심사</th><td>${dt(a.decided_at)}${a.admin_note ? ` · ${esc(a.admin_note)}` : ""}</td></tr>` : ""}
+        </table>
+        <div class="admin-actions">
+          ${a.status !== "approved" ? `<button class="btn btn-primary" type="button" data-decide="approve" data-id="${a.id}" data-label="${esc(label)}">승인</button>` : ""}
+          ${a.status !== "rejected" ? `<button class="btn btn-danger" type="button" data-decide="reject" data-id="${a.id}" data-label="${esc(label)}">${a.status === "approved" ? "승인 취소(담당 해제)" : "반려"}</button>` : ""}
+        </div>
+      </div>`;
+    }).join("") : `<div class="empty-box"><p>${appFilter ? "심사할 신청이 없어요. 👍" : "아직 신청이 없어요."}</p></div>`;
   };
 
   // 시설 정보 (js/admin-facility.js)

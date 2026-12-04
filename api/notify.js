@@ -18,6 +18,28 @@ const same = (a, b) => {
 function message(b) {
   const fac = oneLine(b.facility_name, 80);
   const body = String(b.body || "").slice(0, 1000);
+  if (b.kind === "application") {
+    return {
+      subject: `[시니어 케어] 시설 담당자 신청 — ${fac}`,
+      text: `${fac} 시설 담당자 신청이 들어왔어요.\n\n신청자: ${oneLine(b.author, 30)} (${oneLine(b.position, 30)})\n\n` +
+        `사업자등록증을 확인하고 승인·반려해 주세요.\n심사하기: ${SITE}/admin (담당자 신청 탭)`,
+    };
+  }
+  if (b.kind === "approved") {
+    return {
+      subject: `[시니어 케어] ${fac} 시설 담당자 신청이 승인됐어요`,
+      text: `${oneLine(b.author, 30)}님, 안녕하세요.\n\n${fac} 시설 담당자 신청이 승인됐어요.\n` +
+        `이제 시설 담당자 페이지에서 고객 문의를 확인하고 답변할 수 있어요.\n\n시설 담당자 페이지: ${SITE}/partner\n\n` +
+        `시설 담당자 약관(${SITE}/partner-terms)을 꼭 지켜 주세요. 이 메일은 회신을 확인하지 않아요.`,
+    };
+  }
+  if (b.kind === "rejected") {
+    return {
+      subject: `[시니어 케어] ${fac} 시설 담당자 신청 결과 안내`,
+      text: `${oneLine(b.author, 30)}님, 안녕하세요.\n\n${fac} 시설 담당자 신청이 승인되지 않았어요.\n\n` +
+        `사유: ${String(b.body || "").slice(0, 500)}\n\n내용을 보완해 다시 신청할 수 있어요: ${SITE}/partner\n\n이 메일은 회신을 확인하지 않아요.`,
+    };
+  }
   if (b.kind === "answer") {
     const who = b.from_role === "facility" ? "시설 담당자" : "시니어 케어";
     return {
@@ -59,7 +81,7 @@ module.exports = async (req, res) => {
     // 담당자·관리자 여러 명에게 보낼 때는 서로의 주소가 보이지 않도록 숨은 참조로 보내요
     await transport.sendMail({
       from: `"시니어 케어" <${user}>`,
-      ...(b.kind === "answer" ? { to } : { to: user, bcc: to }),
+      ...(["answer", "approved", "rejected"].includes(b.kind) ? { to } : { to: user, bcc: to }),
       subject, text,
     });
     return res.status(200).json({ ok: true, sent: to.length });

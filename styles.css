@@ -462,3 +462,12 @@ main a.type-tab.active b { color: var(--primary); }
 }
 @media (max-width: 380px) { .logo { font-size: 15px; } .nav { font-size: 14px; } .nav-link { padding: 0 5px; } }
 @media (max-width: 330px) { .logo strong { display: none; } }
+
+/* ---------- 시설 담당자 신청 ---------- */
+.apply-form label.check { display: flex; gap: 10px; align-items: flex-start; font-weight: 400; color: var(--text); font-size: 15px; line-height: 1.55; }
+.apply-form label.check input { width: 22px; height: 22px; min-height: 22px; flex: none; margin-top: 2px; }
+.apply-form input[type=file] { padding: 8px; }
+.apply-picked { background: var(--primary-soft); border-radius: 10px; padding: 10px 12px; margin: 0; }
+.partner-more { margin-top: 28px; border-top: 1px solid var(--border); padding-top: 12px; display: grid; gap: 10px; }
+.app-table { margin: 8px 0; }
+.app-table th { width: 30%; }
