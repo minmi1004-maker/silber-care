@@ -22,6 +22,7 @@
 
     <section class="container section">
       <form class="region-search" id="searchForm" aria-label="지역 검색">
+        <label class="kw-field"><span>시설 이름·주소로 찾기 <small>(선택)</small></span><input id="kwInput" type="search" maxlength="40" enterkeyhint="search" autocomplete="off" placeholder="예: 행복, 효사랑, 해운대구" /></label>
         <label class="sido-field"><span>시·도</span><select id="sidoSel"><option value="">불러오는 중…</option></select></label>
         <fieldset class="sgg-field">
           <legend>시·군·구 <small>여러 곳을 함께 고를 수 있어요</small></legend>
@@ -32,7 +33,7 @@
           <button type="submit" class="btn btn-primary btn-lg">검색</button>
         </div>
       </form>
-      <p class="form-error" id="formError" hidden>시·도를 먼저 선택해 주세요.</p>
+      <p class="form-error" id="formError" hidden>시·도를 먼저 고르거나, 찾을 시설 이름을 적어 주세요.</p>
 
       <nav class="type-tabs" id="typeTabs" hidden aria-label="같은 지역의 돌봄 유형별 결과"></nav>
       <div class="result-bar" id="resultBar" hidden>

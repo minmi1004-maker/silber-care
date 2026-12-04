@@ -11,7 +11,11 @@
   // 방문요양·주야간보호·요양원은 한 번 검색하면 세 유형 결과를 탭으로 오갈 수 있어요
   const CARE = ["homecare", "daycare", "nursing"];
   // picks: 고른 지역 [{ sido, sgg }] — sgg가 ""이면 그 시·도 전체. 시·도를 바꿔도 유지되어 여러 시·도를 섞을 수 있어요.
-  const state = { sort: SILVER ? "name" : "grade", shown: PAGE, list: [], picks: [], searched: [], counts: {} };
+  const state = { sort: SILVER ? "name" : "grade", shown: PAGE, list: [], picks: [], searched: [], counts: {}, kw: "" };
+  const kwInput = $("#kwInput");
+  // 이름·주소 검색: 띄어쓰기·대소문자 무시
+  const norm = (t) => String(t || "").replace(/\s+/g, "").toLowerCase();
+  const kwMatch = (f, k) => !k || norm(f.name).includes(k) || norm(f.address).includes(k) || norm(`${f.region}${f.district || ""}`).includes(k);
   const sidoSel = $("#sidoSel"), sggBox = $("#sggBox"), picked = $("#picked"), form = $("#searchForm");
   const key = (p) => `${p.sido}|${p.sgg}`;
   const label = (p) => (p.sgg ? `${p.sido} ${p.sgg}` : `${p.sido} 전체`);
@@ -146,6 +150,7 @@
   const areaQuery = (picks) => {
     const q = new URLSearchParams();
     for (const p of picks) q.append("area", p.sgg ? `${p.sido} ${p.sgg}` : p.sido);
+    if (state.kw) q.set("q", state.kw);
     return q.toString();
   };
 
@@ -176,11 +181,11 @@
     $("#mapBar").hidden = !list.length;
     if (!list.length) $("#mapBox").hidden = true;
     else if (state.mapOn) paintMap(list.slice(0, state.shown));
-    $("#count").textContent = `${areaText(state.searched)} · ${SILVER ? "" : `${T.label} `}${list.length.toLocaleString()}곳`;
+    $("#count").textContent = `${areaText(state.searched)}${state.kw ? ` · "${state.kw}"` : ""} · ${SILVER ? "" : `${T.label} `}${list.length.toLocaleString()}곳`;
     if (!list.length) {
       box.innerHTML = `
         <div class="empty-box">
-          <p>선택한 지역에 등록된 업체가 없습니다.</p>
+          <p>${state.kw ? `"${esc(state.kw)}"(으)로 찾은 시설이 없어요. 이름 일부만 넣거나 지역을 바꿔 보세요.` : "선택한 지역에 등록된 업체가 없습니다."}</p>
           <button class="btn btn-outline" type="button" id="reselect">지역 다시 선택</button>
         </div>`;
       $("#reselect").onclick = () => { sidoSel.focus(); sidoSel.scrollIntoView({ behavior: "smooth", block: "center" }); };
@@ -264,9 +269,11 @@
 
   async function search({ scroll = true, instant = false } = {}) {
     let picks = state.picks;
+    const kwText = kwInput ? kwInput.value.trim() : "";
+    const k = norm(kwText);
     if (!picks.length) {
       const sido = sidoSel.value;
-      if (!sido && !SILVER) {
+      if (!sido && !SILVER && !k) {
         $("#formError").hidden = false;
         sidoSel.focus();
         return;
@@ -276,9 +283,14 @@
     $("#formError").hidden = true;
     const sidos = [...new Set(picks.map((p) => p.sido))];
     const inArea = (f) => picks.some((p) => p.sido === f.region && (!p.sgg || p.sgg === f.district));
+    // 지역 없이 이름만 검색하면 전국에서 찾아요 (노인돌봄은 시·도 파일을 모두 내려받음)
+    const allSidos = picks.length || SILVER ? null : await SH.regionsFor(type);
+    if (allSidos) $("#count").textContent = "전국에서 찾는 중…";
     const find = async (t) => {
-      const pool = picks.length ? (await Promise.all(sidos.map((s) => SH.facilitiesFor(t, s)))).flat() : await SH.facilitiesFor(t, "");
-      return picks.length ? pool.filter(inArea) : pool;
+      const pool = picks.length ? (await Promise.all(sidos.map((s) => SH.facilitiesFor(t, s)))).flat()
+        : allSidos ? (await Promise.all(allSidos.map((s) => SH.facilitiesFor(t, s)))).flat()
+        : await SH.facilitiesFor(t, "");
+      return (picks.length ? pool.filter(inArea) : pool).filter((f) => kwMatch(f, k));
     };
     if (SILVER) {
       state.list = await find(type);
@@ -289,6 +301,7 @@
       state.list = lists[CARE.indexOf(type)];
     }
     state.searched = picks;
+    state.kw = kwText;
     state.shown = PAGE;
     const q = areaQuery(picks);
     history.replaceState(null, "", `${location.pathname}${q ? `?${q}` : ""}`);
@@ -338,6 +351,7 @@
   await onSido(sidoSel.value);
   paintPicked();
   // 유형 탭을 눌러 들어온 경우(#typeTabs) 결과 위치로 바로 이동
+  if (kwInput && p.get("q")) kwInput.value = p.get("q").slice(0, 40);
   const fromTab = location.hash === "#typeTabs";
-  if (state.picks.length || SILVER) await search({ scroll: fromTab, instant: true });
+  if (state.picks.length || SILVER || (kwInput && kwInput.value.trim())) await search({ scroll: fromTab, instant: true });
 })();

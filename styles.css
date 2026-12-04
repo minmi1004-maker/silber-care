@@ -172,11 +172,11 @@ h3.section-title { font-size: 20px; margin-top: 28px; }
   background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px;
 }
 /* 시·도 지도 선택 (js/kr-map.js) */
-.region-search.with-map { grid-template-columns: minmax(240px, 340px) 1fr; column-gap: 28px; align-items: start; }
+.region-search.with-map { grid-template-columns: minmax(280px, 430px) 1fr; column-gap: 28px; align-items: start; }
 .region-search.with-map > :not(.kr-map) { grid-column: 2; }
-.region-search.with-map > .kr-map { grid-column: 1; grid-row: 1 / span 3; }
+.region-search.with-map > .kr-map { grid-column: 1; grid-row: 1 / span 4; }
 .kr-map { position: relative; margin: 0; }
-.kr-map svg { display: block; width: 100%; height: auto; max-height: 460px; overflow: visible; }
+.kr-map svg { display: block; width: 100%; height: auto; max-height: 560px; overflow: visible; }
 .kr-region { fill: #ecdcc8; stroke: var(--card); stroke-width: 1.2; stroke-linejoin: round; cursor: pointer; transition: fill .18s; outline: none; }
 .kr-region.picked { fill: #c9a988; }
 .kr-region.hover, .kr-region:focus-visible { fill: var(--accent); }
@@ -200,8 +200,15 @@ h3.section-title { font-size: 20px; margin-top: 28px; }
 @media (max-width: 760px) {
   .region-search.with-map { grid-template-columns: 1fr; }
   .region-search.with-map > :not(.kr-map), .region-search.with-map > .kr-map { grid-column: 1; grid-row: auto; }
-  .kr-map svg { max-height: 320px; }
+  .kr-map svg { max-height: 400px; }
 }
+.kw-field { display: grid; gap: 6px; font-weight: 600; max-width: 520px; }
+.kw-field small { font-weight: 400; color: var(--muted); font-size: 14px; }
+.kw-field input {
+  min-height: 52px; font: inherit; padding: 10px 14px 10px 42px; border: 1.5px solid var(--border); border-radius: 10px; color: var(--text);
+  background: var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%23715b4f' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='8.5' cy='8.5' r='6'/%3E%3Cpath d='m13 13 5 5'/%3E%3C/svg%3E") no-repeat 14px center;
+}
+.kw-field input:focus { border-color: var(--primary); outline: none; box-shadow: 0 0 0 3px var(--primary-soft); }
 .sido-field { display: grid; gap: 6px; font-weight: 600; max-width: 360px; }
 .sgg-field { border: 0; padding: 0; margin: 0; min-width: 0; }
 .sgg-field legend { font-weight: 600; padding: 0; margin-bottom: 8px; }
