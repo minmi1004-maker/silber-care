@@ -7,5 +7,5 @@ window.SUPABASE_CONFIG = {
   url: "https://bekmkpgohtbjcnrpnuyf.supabase.co",
   anonKey: "sb_publishable_SSB6H294FVDsTbs3-P75uQ_gLGkPsEk",
   // 카카오 로그인: Supabase 대시보드에서 Kakao 로그인을 켠 뒤 true 로 바꾸세요 (그전에는 버튼이 숨겨져요)
-  kakaoLogin: false,
+  kakaoLogin: true,
 };

@@ -47,13 +47,13 @@
 - Supabase publishable 키, 카카오 JS 키(`js/common.js`)는 브라우저 공개용이라 코드에 있어도 됨. service_role 키는 넣지 않는다.
 - `scripts/out/`, `.env*`, `.vercel`은 `.gitignore` 처리됨.
 
-## 로그인 설정 (Supabase 대시보드에서 사용자가 직접) — 1~4 완료(2026-12-04), 5 카카오 남음
+## 로그인 설정 (Supabase 대시보드에서 사용자가 직접) — 1~5 완료(2026-12-04)
 1. SQL Editor에서 `supabase/02-login-spam-report.sql` 실행
 2. Authentication > URL Configuration: Site URL `https://silber-care-theta.vercel.app`, Redirect URLs에 `https://silber-care-theta.vercel.app/**` 추가
 3. 실제 서비스용 메일 발송(SMTP) 연결 — 기본 메일은 팀원 주소로만 가고, SMTP를 연결해야 메일 양식도 고칠 수 있음
    현재: Gmail SMTP(smtp.gmail.com:465, 앱 비밀번호, 하루 500통). 정식 도메인을 사면 Resend 등으로 교체 예정
 4. Authentication > Emails > Templates의 "Confirm sign up"과 "Magic link or OTP" 두 양식에 `{{ .Token }}`(인증번호) 넣기
-5. 카카오: Kakao Developers 앱 등록 → Supabase Authentication > Providers > Kakao에 REST API 키·Client Secret 입력,
+5. 카카오: Kakao Developers에 "시니어 케어" 전용 앱 새로 등록(다른 사업 앱과 분리, 개인 개발자 비즈 앱 전환 — 이메일 동의항목 때문) → Supabase Authentication > Providers > Kakao에 REST API 키·Client Secret 입력,
    카카오 Redirect URI에 `https://bekmkpgohtbjcnrpnuyf.supabase.co/auth/v1/callback` 등록 → `config.js`의 `kakaoLogin: true`
 
 ## 진행 상황 (2026-12-04 기준)
@@ -68,14 +68,14 @@
 - 후기 로그인(이메일 인증번호), 스팸 방지, 신고 (2026-12-04 배포, 휴대폰에서 로그인·작성·삭제·스팸 차단 확인 완료)
   - 쓰기·신고는 로그인한 사람만. 한 시설 1개, 하루 5개, 주소·전화번호·반복 글자·같은 글 차단 (DB 트리거)
   - 신고 3건이면 자동 숨김(`reviews.hidden`), 본인 후기 삭제 가능, 수정 불가
-  - 카카오 로그인 코드는 준비됨. 버튼은 `config.js`의 `kakaoLogin: true` 일 때만 보임 (카카오 설정 전이라 꺼 둠)
+  - 카카오 로그인: 2026-12-04 설정 완료, 버튼 켬(`config.js`의 `kakaoLogin: true`)
   - 신고 기능은 다른 계정으로 아직 확인 안 함
 
 ### 다음 할 일 (우선순위 순)
 1. 관리자 페이지: 시설 정보(가격·홈페이지·연락처·사진 등) 입력·수정
 2. 시설 정보 받기: 입점 시설이 직접 정보를 보내는 방법(입력 양식 또는 시설 전용 페이지)
 3. 시설 연락처(이메일) 수집 → 관리자 페이지 완성 후 단체 메일로 정보 제공 요청
-4. 카카오 로그인 설정 (위 "로그인 설정" 5번)
+4. 카카오 지도 키를 "시니어 케어" 앱의 JavaScript 키로 교체 (지금은 기존 앱 키, `js/common.js`)
 5. 공공데이터 정기 갱신 방법 마련
 6. 실제 휴대폰 화면 점검, 상세조회 API 오류 점검
 
