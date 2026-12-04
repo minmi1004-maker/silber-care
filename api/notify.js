@@ -42,7 +42,8 @@ module.exports = async (req, res) => {
   if (!process.env.NOTIFY_SECRET || !same(req.headers["x-notify-secret"], process.env.NOTIFY_SECRET)) {
     return res.status(401).json({ error: "unauthorized" });
   }
-  const user = process.env.GMAIL_USER, pass = process.env.GMAIL_APP_PASSWORD;
+  // 앞뒤 공백·앱 비밀번호 사이 띄어쓰기는 지워요 (Google은 "abcd efgh ..." 처럼 보여줘요)
+  const user = (process.env.GMAIL_USER || "").trim(), pass = (process.env.GMAIL_APP_PASSWORD || "").replace(/\s+/g, "");
   if (!user || !pass) return res.status(500).json({ error: "mail not configured" });
 
   const b = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {};
@@ -50,7 +51,10 @@ module.exports = async (req, res) => {
   if (!to.length) return res.status(400).json({ error: "no recipients" });
 
   const { subject, text } = message(b);
-  const transport = nodemailer.createTransport({ host: "smtp.gmail.com", port: 465, secure: true, auth: { user, pass } });
+  const transport = nodemailer.createTransport({
+    host: "smtp.gmail.com", port: 465, secure: true, auth: { user, pass },
+    connectionTimeout: 8000, greetingTimeout: 8000, socketTimeout: 8000,
+  });
   try {
     // 담당자·관리자 여러 명에게 보낼 때는 서로의 주소가 보이지 않도록 숨은 참조로 보내요
     await transport.sendMail({
@@ -60,7 +64,9 @@ module.exports = async (req, res) => {
     });
     return res.status(200).json({ ok: true, sent: to.length });
   } catch (e) {
-    console.error("notify mail failed", e.message);
-    return res.status(502).json({ error: "mail failed" });
+    console.error("notify mail failed", e.code, e.responseCode, e.message);
+    // 원인 확인용: 오류 종류만 돌려줘요 (비밀번호 등은 담기지 않아요)
+    // EAUTH/535 = Gmail 주소·앱 비밀번호가 맞지 않음, ETIMEDOUT/ESOCKET/ECONNECTION = 연결 실패
+    return res.status(502).json({ error: "mail failed", code: e.code || null, smtp: e.responseCode || null });
   }
 };
