@@ -117,6 +117,31 @@
     : `기본정보 출처: 공공데이터포털 「한국사회보장정보원_사회복지시설정보서비스」${typeof SILVER_DATA_UPDATED !== "undefined" ? ` (${SILVER_DATA_UPDATED} 수집)` : ""}.`;
 
   const infoNote = f.info ? ` 연락처·소개·사진${f.type === "silver" && f.info.prices ? "·가격" : ""} 등 일부 정보는 시니어 케어가 시설에서 받아 입력했어요 (${f.info.updated_at.slice(0, 10)} 수정).` : "";
+  // ---------- 시설 소개 (시설에서 받은 사진·소개글): 기본 정보와 이용 정보 사이 ----------
+  const photos = f.photos || [];
+  const headline = typeof f.extra?.headline === "string" ? f.extra.headline.trim() : "";
+  const tags = (Array.isArray(f.extra?.tags) ? f.extra.tags : []).filter((t) => typeof t === "string" && t.trim()).slice(0, 8);
+  const introText = f.info?.intro ? String(f.info.intro).trim() : "";
+  const introSection = photos.length || introText || headline || tags.length ? `
+    <div class="fi">
+      <div class="fi-head"><h2 class="section-title">시설 소개</h2><span class="fi-tag">✔ 업체 제공</span></div>
+      ${photos.length ? `
+      <div class="fi-wrap"><div class="fi-gallery g${Math.min(photos.length, 5)}" aria-label="시설 사진 ${photos.length}장">
+        ${photos.map((u, i) => `<button type="button" class="fi-ph" data-ph="${i}" aria-label="사진 ${i + 1} 크게 보기">
+          <img src="${esc(u)}" alt="${esc(f.name)} 사진 ${i + 1}" ${i ? `loading="lazy"` : ""} />
+          ${i === 4 && photos.length > 5 ? `<span class="fi-more">+${photos.length - 5}<small>사진 모두 보기</small></span>` : ""}
+        </button>`).join("")}
+      </div>${photos.length > 1 ? `<span class="fi-count"><span class="fi-cd">📷 사진 ${photos.length}장</span><span class="fi-cm">📷 <b>1</b> / ${photos.length}</span></span>` : ""}</div>
+      ${photos.length > 1 ? `<div class="fi-thumbs">${photos.map((u, i) => `<button type="button" data-th="${i}" class="${i ? "" : "on"}" aria-label="사진 ${i + 1}"><img src="${esc(u)}" alt="" loading="lazy" /></button>`).join("")}</div>` : ""}` : ""}
+      ${introText || headline || tags.length ? `
+      <div class="fi-text">
+        ${headline ? `<h3>${esc(headline)}</h3>` : ""}
+        ${introText ? introText.split(/\n{2,}/).map((para) => `<p>${esc(para).replace(/\n/g, "<br>")}</p>`).join("") : ""}
+        ${tags.length ? `<ul class="fi-points">${tags.map((t) => `<li>${esc(t.trim())}</li>`).join("")}</ul>` : ""}
+      </div>` : ""}
+      <p class="fi-src">이 소개와 사진은 시설에서 제공한 내용이에요. 실제와 다를 수 있으니 이용 전에 문의로 확인해 주세요.</p>
+    </div>` : "";
+
   main.innerHTML = `
     <p class="crumb"><a href="index.html">홈</a> › ${f.type === "silver" ? "" : `<a href="care.html">노인돌봄</a> › `}<a href="${listUrl}">${T.label}</a> › 상세</p>
     <div class="detail-head">
@@ -131,8 +156,6 @@
         <button class="btn btn-outline btn-lg" id="addCompare" type="button"></button>
       </div>
     </div>
-    ${f.photos?.length ? `<div class="photo-strip" aria-label="시설 사진">${f.photos.map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="${esc(f.name)} 사진 ${i + 1}" loading="lazy" /></a>`).join("")}</div>` : ""}
-    ${f.intro ? `<div class="intro-box"><h2 class="section-title">시설 소개</h2><p>${esc(f.intro).replace(/\n/g, "<br>")}</p></div>` : ""}
     ${f.address ? `<div class="map-box map-detail" id="detailMap" aria-label="${esc(f.name)} 위치 지도"><p class="map-msg">지도를 불러오는 중…</p></div>` : ""}
 
     <div class="tabs" role="tablist">
@@ -144,6 +167,7 @@
     <section data-panel="info">
       <h2 class="section-title">기본 정보</h2>
       <table class="info-table">${baseRows.join("")}</table>
+      ${introSection}
       <h2 class="section-title">${T.label} 이용 정보</h2>
       <table class="info-table">${typeRows[f.type]().join("")}${extraRows.join("")}</table>
       <p class="muted small">"${CHECK}"는 아직 확인된 정보가 없다는 뜻이에요. 이용 전에 시설에 직접 문의해 주세요.</p>
@@ -442,6 +466,8 @@
   renderAuth();
 
   // ---------- 비교 담기 (같은 유형끼리, 최대 3곳) ----------
+  if (photos.length) mountGallery(main.querySelector(".fi"), photos, f.name);
+
   const cmpBtn = $("#addCompare");
   if (cmpBtn) {
     const inCmp = () => SH.compareList(f.type).includes(f.id);
@@ -482,3 +508,88 @@
     }
   }
 })();
+
+// 시설 사진: 컴퓨터는 큰 사진 + 작은 사진 4장, 휴대폰은 옆으로 넘기기. 누르면 크게 보기
+function mountGallery(box, photos, name) {
+  const gal = box.querySelector(".fi-gallery"), thumbs = box.querySelectorAll("[data-th]"), counter = box.querySelector(".fi-count b");
+  const mark = (i) => {
+    if (counter) counter.textContent = i + 1;
+    thumbs.forEach((t, k) => t.classList.toggle("on", k === i));
+    const t = thumbs[i], row = t?.parentElement; // 작은 사진 줄만 옆으로 움직여요 (화면 전체는 그대로)
+    if (t && (t.offsetLeft < row.scrollLeft || t.offsetLeft + t.offsetWidth > row.scrollLeft + row.clientWidth)) row.scrollLeft = t.offsetLeft - row.clientWidth / 2;
+  };
+  let tick = 0;
+  gal.addEventListener("scroll", () => {
+    cancelAnimationFrame(tick);
+    tick = requestAnimationFrame(() => mark(Math.round(gal.scrollLeft / gal.clientWidth)));
+  }, { passive: true });
+  thumbs.forEach((t) => t.addEventListener("click", () => {
+    const i = +t.dataset.th;
+    if (getComputedStyle(gal).display === "flex") gal.scrollTo({ left: i * gal.clientWidth, behavior: "smooth" });
+    else openLightbox(photos, i, name);
+    mark(i);
+  }));
+  gal.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-ph]");
+    if (b) openLightbox(photos, +b.dataset.ph, name);
+  });
+}
+
+function openLightbox(photos, start, name) {
+  const esc = (x) => String(x).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const back = document.activeElement;
+  const lb = document.createElement("div");
+  lb.className = "lb";
+  lb.setAttribute("role", "dialog");
+  lb.setAttribute("aria-modal", "true");
+  lb.setAttribute("aria-label", `${name} 사진 크게 보기`);
+  lb.innerHTML = `
+    <div class="lb-top"><span class="lb-num"></span><button type="button" class="lb-x" aria-label="닫기">✕</button></div>
+    <div class="lb-stage">
+      ${photos.length > 1 ? `<button type="button" class="lb-nav lb-prev" aria-label="이전 사진">‹</button>` : ""}
+      <img class="lb-img" alt="" />
+      ${photos.length > 1 ? `<button type="button" class="lb-nav lb-next" aria-label="다음 사진">›</button>` : ""}
+    </div>
+    ${photos.length > 1 ? `<div class="lb-thumbs">${photos.map((u, i) => `<button type="button" data-i="${i}" aria-label="사진 ${i + 1}"><img src="${esc(u)}" alt="" /></button>`).join("")}</div>` : ""}`;
+  document.body.appendChild(lb);
+  document.body.classList.add("lb-open");
+  const img = lb.querySelector(".lb-img");
+  let i = start;
+  const show = (n) => {
+    i = (n + photos.length) % photos.length;
+    img.src = photos[i];
+    img.alt = `${name} 사진 ${i + 1}`;
+    lb.querySelector(".lb-num").textContent = `사진 ${i + 1} / ${photos.length}`;
+    lb.querySelectorAll("[data-i]").forEach((t) => t.classList.toggle("on", +t.dataset.i === i));
+    lb.querySelector(`[data-i="${i}"]`)?.scrollIntoView({ block: "nearest", inline: "center" });
+  };
+  const close = () => {
+    lb.remove();
+    document.body.classList.remove("lb-open");
+    document.removeEventListener("keydown", onKey);
+    back?.focus?.();
+  };
+  const onKey = (e) => {
+    if (e.key === "Escape") close();
+    else if (e.key === "ArrowLeft") show(i - 1);
+    else if (e.key === "ArrowRight") show(i + 1);
+  };
+  document.addEventListener("keydown", onKey);
+  lb.addEventListener("click", (e) => {
+    if (e.target.closest(".lb-x") || e.target === lb || e.target.classList.contains("lb-stage")) close();
+    else if (e.target.closest(".lb-prev")) show(i - 1);
+    else if (e.target.closest(".lb-next")) show(i + 1);
+    else if (e.target.closest("[data-i]")) show(+e.target.closest("[data-i]").dataset.i);
+  });
+  // 휴대폰: 손가락으로 옆으로 밀면 다음·이전 사진
+  let x0 = null;
+  img.addEventListener("touchstart", (e) => { x0 = e.touches[0].clientX; }, { passive: true });
+  img.addEventListener("touchend", (e) => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0;
+    if (Math.abs(dx) > 40) show(dx < 0 ? i + 1 : i - 1);
+    x0 = null;
+  });
+  show(start);
+  lb.querySelector(".lb-x").focus();
+}

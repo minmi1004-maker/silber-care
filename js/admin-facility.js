@@ -166,8 +166,13 @@ window.AdminFacility = (() => {
 
       <form id="facForm" class="fac-form" onsubmit="return false">
         <fieldset>
-          <legend>기본 정보</legend>
-          <label>시설 소개<textarea name="intro" rows="4" maxlength="2000" placeholder="시설의 특징, 분위기, 강점 등">${txt(row?.intro)}</textarea></label>
+          <legend>시설 소개</legend>
+          <label>한 줄 제목 <span class="muted small">(소개글 위에 크게 나와요, 40자까지)</span>
+            <input name="headline" maxlength="40" value="${txt(X.headline)}" placeholder="예: 도심 속 숲세권, 건강하고 활기찬 일상" /></label>
+          <label>시설 소개<textarea name="intro" rows="6" maxlength="2000" placeholder="시설의 특징, 분위기, 강점 등. 빈 줄을 넣으면 문단이 나뉘어요">${txt(row?.intro)}</textarea></label>
+          <label>특징 태그 <span class="muted small">(쉼표로 나눠 최대 8개, 하나에 15자까지)</span>
+            <input name="tags" maxlength="200" value="${txt((Array.isArray(X.tags) ? X.tags : []).join(", "))}" placeholder="예: 단지 내 산책로, 대학병원 협약, 하루 3식 제공" /></label>
+          <p class="muted small">한 줄 제목·소개·특징 태그·사진은 시설 상세 화면의 "기본 정보"와 "이용 정보" 사이에 "시설 소개"로 보여요.</p>
         </fieldset>
 
         <fieldset>
@@ -392,6 +397,13 @@ window.AdminFacility = (() => {
       row.extra = extra;
       row.prices = null;
     }
+    // 한 줄 제목·특징 태그는 extra 안에 함께 저장해요 (실버타운·노인돌봄 모두)
+    row.extra = { ...row.extra };
+    delete row.extra.headline; delete row.extra.tags;
+    const headline = clean(fd.get("headline"));
+    if (headline) row.extra.headline = headline.slice(0, 40);
+    const tags = [...new Set(String(fd.get("tags") || "").split(/[,，\n]/).map((t) => t.trim().slice(0, 15)).filter(Boolean))].slice(0, 8);
+    if (tags.length) row.extra.tags = tags;
     const btn = $("#facSave");
     btn.disabled = true; btn.textContent = "저장 중…";
     const { error } = await ctx.c.from("facility_info").upsert(row);
