@@ -144,8 +144,6 @@ window.AdminFacility = (() => {
         <fieldset>
           <legend>기본 정보</legend>
           <label>전화번호<input name="phone" value="${txt(row?.phone)}" placeholder="${txt(f.phone || "예: 02-123-4567")}" maxlength="30" inputmode="tel" /></label>
-          <label>홈페이지<input name="homepage" value="${txt(row?.homepage)}" placeholder="https://" maxlength="300" inputmode="url" /></label>
-          <label>이메일<input name="email" value="${txt(row?.email)}" placeholder="시설 담당자 이메일 (사이트에 공개돼요)" maxlength="200" inputmode="email" /></label>
           <label>시설 소개<textarea name="intro" rows="4" maxlength="2000" placeholder="시설의 특징, 분위기, 강점 등">${txt(row?.intro)}</textarea></label>
         </fieldset>
 
@@ -294,17 +292,16 @@ window.AdminFacility = (() => {
     const err = $("#facError");
     err.hidden = true;
     $("#facOk").hidden = true;
-    const homepage = clean(fd.get("homepage")), email = clean(fd.get("email"));
     const fix = (u) => (u && !/^https?:\/\//i.test(u) ? `https://${u}` : u);
     const row = {
       ...baseRow(),
       phone: clean(fd.get("phone")),
-      homepage: fix(homepage),
-      email,
+      // 홈페이지·이메일은 받지 않아요 (고객 문의는 우리 플랫폼으로). 예전에 넣은 값도 저장할 때 지워요
+      homepage: null,
+      email: null,
       intro: clean(fd.get("intro")),
       photos: cur.photos,
     };
-    if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { err.textContent = "이메일 주소 형식을 확인해 주세요"; err.hidden = false; return; }
     if (cur.f.type === "silver") {
       const p = readPrices();
       if (p.source) p.source = fix(p.source);
@@ -331,7 +328,7 @@ window.AdminFacility = (() => {
     if (error) {
       err.hidden = false;
       err.scrollIntoView({ block: "center" });
-      err.textContent = /homepage/.test(error.message) ? "홈페이지 주소를 확인해 주세요 (https:// 로 시작)" : /email/.test(error.message) ? "이메일 주소를 확인해 주세요" : ctx.fail(error, "저장하지 못했어요");
+      err.textContent = ctx.fail(error, "저장하지 못했어요");
       err.hidden = false;
       return;
     }

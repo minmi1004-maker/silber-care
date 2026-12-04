@@ -101,7 +101,6 @@
     row("주차", val(D?.parking)),
   ] : [];
 
-  const homepage = [f.homepage, D?.homepage].find((u) => /^https?:\/\//i.test(u || ""));
   // 실버타운 기본 정보: 주소·설립·운영
   const baseRows = f.type === "silver" ? [
     row("주소", val(f.address)),
@@ -113,8 +112,6 @@
     row(f.source === "nhis" ? "장기요양기관 지정" : "설립", f.established ? `${f.established}년` : val(null)),
     f.type !== "silver" ? row("정기평가 등급", f.grade ? SH.gradeText(f) : "평가 전 또는 공개 등급 없음", "국민건강보험공단") : "",
     f.operator ? row("운영", esc(f.operator)) : "",
-    row("홈페이지", homepage ? `<a href="${esc(homepage)}" target="_blank" rel="noopener">${esc(homepage.replace(/^https?:\/\//, "").replace(/\/$/, ""))}</a>` : val(null)),
-    ...(f.email ? [row("이메일", `<a href="mailto:${esc(f.email)}">${esc(f.email)}</a>`)] : []),
   ];
 
   const sourceNote = f.source === "nhis"

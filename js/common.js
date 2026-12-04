@@ -105,7 +105,7 @@ const SH = (() => {
   function applyInfo(f, info) {
     if (!f || !info) return f;
     const o = { ...f, info, photos: safePhotos(info.photos), extra: info.extra || {} };
-    for (const k of ["phone", "homepage", "email", "intro"]) if (info[k]) o[k] = info[k];
+    for (const k of ["phone", "intro"]) if (info[k]) o[k] = info[k];
     if (info.prices && typeof window.buildSilverPrice === "function") o.plans = window.buildSilverPrice(info.prices);
     return o;
   }
