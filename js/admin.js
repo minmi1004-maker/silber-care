@@ -69,12 +69,14 @@
     </div>
     <div class="stat-row" id="stats"></div>
     <div class="tabs" role="tablist">
-      <button class="tab active" role="tab" data-tab="reports">신고 후기</button>
+      <button class="tab active" role="tab" data-tab="inquiries">문의</button>
+      <button class="tab" role="tab" data-tab="reports">신고 후기</button>
       <button class="tab" role="tab" data-tab="reviews">전체 후기</button>
       <button class="tab" role="tab" data-tab="users">회원</button>
       <button class="tab" role="tab" data-tab="facility">시설 정보</button>
     </div>
-    <section data-panel="reports"></section>
+    <section data-panel="inquiries"></section>
+    <section data-panel="reports" hidden></section>
     <section data-panel="reviews" hidden></section>
     <section data-panel="users" hidden></section>
     <section data-panel="facility" hidden></section>`;
@@ -98,6 +100,7 @@
     if (error) { $("#stats").innerHTML = `<p class="form-error">${esc(fail(error, "현황을 불러오지 못했어요"))}</p>`; return; }
     const tile = (label, n, sub = "") => `<div class="stat"><span>${label}</span><b>${n.toLocaleString("ko-KR")}</b>${sub ? `<small>${sub}</small>` : ""}</div>`;
     $("#stats").innerHTML =
+      (data.inquiries_open != null ? tile("답변 필요 문의", data.inquiries_open, `전체 ${data.inquiries}건`) : "") +
       tile("신고된 후기", data.reported, data.hidden ? `숨김 ${data.hidden}개` : "") +
       tile("전체 후기", data.reviews, `오늘 +${data.reviews_today}`) +
       tile("회원", data.users, `오늘 +${data.users_today}`);
@@ -197,13 +200,13 @@
           <input name="q" placeholder="이메일·이름 검색 (탈퇴 요청 메일의 주소로 찾기)" />
           <button class="btn btn-primary" type="submit">검색</button>
         </form>
-        <p class="muted small">탈퇴 처리를 하면 그 회원의 후기·신고와 계정이 모두 삭제돼요. 되돌릴 수 없어요.</p>
+        <p class="muted small">탈퇴 처리를 하면 그 회원의 후기·신고·문의와 계정이 모두 삭제돼요. 되돌릴 수 없어요.</p>
         <div id="userRows"></div>`;
       $("#userSearch").onsubmit = (e) => { e.preventDefault(); userQuery = e.target.q.value.trim(); userShown = PAGE; loaders.users(true); };
       box.addEventListener("click", async (e) => {
         const b = e.target.closest("[data-del-user]");
         if (!b) return;
-        if (!confirm(`${b.dataset.label} 회원을 탈퇴 처리할까요?\n후기·신고·계정이 모두 삭제되고 되돌릴 수 없어요.`)) return;
+        if (!confirm(`${b.dataset.label} 회원을 탈퇴 처리할까요?\n후기·신고·문의·계정이 모두 삭제되고 되돌릴 수 없어요.`)) return;
         b.disabled = true;
         const { error } = await c.rpc("admin_delete_user", { p_user_id: b.dataset.delUser });
         if (error) { alert(fail(error, "탈퇴 처리하지 못했어요")); b.disabled = false; return; }
@@ -233,9 +236,44 @@
     if (more) more.onclick = () => { userShown += PAGE; loaders.users(true); };
   };
 
+  // 문의 (js/inquiry.js) — 담당자가 없는 시설의 문의는 관리자가 답변해요
+  let inqFilter = "open";
+  loaders.inquiries = async (refresh, openId) => {
+    const box = panel("inquiries");
+    if (!box.dataset.ready) {
+      box.dataset.ready = "1";
+      box.innerHTML = `
+        <p class="muted small">고객이 시설 화면에서 남긴 문의예요. 시설 담당자가 지정된 시설은 담당자가 <a href="partner.html" target="_blank">시설 담당자 페이지</a>에서 답변해요.
+          관리자가 답변하면 "시니어 케어" 이름으로 보여요. 담당자 지정: [시설 정보] 탭에서 시설을 고른 뒤 맨 아래 "시설 담당자".</p>
+        <div class="seg" role="radiogroup">
+          <button type="button" class="active" data-inq-filter="open">답변 필요</button>
+          <button type="button" data-inq-filter="">전체</button>
+        </div>
+        <div id="inqRows"></div>`;
+      box.querySelector(".seg").onclick = (e) => {
+        const b = e.target.closest("[data-inq-filter]");
+        if (!b) return;
+        inqFilter = b.dataset.inqFilter;
+        box.querySelectorAll("[data-inq-filter]").forEach((x) => x.classList.toggle("active", x === b));
+        loaders.inquiries(true);
+      };
+      Inquiry.bindReplies(box, (id) => { loadStats(); return loaders.inquiries(true, id); });
+    } else if (!refresh) return;
+    const rows = $("#inqRows");
+    try {
+      const list = await Inquiry.list({ status: inqFilter || undefined, limit: 100 });
+      const sent = openId && !list.some((i) => i.id === openId) ? `<p class="save-ok">✅ 답변을 보냈어요. [전체]에서 다시 볼 수 있어요.</p>` : "";
+      rows.innerHTML = sent + (list.length
+        ? list.map((i) => Inquiry.card(i, "admin", { open: i.id === openId })).join("")
+        : `<div class="empty-box"><p>${inqFilter ? "답변할 문의가 없어요. 👍" : "아직 문의가 없어요."}</p></div>`);
+    } catch (e) {
+      rows.innerHTML = `<p class="form-error">${esc(e.message)}${/준비/.test(e.message) ? " — Supabase에서 <code>supabase/05-inquiries.sql</code>을 먼저 실행해 주세요." : ""}</p>`;
+    }
+  };
+
   // 시설 정보 (js/admin-facility.js)
   loaders.facility = (refresh) => window.AdminFacility.open(panel("facility"), { c, fail, dt, refresh });
 
   loadStats();
-  showTab("reports");
+  showTab("inquiries");
 })();

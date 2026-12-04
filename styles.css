@@ -427,3 +427,26 @@ main a.type-tab.active b { color: var(--primary); }
 .save-ok { color: var(--primary-dark); font-weight: 700; }
 .admin .tabs { overflow-x: auto; }
 .admin .tab { white-space: nowrap; flex: none; padding-left: 12px; padding-right: 12px; }
+
+/* ---------- 문의하기 ---------- */
+.inquiry { border: 1px solid var(--border); border-radius: 12px; background: #fff; margin-bottom: 10px; }
+.inquiry > summary { list-style: none; cursor: pointer; padding: 12px 14px; display: grid; gap: 4px; }
+.inquiry > summary::-webkit-details-marker { display: none; }
+.inquiry > summary::after { content: "펼치기 ▾"; font-size: 13px; color: var(--muted); }
+.inquiry[open] > summary::after { content: "접기 ▴"; }
+.inq-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.inq-preview { color: var(--text); }
+.inquiry > :not(summary) { margin-left: 14px; margin-right: 14px; }
+.msgs { display: grid; gap: 8px; margin-bottom: 10px; }
+.msg { border-radius: 10px; padding: 10px 12px; background: #f4f6f5; }
+.msg p { margin: 4px 0 0; white-space: normal; word-break: break-word; }
+.msg-facility, .msg-admin { background: var(--primary-soft); }
+.msg-head { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; }
+.reply-form { display: grid; gap: 8px; padding-bottom: 14px; }
+.reply-form textarea { font: inherit; padding: 8px 10px; border: 1.5px solid var(--border); border-radius: 8px; width: 100%; }
+.reply-form .btn { justify-self: start; }
+.badge-ok { display: inline-block; font-size: 13px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #e3f4ea; color: #1e6b41; }
+.mgr-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.btn-link.danger { color: #b3261e; }
+#inquiryForm label.check { display: flex; gap: 8px; align-items: flex-start; font-weight: 400; }
+#inquiryForm label.check input { width: 22px; height: 22px; flex: none; margin-top: 2px; }

@@ -101,6 +101,8 @@ window.AdminFacility = (() => {
     const movePhoto = e.target.closest("[data-first-photo]");
     if (movePhoto) return firstPhoto(movePhoto.dataset.firstPhoto);
     if (e.target.closest("#facSave")) return save();
+    const mgr = e.target.closest("[data-mgr]");
+    if (mgr) return setManager(mgr.dataset.mgr, mgr.dataset.on === "1", mgr.dataset.label);
     if (e.target.closest("#facDelete")) return removeAll();
   }
 
@@ -169,8 +171,23 @@ window.AdminFacility = (() => {
         <div class="admin-actions">
           ${row ? `<button class="btn btn-danger" id="facDelete" type="button">입력 정보 모두 지우기</button>` : ""}
         </div>
-      </form>`;
+      </form>
+      <section class="fac-form">
+        <fieldset>
+          <legend>시설 담당자</legend>
+          <p class="muted small">담당자로 지정한 회원은 <a href="partner.html" target="_blank">시설 담당자 페이지</a>에서 이 시설로 온 문의를 보고 답변할 수 있어요.
+            담당자가 먼저 카카오·구글로 한 번 로그인해야 회원 목록에 나와요.</p>
+          <div id="mgrList"><p class="muted">불러오는 중…</p></div>
+          <form class="admin-search" id="mgrSearch">
+            <input name="q" placeholder="회원 이메일·이름으로 찾기" />
+            <button class="btn btn-outline" type="submit">찾기</button>
+          </form>
+          <div id="mgrFound"></div>
+        </fieldset>
+      </section>`;
     paintPhotos();
+    loadManagers();
+    $("#mgrSearch").onsubmit = (e) => { e.preventDefault(); findMembers(e.target.q.value.trim()); };
     setDirty(false);
     $("#photoInput").onchange = (e) => upload([...e.target.files]);
     $("#facForm").addEventListener("input", (e) => { if (e.target.id !== "photoInput") setDirty(true); });
@@ -282,6 +299,38 @@ window.AdminFacility = (() => {
       source: company ? null : p("source"),
       note: p("note"),
     };
+  }
+
+  // ---------- 시설 담당자 지정 (supabase/05-inquiries.sql) ----------
+  async function loadManagers() {
+    const el = $("#mgrList");
+    const { data, error } = await ctx.c.rpc("admin_list_managers", { p_facility_id: cur.f.id });
+    if (error) { el.innerHTML = `<p class="form-error">${esc(window.Inquiry ? Inquiry.fail(error, "불러오지 못했어요") : "불러오지 못했어요")} — <code>supabase/05-inquiries.sql</code> 실행 필요</p>`; return; }
+    el.innerHTML = data.length
+      ? data.map((m) => `<div class="mgr-row"><span><b>${esc(m.email || m.name || m.user_id)}</b>${m.name && m.email ? ` <span class="muted small">${esc(m.name)}</span>` : ""}</span>
+          <button class="btn-link danger" type="button" data-mgr="${esc(m.user_id)}" data-on="0" data-label="${esc(m.email || m.name || "")}">해제</button></div>`).join("")
+      : `<p class="muted small">아직 담당자가 없어요. 이 시설 문의는 관리자가 [문의] 탭에서 답변해요.</p>`;
+  }
+
+  async function findMembers(q) {
+    const el = $("#mgrFound");
+    if (!q) { el.innerHTML = ""; return; }
+    const { data, error } = await ctx.c.rpc("admin_list_users", { q, lim: 10, off: 0 });
+    if (error) { el.innerHTML = `<p class="form-error">${esc(ctx.fail(error, "찾지 못했어요"))}</p>`; return; }
+    el.innerHTML = data.length
+      ? data.map((u) => `<div class="mgr-row"><span><b>${esc(u.email || u.name || "이메일 없음")}</b>${u.name && u.email ? ` <span class="muted small">${esc(u.name)}</span>` : ""}</span>
+          <button class="btn btn-outline" type="button" data-mgr="${esc(u.id)}" data-on="1" data-label="${esc(u.email || u.name || "")}">담당자로 지정</button></div>`).join("")
+      : `<p class="muted small">찾는 회원이 없어요. 담당자에게 먼저 사이트에서 로그인해 달라고 해 주세요.</p>`;
+  }
+
+  async function setManager(userId, on, label) {
+    if (!confirm(on ? `${label} 회원을 "${cur.f.name}" 담당자로 지정할까요?\n이 시설로 온 고객 문의를 볼 수 있게 돼요.` : `${label} 회원의 담당자 지정을 해제할까요?`)) return;
+    const { error } = await ctx.c.rpc("admin_set_manager", {
+      p_user_id: userId, p_facility_id: cur.f.id, p_facility_name: cur.f.name, p_facility_type: cur.f.type, p_region: cur.f.region || null, p_on: on,
+    });
+    if (error) return alert(ctx.fail(error, "처리하지 못했어요"));
+    $("#mgrFound").innerHTML = "";
+    loadManagers();
   }
 
   // ---------- 저장 · 삭제 ----------

@@ -127,9 +127,10 @@
       <h1>${esc(f.name)}</h1>
       <p class="detail-addr">📍 ${esc(f.address || `${f.region} ${f.district}`)}</p>
       <div class="action-row">
+        ${SH.authEnabled() ? `<button class="btn btn-primary btn-lg" id="askBtn" type="button">💬 문의하기</button>` : ""}
         ${f.phone
-          ? `<a class="btn btn-primary btn-lg" href="tel:${esc(f.phone)}">📞 전화 문의</a>`
-          : `<a class="btn btn-primary btn-lg" href="https://www.longtermcare.or.kr" target="_blank" rel="noopener" title="전화번호가 아직 등록되지 않았어요">📞 전화번호 확인</a>`}
+          ? `<a class="btn ${SH.authEnabled() ? "btn-outline" : "btn-primary"} btn-lg" href="tel:${esc(f.phone)}">📞 전화 문의</a>`
+          : `<a class="btn ${SH.authEnabled() ? "btn-outline" : "btn-primary"} btn-lg" href="https://www.longtermcare.or.kr" target="_blank" rel="noopener" title="전화번호가 아직 등록되지 않았어요">📞 전화번호 확인</a>`}
         <a class="btn btn-outline btn-lg" href="${SH.mapSearchUrl(f)}" target="_blank" rel="noopener">🗺️ 지도에서 보기</a>
         <a class="btn btn-outline btn-lg" href="${directions}" target="_blank" rel="noopener">🧭 길찾기</a>
         <button class="btn btn-outline btn-lg" id="addCompare" type="button"></button>
@@ -143,6 +144,7 @@
     <div class="tabs" role="tablist">
       <button class="tab active" role="tab" data-tab="info">시설 정보</button>
       <button class="tab" role="tab" data-tab="reviews">후기</button>
+      ${SH.authEnabled() ? `<button class="tab" role="tab" data-tab="inquiry">문의하기</button>` : ""}
     </div>
 
     <section data-panel="info">
@@ -152,6 +154,11 @@
       <table class="info-table">${typeRows[f.type]().join("")}${extraRows.join("")}</table>
       <p class="muted small">"${CHECK}"는 아직 확인된 정보가 없다는 뜻이에요. 이용 전에 시설에 직접 문의해 주세요.</p>
       <p class="muted small">${sourceNote}${infoNote}</p>
+    </section>
+
+    <section data-panel="inquiry" hidden>
+      <h2 class="section-title">시설에 문의하기</h2>
+      <div id="inquiryBox"><p class="muted">불러오는 중…</p></div>
     </section>
 
     <section data-panel="reviews" hidden>
@@ -179,10 +186,11 @@
     main.querySelectorAll("[data-tab]").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
     main.querySelectorAll("[data-panel]").forEach((s) => (s.hidden = s.dataset.panel !== name));
     if (name === "reviews") loadReviews();
+    if (name === "inquiry") loadInquiry();
   };
   main.querySelector(".tabs").addEventListener("click", (e) => {
     const b = e.target.closest("[data-tab]");
-    if (b) { showTab(b.dataset.tab); history.replaceState(null, "", `${location.pathname}${location.search}${b.dataset.tab === "reviews" ? "#reviews" : ""}`); }
+    if (b) { showTab(b.dataset.tab); history.replaceState(null, "", `${location.pathname}${location.search}${b.dataset.tab === "info" ? "" : `#${b.dataset.tab}`}`); }
   });
 
   // ---------- 로그인 ----------
@@ -368,6 +376,62 @@
     }
   });
 
+  // ---------- 문의하기 (js/inquiry.js) ----------
+  const AFTER_LOGIN_INQ = "sh-open-inquiry";
+  let inqLoaded = false;
+  async function loadInquiry(force = false) {
+    if (!window.Inquiry || (inqLoaded && !force)) return;
+    inqLoaded = true;
+    const box = $("#inquiryBox");
+    if (!me) {
+      Inquiry.loginBox(box, "<b>문의하려면 로그인해 주세요.</b> 답변이 오면 <a href=\"inquiries.html\">내 문의함</a>에서 볼 수 있어요.");
+      box.querySelectorAll("[data-oauth]").forEach((b) => b.addEventListener("click", () => sessionStorage.setItem(AFTER_LOGIN_INQ, "1"), { capture: true }));
+      return;
+    }
+    const [hasMgr, mine] = await Promise.all([
+      Inquiry.hasManager(f.id),
+      Inquiry.list({ userId: me.id, facilityId: f.id }).catch((e) => e),
+    ]);
+    box.innerHTML = `
+      <p class="muted small">${hasMgr
+        ? "이 시설 담당자가 시니어 케어에서 문의를 확인하고 답변해요."
+        : "시니어 케어 상담팀이 먼저 확인하고 답변해 드려요."} 답변은 이 화면과 <a href="inquiries.html">내 문의함</a>에서 볼 수 있어요.</p>
+      <form class="review-form" id="inquiryForm">
+        <input name="author" required maxlength="20" value="${esc(SH.userLabel(me).slice(0, 20))}" placeholder="이름 또는 호칭 (예: 보호자 김**)" aria-label="이름 또는 호칭" />
+        <textarea name="body" required minlength="5" maxlength="2000" rows="5" placeholder="궁금한 점을 적어 주세요. (예: 입주 가능 시기, 견학 예약, 비용 상담)
+전화로 답변을 받고 싶으면 연락처를 함께 적어 주세요."></textarea>
+        <label class="check small"><input type="checkbox" name="agree" required /><span>문의 내용과 이름이 <b>이 시설 담당자와 시니어 케어 상담팀</b>에게 전달되는 것에 동의해요.
+          (답변을 위해서만 쓰고, 탈퇴하면 함께 지워져요. <a href="privacy.html" target="_blank">개인정보처리방침</a>)</span></label>
+        <p class="form-error" id="inquiryError" hidden></p>
+        <button class="btn btn-primary btn-lg" type="submit">문의 보내기</button>
+      </form>
+      <div id="myInquiries">${mine instanceof Error ? `<p class="form-error">${esc(mine.message)}</p>`
+        : mine.length ? `<h2 class="section-title">이 시설에 남긴 문의 (${mine.length})</h2>${mine.map((i) => Inquiry.card(i, "customer", { showFacility: false, open: i === mine[0] })).join("")}` : ""}</div>`;
+    $("#inquiryForm").onsubmit = async (e) => {
+      e.preventDefault();
+      const form = e.target, btn = form.querySelector("button[type=submit]"), err = $("#inquiryError");
+      btn.disabled = true; btn.textContent = "보내는 중…"; err.hidden = true;
+      try {
+        await Inquiry.create(f, form.author.value.trim(), form.body.value.trim());
+        await loadInquiry(true);
+        const done = document.createElement("p");
+        done.className = "save-ok";
+        done.textContent = "✅ 문의를 보냈어요. 답변이 오면 이 화면과 내 문의함에서 볼 수 있어요.";
+        $("#inquiryForm").before(done);
+        done.scrollIntoView({ block: "center" });
+      } catch (ex) {
+        err.textContent = ex.message; err.hidden = false;
+        btn.disabled = false; btn.textContent = "문의 보내기";
+      }
+    };
+  }
+  if (window.Inquiry) Inquiry.bindReplies($("#inquiryBox"), () => loadInquiry(true));
+  $("#askBtn")?.addEventListener("click", () => {
+    showTab("inquiry");
+    history.replaceState(null, "", `${location.pathname}${location.search}#inquiry`);
+    $("#inquiryBox").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+
   // 로그인 상태가 바뀌면 (로그인·로그아웃·카카오에서 돌아옴) 화면을 다시 그려요
   if (SH.authEnabled()) {
     me = await SH.currentUser();
@@ -377,6 +441,7 @@
       if (me) sessionStorage.removeItem(AFTER_LOGIN);
       renderAuth();
       if (loaded) loadReviews(true);
+      if (inqLoaded) loadInquiry(true);
     });
   }
   renderAuth();
@@ -395,7 +460,10 @@
     paint();
   }
 
-  if (location.hash === "#reviews" || sessionStorage.getItem(AFTER_LOGIN)) {
+  if (location.hash === "#inquiry" || sessionStorage.getItem(AFTER_LOGIN_INQ)) {
+    sessionStorage.removeItem(AFTER_LOGIN_INQ);
+    showTab("inquiry");
+  } else if (location.hash === "#reviews" || sessionStorage.getItem(AFTER_LOGIN)) {
     sessionStorage.removeItem(AFTER_LOGIN);
     showTab("reviews");
   }
