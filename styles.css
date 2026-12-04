@@ -343,3 +343,11 @@ main a.type-tab.active b { color: var(--primary); }
   .grade-table td:nth-child(2) { font-weight: 700; }
   .grade-table td:last-child { color: var(--muted); font-size: 15px; }
 }
+
+/* 개인정보처리방침 */
+.policy { max-width: 860px; }
+.policy h2 { font-size: 21px; margin: 32px 0 10px; }
+.policy h2:first-child { margin-top: 0; }
+.policy ul { padding-left: 22px; margin: 8px 0; }
+.policy li { margin: 4px 0; }
+.policy .info-table th { width: 30%; }
