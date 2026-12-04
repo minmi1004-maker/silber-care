@@ -55,6 +55,8 @@
 4. Authentication > Emails > Templates의 "Confirm sign up"과 "Magic link or OTP" 두 양식에 `{{ .Token }}`(인증번호) 넣기
 5. 카카오: Kakao Developers에 "시니어 케어" 전용 앱 새로 등록(다른 사업 앱과 분리, 개인 개발자 비즈 앱 전환 — 이메일 동의항목 때문) → Supabase Authentication > Providers > Kakao에 REST API 키·Client Secret 입력,
    카카오 Redirect URI에 `https://bekmkpgohtbjcnrpnuyf.supabase.co/auth/v1/callback` 등록 → `config.js`의 `kakaoLogin: true`
+6. 구글(진행 중): Google Cloud Console OAuth 동의 화면(프로덕션 게시) + OAuth 클라이언트(웹), 승인된 리디렉션 URI에 위 Supabase callback 등록
+   → Supabase Providers > Google에 Client ID·Secret → `config.js`의 `googleLogin: true`, 그다음 `emailLogin: false`(이메일 로그인 숨김)
 
 ## 진행 상황 (2026-12-04 기준)
 ### 완료
@@ -72,6 +74,7 @@
   - 쓰기·신고는 로그인한 사람만. 한 시설 1개, 하루 5개, 주소·전화번호·반복 글자·같은 글 차단 (DB 트리거)
   - 신고 3건이면 자동 숨김(`reviews.hidden`), 본인 후기 삭제 가능, 수정 불가
   - 카카오 로그인: 2026-12-04 설정 완료, 버튼 켬(`config.js`의 `kakaoLogin: true`), 휴대폰에서 로그인·후기 작성 확인 완료
+  - 구글 로그인 버튼 코드 준비(2026-12-04), 설정 후 켜고 이메일 로그인은 숨기기로 함. 처음 로그인하면 자동 가입(별도 회원가입 없음)
   - (참고) KOE004 = 카카오 앱에서 카카오 로그인 사용 설정 OFF
   - 신고 기능은 다른 계정으로 아직 확인 안 함
 

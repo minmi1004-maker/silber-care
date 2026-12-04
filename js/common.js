@@ -169,7 +169,10 @@ const SH = (() => {
 
   // 로그인 상태
   const authEnabled = () => Boolean(sb());
+  // 로그인 방법별 켜기/끄기는 config.js 에서 (kakaoLogin, googleLogin, emailLogin)
   const kakaoEnabled = () => authEnabled() && SB.kakaoLogin === true;
+  const googleEnabled = () => authEnabled() && SB.googleLogin === true;
+  const emailEnabled = () => authEnabled() && SB.emailLogin !== false;
   async function currentUser() {
     const c = sb();
     if (!c) return null;
@@ -201,9 +204,11 @@ const SH = (() => {
     const { error } = await sb().auth.verifyOtp({ email, token, type: "email" });
     if (error) throw new Error("인증번호가 맞지 않거나 시간이 지났어요. 다시 받아 주세요");
   }
-  async function kakaoLogin() {
-    const { error } = await sb().auth.signInWithOAuth({ provider: "kakao", options: { redirectTo: returnUrl() } });
-    if (error) throw new Error("카카오 로그인을 시작하지 못했어요");
+  // 카카오·구글 로그인: 해당 사이트로 갔다가 지금 보던 화면으로 돌아와요
+  const PROVIDER_NAMES = { kakao: "카카오", google: "구글" };
+  async function oauthLogin(provider) {
+    const { error } = await sb().auth.signInWithOAuth({ provider, options: { redirectTo: returnUrl() } });
+    if (error) throw new Error(`${PROVIDER_NAMES[provider] || ""} 로그인을 시작하지 못했어요`);
   }
   async function logout() { await sb()?.auth.signOut(); }
 
@@ -337,7 +342,7 @@ const SH = (() => {
     $, esc, params, val, gradeText, gradeRank, detailUrl, mapSearchUrl,
     renderChrome, silverList, ltcIndex, regionsFor, facilitiesFor, findFacility,
     reviewsFor, saveReview, deleteReview, reportReview, REPORT_REASONS,
-    authEnabled, kakaoEnabled, currentUser, onAuthChange, userLabel, sendEmailCode, verifyEmailCode, kakaoLogin, logout,
+    authEnabled, kakaoEnabled, googleEnabled, emailEnabled, currentUser, onAuthChange, userLabel, sendEmailCode, verifyEmailCode, oauthLogin, logout,
     COMPARE_MAX, compareItems, compareList, toggleCompare, setCompareItems, kakaoMaps, geocode, ltcDetail,
   };
 })();

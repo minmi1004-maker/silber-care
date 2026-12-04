@@ -278,6 +278,9 @@ main a.type-tab.active b { color: var(--primary); }
 .login-or { text-align: center; color: var(--muted); font-size: 14px; }
 .btn-kakao { background: #fee500; color: #191919; border: 0; }
 .btn-kakao:hover { background: #f5dc00; }
+.btn-google { background: #fff; color: #1f1f1f; border: 1.5px solid #c7c7c7; gap: 10px; }
+.btn-google:hover { background: #f6f6f6; }
+.google-g { width: 22px; height: 22px; flex: none; }
 .login-status { background: var(--primary-soft); border-radius: 12px; padding: 10px 14px; margin: 0 0 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
 .report-form { display: grid; gap: 10px; margin-top: 10px; padding: 12px; background: var(--warn-bg); border: 1px solid var(--warn-border); border-radius: 10px; }
 .report-form label { display: grid; gap: 4px; font-size: 15px; font-weight: 600; }
