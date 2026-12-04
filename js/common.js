@@ -42,33 +42,61 @@ const SH = (() => {
       ["daycare.html", "주야간보호센터"],
       ["nursinghome.html", "요양원"],
     ];
+    const main = [
+      ["silvertown.html", "실버타운", "silver"],
+      ["care.html", "노인돌봄", "care"],
+      ["caregiving.html", "간병", "caregiving"],
+      ["mypage.html", "마이페이지", "mypage"],
+    ];
     const header = $("#site-header");
     if (header) {
       header.className = "site-header";
       header.innerHTML = `
         <div class="container header-inner">
-          <a href="index.html" class="logo">🏡 <strong>${SITE_NAME}</strong></a>
+          <a href="index.html" class="logo">${SITE_NAME}</a>
           <nav class="nav" aria-label="주 메뉴">
-            <a href="silvertown.html" class="nav-link ${active === "silver" ? "active" : ""}">실버타운</a>
+            ${main.map(([href, label, key]) => key === "care" ? `
             <div class="nav-item">
-              <a href="care.html" class="nav-link ${active === "care" ? "active" : ""}">노인돌봄 <span aria-hidden="true">▾</span></a>
-              <div class="submenu">${sub.map(([href, label]) => `<a href="${href}">${label}</a>`).join("")}</div>
-            </div>
-            <a href="caregiving.html" class="nav-link ${active === "caregiving" ? "active" : ""}">간병</a>
-            <a href="mypage.html" class="nav-link ${active === "mypage" ? "active" : ""}">마이페이지</a>
+              <a href="${href}" class="nav-link ${active === key ? "active" : ""}">${label} <span aria-hidden="true">▾</span></a>
+              <div class="submenu">${sub.map(([h, l]) => `<a href="${h}">${l}</a>`).join("")}</div>
+            </div>` : `<a href="${href}" class="nav-link ${active === key ? "active" : ""}">${label}</a>`).join("")}
           </nav>
+          <button type="button" class="menu-btn" aria-label="전체 메뉴 열기" aria-expanded="false" aria-controls="mobileMenu">☰</button>
+        </div>
+        <div class="mobile-menu" id="mobileMenu" hidden>
+          <div class="container">
+            <h2>전체 메뉴</h2>
+            <nav class="mobile-menu-list" aria-label="전체 메뉴">
+              ${main.map(([href, label, key]) => key === "care" ? `
+              <div class="mobile-menu-group"><a href="${href}" class="${active === key ? "active" : ""}">${label}</a>
+                <div class="sub">${sub.map(([h, l]) => `<a href="${h}">${l}</a>`).join("")}</div></div>`
+              : `<a href="${href}" class="${active === key ? "active" : ""}">${label}</a>`).join("")}
+            </nav>
+          </div>
         </div>`;
+      const btn = header.querySelector(".menu-btn"), menu = header.querySelector(".mobile-menu");
+      const setOpen = (open) => {
+        menu.hidden = !open;
+        btn.textContent = open ? "✕" : "☰";
+        btn.setAttribute("aria-expanded", String(open));
+        btn.setAttribute("aria-label", open ? "전체 메뉴 닫기" : "전체 메뉴 열기");
+        document.body.classList.toggle("menu-open", open);
+      };
+      btn.onclick = () => setOpen(menu.hidden);
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !menu.hidden) setOpen(false); });
+      const onScroll = () => header.classList.toggle("scrolled", window.scrollY > 4);
+      window.addEventListener("scroll", onScroll, { passive: true });
+      onScroll();
     }
     const footer = $("#site-footer");
     if (footer) {
       footer.className = "site-footer";
       footer.innerHTML = `
         <div class="container">
-          <p><strong>${SITE_NAME}</strong> · 실버타운과 노인돌봄 정보를 한곳에서</p>
-          <p>시설 정보 출처: 공공데이터포털(한국사회보장정보원 「사회복지시설정보」, ${LTC_SOURCE}).
-          비용·입소 가능 여부 등 최신 정보는 시설에 직접 확인해 주세요.</p>
-          <p>장기요양 문의: 국민건강보험공단 <a href="tel:1577-1000">1577-1000</a> (평일 09~18시, 유료)</p>
-          <p class="footer-links"><a href="mypage.html#partner">시설 담당자</a> · <a href="care-jobs.html">간병인 등록</a> · <a href="privacy.html"><b>개인정보처리방침</b></a> · 운영: 브레인메디 · 문의: <a href="mailto:brainmedi1@gmail.com">brainmedi1@gmail.com</a></p>
+          <p class="footer-name">${SITE_NAME}</p>
+          <p class="footer-links"><a href="privacy.html"><b>개인정보처리방침</b></a> · <a href="mypage.html#partner">시설 담당자</a> · <a href="care-jobs.html">간병인 등록</a> · 운영 브레인메디 · 문의 <a href="mailto:brainmedi1@gmail.com">brainmedi1@gmail.com</a></p>
+          <p class="footer-note">시설 정보 출처: 공공데이터포털(한국사회보장정보원 「사회복지시설정보」, ${LTC_SOURCE}).
+          비용·입소 가능 여부 등 최신 정보는 시설에 직접 확인해 주세요. 장기요양 문의: 국민건강보험공단 <a href="tel:1577-1000">1577-1000</a> (평일 09~18시, 유료)</p>
         </div>`;
     }
   }
