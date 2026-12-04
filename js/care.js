@@ -45,9 +45,19 @@ window.Care = (() => {
     </table>`;
   }
 
+  const stars = (n) => { const k = Math.round(Number(n) || 0); return `<span class="stars">${"★".repeat(k)}${"☆".repeat(5 - k)}</span>`; };
+
+  // 간병 후기 목록
+  const reviewList = (rows) => rows.length ? rows.map((v) => `
+      <div class="care-review"><div>${stars(v.rating)} <span class="muted small">${esc(new Date(v.created_at).toLocaleDateString("ko-KR"))}</span>${v.hidden ? ` <span class="badge-warn">숨김</span>` : ""}</div>
+        <p class="small">${esc(v.body).replace(/\n/g, "<br>")}</p></div>`).join("") : `<p class="muted small">아직 후기가 없어요.</p>`;
+
   // 간병인 소개 (보호자가 보는 지원 카드)
   function caregiverInfo(p) {
     return `<p><b>${esc(p.caregiver_name)}</b> <span class="muted small">${esc(p.gender === "여" ? "여성" : "남성")} · ${esc(p.age_band)} · 경력 ${esc(p.career_years)}년</span></p>
+      ${p.rating_count ? `<p class="small">${stars(p.rating_avg)} <b>${esc(p.rating_avg)}</b> <span class="muted">후기 ${esc(p.rating_count)}개</span>
+        ${p.proposal_id ? `<button class="btn-link" type="button" data-reviews="${p.proposal_id}">후기 보기</button>` : ""}</p><div class="care-reviews" hidden></div>`
+        : `<p class="small muted">아직 간병 후기가 없어요</p>`}
       ${p.licenses?.length ? `<p class="small">자격: ${p.licenses.map(esc).join(", ")}</p>` : ""}
       ${tags(p.skills)}
       ${p.intro ? `<p class="small">${esc(p.intro).replace(/\n/g, "<br>")}</p>` : ""}`;
@@ -59,5 +69,5 @@ window.Care = (() => {
     return SH.friendlyError(e, fallback);
   };
 
-  return { TERMS_VERSION, REGIONS, L, NEEDS, LICENSES, SKILLS, WORK, won, rateLabel, date, period, tags, picks, picked, requestTable, caregiverInfo, fail };
+  return { TERMS_VERSION, REGIONS, L, NEEDS, LICENSES, SKILLS, WORK, won, rateLabel, date, period, tags, picks, picked, requestTable, caregiverInfo, stars, reviewList, fail };
 })();

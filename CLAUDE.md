@@ -29,8 +29,8 @@
 | `js/inquiry.js` | 문의 공통(`Inquiry`): 남기기·목록·대화 카드·답변·로그인 버튼 |
 | `privacy.html` | 개인정보처리방침 (운영: 브레인메디, 책임자 이영섭, 푸터에 링크). 수집 항목·위탁 업체가 바뀌면 함께 고칠 것 |
 | `caregiving.html` | 간병 안내 (상단 메뉴 "간병"): 이용 순서, 간병 형태, 간호·간병통합서비스, 회사는 연결만 한다는 안내 |
-| `care-request.html` + `js/care-request.js` | 보호자 간병 요청서 (장소·기간·형태·환자 상태·연락처, 약관·민감정보 동의 2개) |
-| `care-jobs.html` + `js/care-jobs.js` | 간병인: 등록 신청(자격증·신분 서류 첨부, 동의 3개) → 심사 중 → 승인 후 탭 `#jobs` 간병 일감·지원 / `#mine` 내 지원(선택되면 보호자 연락처) / `#profile` 내 정보 |
+| `care-request.html` + `js/care-request.js` | 보호자 간병 요청서 (장소·기간·형태·환자 상태·연락처, 약관·민감정보 동의 2개). `?id=번호`면 내 요청 고치기 |
+| `care-jobs.html` + `js/care-jobs.js` | 간병인: 등록 신청(자격증·신분 서류 첨부, 동의 3개) → 심사 중 → 승인 후 탭 `#jobs` 간병 일감·지원 / `#mine` 내 지원(선택되면 보호자 연락처) / `#profile` 내 정보(새 일감 메일 켜기·끄기, 받은 후기) |
 | `js/care.js` | 간병 공통(`Care`): 선택지 이름, 요청 표, 간병인 소개, 칩 선택(`picks`) |
 | `care-terms.html` | 간병 서비스 이용약관 (버전 2026-12-04, 회사는 연결만·계약 당사자 아님). 바꾸면 `Care.TERMS_VERSION`도 올릴 것 |
 | `js/common.js` | 공통(`SH`): 메뉴, 유형 정의, 데이터 로딩, 후기, 카카오 지도 로더 |
@@ -52,6 +52,7 @@
 | `supabase/09-manager-facility-edit.sql` | 시설 담당자가 자기 시설 `facility_info`·사진(`facility-photos/{시설번호}/`) 쓰기, 담당자 저장 시 출처 "업체 제공" 강제, 수정 기록 `facility_info_history`(관리자만 읽기) (9단계) |
 | `supabase/10-application-retention.sql` | 담당자 신청 보관 기간: `ended_at`(담당 해제 시각, `facility_managers` 트리거로 자동 기록), `admin_retention_targets`(지울 목록: 기간 지난 신청 + 주인 없는 파일), `admin_purge_applications` (10단계) |
 | `supabase/11-caregiving.sql` | 간병 매칭: `caregivers`(심사)·`care_requests`·`care_proposals`, 비공개 Storage `caregiver-docs`, 함수 `caregiver_apply/update`, `admin_decide_caregiver`, `care_request_create`, `care_jobs`(연락처·병원 이름 뺌), `care_propose/withdraw`, `care_my_proposals`, `care_request_proposals`(이름 일부만), `care_accept`(서로 연락처 공개), `care_request_set_status`, 알림 메일, `admin_stats` 간병 숫자 (11단계) |
+| `supabase/12-caregiving-2.sql` | 간병 2단계: `care_reviews`(완료된 간병만, 요청당 1개)·`care_review_create`·`care_caregiver_reviews`·`admin_care_review_action`, `care_request_proposals`에 평점, `care_request_update`(찾는 중일 때만), `caregivers.notify_jobs` + 8칸 `caregiver_update`, 새 요청 → 맞는 간병인 최대 30명 알림(`care_new_job`), 반려 간병인 1년 뒤 파기(`admin_caregiver_retention_targets`·`admin_purge_caregivers`) (12단계) |
 | `supabase/08-notify-timeout.sql` | 알림 요청 기다리는 시간 5초 → 20초 (`private.send_notify` 공통 함수로 통일) (8단계) |
 | `api/notify.js` | Vercel 서버 함수: 문의 알림 메일 발송(Gmail SMTP, nodemailer). 환경변수 `NOTIFY_SECRET`·`GMAIL_USER`·`GMAIL_APP_PASSWORD` |
 | `package.json` | 서버 함수용 패키지(nodemailer)만. 사이트는 빌드 없음 |
@@ -173,10 +174,18 @@
   - 상단 메뉴 4개가 되어 480px 이하 휴대폰은 머리말이 두 줄(로고 줄 + 메뉴 줄)
   - ⚠ 사업화 전 확인: 직업안정법(유료·무료 직업소개사업 등록/직업정보제공사업 신고 해당 여부), 간병 중 사고 대비 보험, 약관·동의 문구 변호사 검토
 
+- 간병 2단계 (2026-12-04 코드 완료, 화면 시험 완료, **Supabase에서 11 다음에 `12-caregiving-2.sql` 실행 필요**)
+  - 간병 후기: 보호자가 [간병 완료]를 누른 요청에만 별점(1~5)+글, 요청당 1개, 수정 불가, 전화번호 차단.
+    그 간병인이 다른 요청에 지원하면 보호자 화면에 평점·후기 수·[후기 보기]. 간병인은 내 정보에서 받은 후기 확인. 관리자 [간병] > 간병 후기에서 숨기기·삭제
+  - 간병 요청 수정: 마이페이지 [간병] > "요청 내용 고치기" (간병인을 찾는 중일 때만)
+  - 새 간병 요청 알림: 시·도·근무 형태·희망 성별이 맞는 승인 간병인에게 메일(요청 1건당 무작위 최대 30명, 숨은 참조 — Gmail 하루 500통 한도 때문). 간병인이 내 정보에서 끌 수 있음
+  - 간병인 서류 보관: 반려 후 1년 지나면 신청 정보·서류 파기, 주인 없는 서류 파일 정리 (관리자가 `/admin` 열 때 자동, 담당자 신청과 같은 방식). 승인·정지된 간병인은 탈퇴 시까지
+  - 개인정보처리방침·간병 약관·간병인 동의 문구에 후기·알림·보관 기간 반영 (약관 버전은 같은 날이라 그대로 2026-12-04)
+
 ### 다음 할 일 (우선순위 순)
-1. 간병 2단계: 간병 후기(완료된 간병만), 간병인 서류 보관 기간 관리, 새 간병 요청 → 해당 지역 간병인 알림(메일 한도 고려), 간병 요청 수정
-2. 시설 연락처(이메일) 수집 — 공개 표(`facility_info`)가 아니라 관리자만 보는 별도 표에 보관 → 관리자 페이지 완성 후 단체 메일로 정보 제공 요청
-3. 실제 휴대폰 화면 점검, 상세조회 API 오류 점검
+1. 시설 연락처(이메일) 수집 — 공개 표(`facility_info`)가 아니라 관리자만 보는 별도 표에 보관 → 관리자 페이지 완성 후 단체 메일로 정보 제공 요청
+2. 실제 휴대폰 화면 점검, 상세조회 API 오류 점검
+3. (간병 다음 단계 후보) 간병인 정지 사유 신고, 간병 요청 마감일 자동 처리, 카카오 알림톡
 
 ### 정해 둔 방침
 - **확인하지 못한 공식 정보(실버타운 나머지 20곳 가격 등)는 지금 찾아서 넣지 않는다.**

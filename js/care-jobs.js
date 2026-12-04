@@ -64,8 +64,8 @@
             간병 계약과 금액 지급은 보호자와 직접 하며, 보호자 정보는 간병 목적으로만 쓴다는 내용을 포함합니다.</span></label>
           <label class="check"><input type="checkbox" name="agreePrivacy" /><span><b>[필수] 개인정보 수집·이용 동의</b><br>
             항목: 이름, 성별, 태어난 해, 연락처, 이메일, 지역, 경력, 자격, 소개, 자격증·신분 확인 서류 /
-            목적: 간병인 확인·등록, 보호자 연결, 알림 메일, 분쟁 대응 / 공개: 보호자에게 이름 일부·성별·나이대·경력·자격·소개 (연락처는 선택한 보호자에게만) /
-            보유: 회원 탈퇴 시까지. 동의하지 않을 수 있지만, 이 경우 간병인 등록을 할 수 없어요.</span></label>
+            목적: 간병인 확인·등록, 보호자 연결, 알림 메일(새 간병 일감 포함), 분쟁 대응 / 공개: 지원한 요청의 보호자에게 이름 일부·성별·나이대·경력·자격·소개·받은 후기 (연락처는 선택한 보호자에게만) /
+            보유: 회원 탈퇴 시까지 (반려된 신청은 반려 후 1년). 동의하지 않을 수 있지만, 이 경우 간병인 등록을 할 수 없어요.</span></label>
         </fieldset>
         <p class="form-error" id="cgError" hidden></p>
         <button class="btn btn-primary btn-lg" type="submit" id="cgBtn">간병인 등록 신청</button>
@@ -229,12 +229,20 @@
           <legend>1. 연락처</legend>
           <label>연락처<input name="phone" required maxlength="20" inputmode="tel" value="${esc(cg.phone)}" /></label>
           <label>이메일<input name="email" type="email" required maxlength="200" value="${esc(cg.email)}" /></label>
+          <label class="check"><input type="checkbox" name="notify_jobs"${cg.notify_jobs === false ? "" : " checked"} /><span><b>새 간병 일감 메일 받기</b><br>
+            <span class="muted small">내 지역·근무 형태에 맞는 간병 요청이 올라오면 이 이메일로 알려 드려요.</span></span></label>
         </fieldset>
         ${profileFields(cg)}
         <p class="form-error" id="profError" hidden></p>
         <p class="save-ok" id="profOk" hidden></p>
         <button class="btn btn-primary btn-lg" type="submit">저장</button>
-      </form>`;
+      </form>
+      <h2 class="care-sub">받은 간병 후기</h2>
+      <p class="muted small">간병을 마친 보호자가 남긴 후기예요. 내가 지원한 요청의 보호자에게 평점과 함께 보여요.</p>
+      <div id="myReviews"><p class="muted">불러오는 중…</p></div>`;
+    c.from("care_reviews").select("rating, body, created_at, hidden").eq("caregiver_id", me.id).order("created_at", { ascending: false }).then(({ data, error }) => {
+      $("#myReviews").innerHTML = error ? `<p class="muted small">후기를 불러오지 못했어요.</p>` : Care.reviewList(data || []);
+    });
     $("#profForm").onsubmit = async (e) => {
       e.preventDefault();
       const f = e.target, er = $("#profError");
@@ -242,10 +250,11 @@
       const { error } = await c.rpc("caregiver_update", {
         p_phone: f.phone.value.trim(), p_email: f.email.value.trim(), p_regions: picked(f, "regions"),
         p_career_years: Number(f.career_years.value) || 0, p_skills: picked(f, "skills"), p_work_types: picked(f, "work_types"), p_intro: f.intro.value.trim(),
+        p_notify_jobs: f.notify_jobs.checked,
       });
       if (error) { er.textContent = Care.fail(error, "저장하지 못했어요"); er.hidden = false; return; }
       Object.assign(cg, { phone: f.phone.value.trim(), email: f.email.value.trim(), regions: picked(f, "regions"), skills: picked(f, "skills"),
-        work_types: picked(f, "work_types"), career_years: Number(f.career_years.value) || 0, intro: f.intro.value.trim() });
+        work_types: picked(f, "work_types"), career_years: Number(f.career_years.value) || 0, intro: f.intro.value.trim(), notify_jobs: f.notify_jobs.checked });
       $("#profOk").textContent = "✅ 저장했어요."; $("#profOk").hidden = false;
     };
   }

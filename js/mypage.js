@@ -104,10 +104,25 @@
     const { data: reqs, error } = await c.from("care_requests").select("*").eq("user_id", me.id).order("created_at", { ascending: false }).limit(50);
     if (error) { el.innerHTML = `<p class="form-error">${esc(Care.fail(error, "불러오지 못했어요"))}</p>`; return; }
     const props = {};
-    await Promise.all(reqs.filter((r) => r.status === "open" || r.status === "matched").map(async (r) => {
+    await Promise.all(reqs.filter((r) => r.status !== "cancelled").map(async (r) => {
       const { data } = await c.rpc("care_request_proposals", { p_request_id: r.id });
-      props[r.id] = data || [];
+      props[r.id] = (data || []).filter((p) => r.status === "open" || p.status === "accepted");
     }));
+    // 내가 남긴 간병 후기 (간병 완료된 요청)
+    const reviews = {};
+    if (reqs.some((r) => r.status === "done")) {
+      const { data } = await c.from("care_reviews").select("request_id, rating, body, created_at, hidden").eq("user_id", me.id);
+      (data || []).forEach((v) => { reviews[v.request_id] = v; });
+    }
+    const reviewForm = (r) => `
+      <form class="reply-form" data-review="${r.id}">
+        <p class="pick-label">이 간병인은 어땠나요?</p>
+        ${Care.picks("rating", [[5, "★★★★★ 아주 좋아요"], [4, "★★★★ 좋아요"], [3, "★★★ 보통"], [2, "★★ 아쉬워요"], [1, "★ 별로예요"]], [], "radio")}
+        <textarea name="body" rows="3" maxlength="500" placeholder="다른 보호자에게 도움이 되도록 간병 경험을 적어 주세요 (5자 이상 · 연락처는 적지 마세요)"></textarea>
+        <p class="muted small">후기는 이 간병인이 다른 간병 요청에 지원할 때 그 보호자에게 보여요. 보호자 이름은 보이지 않아요. 한 번 남기면 고칠 수 없어요.</p>
+        <p class="form-error" hidden></p>
+        <button class="btn btn-primary" type="submit">후기 남기기</button>
+      </form>`;
     const badge = (st) => `<span class="${st === "open" ? "badge-warn" : "badge-ok"}">${esc(L.request[st])}</span>`;
     el.innerHTML = `
       <div class="my-actions">
@@ -122,6 +137,13 @@
           <div class="review-head">${badge(r.status)} <b>${esc(r.region)} ${esc(r.district || "")}</b> · ${esc(L.care[r.care_type])}
             <span class="muted small">${Care.date(r.start_date)} 시작</span></div>
           <details${r.status === "open" && !list.length ? " open" : ""}><summary class="small">내가 올린 요청 내용</summary>${Care.requestTable(r, { contact: mine })}</details>
+          ${r.status === "open" ? `<p><a class="btn-link" href="care-request.html?id=${r.id}">✏️ 요청 내용 고치기</a></p>` : ""}
+          ${r.status === "done" && list.length ? `
+            <h3 class="care-sub">간병한 분: ${esc(list[0].caregiver_name)}</h3>
+            ${reviews[r.id]
+              ? `<div class="care-review"><b>내가 남긴 후기</b> ${Care.stars(reviews[r.id].rating)}${reviews[r.id].hidden ? ` <span class="badge-warn">관리자가 숨김</span>` : ""}
+                  <p class="small">${esc(reviews[r.id].body).replace(/\n/g, "<br>")}</p></div>`
+              : reviewForm(r)}` : ""}
           ${r.status === "open" || r.status === "matched" ? `
             <h3 class="care-sub">${r.status === "open" ? `지원한 간병인 ${list.length}명` : "선택한 간병인"}</h3>
             ${list.length ? list.map((p) => `
@@ -138,7 +160,30 @@
             </div>` : ""}
         </div>`;
       }).join("") : `<div class="empty-box"><p>아직 올린 간병 요청이 없어요.</p></div>`}`;
+    el.onsubmit = async (e) => {
+      const f = e.target.closest("[data-review]");
+      if (!f) return;
+      e.preventDefault();
+      const er = f.querySelector(".form-error"), btn = f.querySelector("button[type=submit]");
+      const rating = Number(f.querySelector("[name=rating]:checked")?.value);
+      const body = f.body.value.trim();
+      const bad = !rating ? "별점을 골라 주세요" : body.length < 5 ? "후기를 5자 이상 적어 주세요" : "";
+      if (bad) { er.textContent = bad; er.hidden = false; return; }
+      btn.disabled = true;
+      const { error } = await c.rpc("care_review_create", { p_request_id: Number(f.dataset.review), p_rating: rating, p_body: body });
+      if (error) { er.textContent = Care.fail(error, "후기를 남기지 못했어요"); er.hidden = false; btn.disabled = false; return; }
+      loadCare(el);
+    };
     el.onclick = async (e) => {
+      const rv = e.target.closest("[data-reviews]");
+      if (rv) {
+        const box = rv.closest("p").nextElementSibling;
+        if (!box.hidden) { box.hidden = true; return; }
+        box.hidden = false; box.innerHTML = `<p class="muted small">불러오는 중…</p>`;
+        const { data, error } = await c.rpc("care_caregiver_reviews", { p_proposal_id: Number(rv.dataset.reviews) });
+        box.innerHTML = error ? `<p class="form-error">${esc(Care.fail(error, "후기를 불러오지 못했어요"))}</p>` : Care.reviewList(data || []);
+        return;
+      }
       const acc = e.target.closest("[data-accept]");
       if (acc) {
         if (!confirm(`${acc.dataset.label} 간병인을 선택할까요?\n선택하면 서로의 연락처가 보이고, 다른 지원은 마감돼요.`)) return;

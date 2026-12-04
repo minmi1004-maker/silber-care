@@ -1,4 +1,5 @@
 // 간병 요청하기 (보호자): 장소·기간·형태·환자 상태·연락처 → care_request_create
+// ?id=번호 로 열면 내 요청 고치기 (간병인을 찾는 중일 때만) → care_request_update
 (async () => {
   const { $, esc } = SH;
   const { L, picks, picked } = Care;
@@ -11,6 +12,21 @@
   const me = await SH.currentUser();
   SH.onAuthChange((u) => { if ((u?.id || null) !== (me?.id || null)) location.reload(); });
   if (!me) return Inquiry.loginBox(box, "<b>간병을 요청하려면 로그인해 주세요.</b>");
+
+  // 고치기 모드
+  const editId = Number(new URLSearchParams(location.search).get("id")) || null;
+  let old = null;
+  if (editId) {
+    $("h1").textContent = "간병 요청 고치기";
+    main.querySelector(".crumb").lastChild.textContent = " › 간병 요청 고치기";
+    const { data, error } = await SH.sb().from("care_requests").select("*").eq("id", editId).eq("user_id", me.id).maybeSingle();
+    if (error || !data || data.status !== "open") {
+      box.innerHTML = `<div class="login-box"><p>${error ? esc(Care.fail(error, "불러오지 못했어요")) : "간병인을 찾는 중인 내 요청만 고칠 수 있어요."}</p>
+        <a class="btn btn-primary" href="mypage.html#care">마이페이지로</a></div>`;
+      return;
+    }
+    old = data;
+  }
 
   const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); // 한국 날짜
   const opts = (obj) => Object.entries(obj).map(([v, l]) => [v, l]);
@@ -63,7 +79,7 @@
         <p class="muted small">간병인이 지원하면 로그인한 이메일(${esc(me.email || "없음")})로 알려 드려요.</p>
       </fieldset>
 
-      <fieldset>
+      <fieldset${old ? " hidden" : ""}>
         <legend>6. 동의 (모두 필수)</legend>
         <label class="check"><input type="checkbox" name="agreeTerms" /><span><b>[필수] <a href="care-terms.html" target="_blank" rel="noopener">간병 서비스 이용약관</a> 동의</b><br>
           시니어 케어는 보호자와 간병인을 연결하는 곳이며, 간병 계약·금액 지급은 보호자와 간병인이 직접 한다는 내용을 포함합니다.</span></label>
@@ -74,10 +90,20 @@
       </fieldset>
 
       <p class="form-error" id="reqError" hidden></p>
-      <button class="btn btn-primary btn-lg" type="submit" id="reqBtn">간병 요청 올리기</button>
+      ${old ? `<p class="muted small">고친 내용은 이미 지원한 간병인에게도 바로 보여요. 금액·일정이 크게 바뀌면 지원한 간병인과 꼭 다시 확인해 주세요.</p>` : ""}
+      <button class="btn btn-primary btn-lg" type="submit" id="reqBtn">${old ? "고친 내용 저장" : "간병 요청 올리기"}</button>
+      ${old ? `<a class="btn btn-outline btn-lg" href="mypage.html#care">취소</a>` : ""}
     </form>`;
 
   const form = $("#reqForm");
+  if (old) {
+    for (const k of ["region", "district", "place_name", "hours", "start_date", "end_date", "patient_gender", "patient_age", "condition", "budget", "message", "contact_name", "contact_phone"]) {
+      if (form[k]) form[k].value = old[k] ?? "";
+    }
+    form.start_date.min = ""; form.end_date.min = "";
+    for (const k of ["place_type", "care_type", "mobility", "dementia", "pref_gender"]) form[k].value = old[k];
+    form.querySelectorAll('[name="needs"]').forEach((x) => { x.checked = (old.needs || []).includes(x.value); });
+  }
   const toggleHours = () => { $("#hoursRow").hidden = form.care_type.value !== "hourly"; };
   form.addEventListener("change", toggleHours);
   toggleHours();
@@ -96,18 +122,23 @@
     if (!v("patient_age") || !(age >= 0 && age <= 120)) return failMsg("환자 나이를 적어 주세요");
     if (!v("contact_name")) return failMsg("보호자 이름을 적어 주세요");
     if (!v("contact_phone")) return failMsg("연락처를 적어 주세요");
-    if (!form.agreeTerms.checked || !form.agreeSensitive.checked) return failMsg("필수 동의 2가지에 모두 체크해 주세요");
+    if (!old && (!form.agreeTerms.checked || !form.agreeSensitive.checked)) return failMsg("필수 동의 2가지에 모두 체크해 주세요");
 
-    btn.disabled = true; btn.textContent = "올리는 중…";
-    const { error } = await SH.sb().rpc("care_request_create", {
+    const label = btn.textContent;
+    btn.disabled = true; btn.textContent = old ? "저장하는 중…" : "올리는 중…";
+    const args = {
       p_place_type: form.place_type.value, p_region: v("region"), p_district: v("district"), p_place_name: v("place_name"),
       p_care_type: form.care_type.value, p_hours: v("hours"), p_start_date: v("start_date"), p_end_date: v("end_date") || null,
       p_patient_gender: v("patient_gender"), p_patient_age: age, p_mobility: form.mobility.value, p_dementia: form.dementia.value,
       p_needs: picked(form, "needs"), p_condition: v("condition"), p_pref_gender: form.pref_gender.value,
       p_budget: v("budget") ? Number(v("budget")) : null, p_message: v("message"),
-      p_contact_name: v("contact_name"), p_contact_phone: v("contact_phone"), p_terms_version: Care.TERMS_VERSION,
-    });
-    if (error) { btn.disabled = false; btn.textContent = "간병 요청 올리기"; return failMsg(Care.fail(error, "요청을 올리지 못했어요")); }
+      p_contact_name: v("contact_name"), p_contact_phone: v("contact_phone"),
+    };
+    const { error } = old
+      ? await SH.sb().rpc("care_request_update", { p_id: old.id, ...args })
+      : await SH.sb().rpc("care_request_create", { ...args, p_terms_version: Care.TERMS_VERSION });
+    if (error) { btn.disabled = false; btn.textContent = label; return failMsg(Care.fail(error, old ? "저장하지 못했어요" : "요청을 올리지 못했어요")); }
+    if (old) { location.href = "mypage.html#care"; return; }
     box.innerHTML = `<div class="login-box"><p class="save-ok">✅ 간병 요청을 올렸어요.</p>
       <p>간병인이 지원하면 메일로 알려 드려요. 지원한 간병인은 <b>마이페이지 → 간병</b>에서 비교하고 선택할 수 있어요.</p>
       <a class="btn btn-primary" href="mypage.html#care">마이페이지에서 보기</a></div>`;

@@ -103,16 +103,24 @@
   // ---------- 담당자 신청 서류 보관 기간 관리 (supabase/10-application-retention.sql) ----------
   // 보관 기간이 지난 신청서·사업자등록증, 탈퇴 회원 등으로 주인 없이 남은 파일을 관리자 페이지를 열 때 자동으로 파기해요.
   const DOCS = "manager-docs";
-  async function removeDocs(paths) {
+  async function removeDocs(paths, bucket = DOCS) {
     for (let i = 0; i < paths.length; i += 100) {
-      const { error } = await c.storage.from(DOCS).remove(paths.slice(i, i + 100));
+      const { error } = await c.storage.from(bucket).remove(paths.slice(i, i + 100));
       if (error) return false;
     }
     return true;
   }
   async function purgeExpired() {
+    const msgs = [await purgeApplications(), await purgeCaregivers()].filter(Boolean);
+    if (!msgs.length) return;
+    const note = $("#purgeNote");
+    note.textContent = `🗑 ${msgs.join(" / ")} (개인정보처리방침 보유 기간).`;
+    note.hidden = false;
+    loadStats();
+  }
+  async function purgeApplications() {
     const { data, error } = await c.rpc("admin_retention_targets");
-    if (error || !data?.length) return; // 10번 SQL을 아직 실행하지 않았거나 지울 것이 없음
+    if (error || !data?.length) return ""; // 10번 SQL을 아직 실행하지 않았거나 지울 것이 없음
     const expired = data.filter((x) => x.kind === "expired");
     const orphans = data.filter((x) => x.kind === "orphan");
     let apps = 0, files = 0;
@@ -122,11 +130,27 @@
       files += expired.length;
     }
     if (orphans.length && await removeDocs(orphans.map((x) => x.doc_path))) files += orphans.length;
-    if (!apps && !files) return;
-    const note = $("#purgeNote");
-    note.textContent = `🗑 보관 기간이 지난 담당자 신청서 ${apps}건, 사업자등록증 파일 ${files}개를 파기했어요 (개인정보처리방침 보유 기간).`;
-    note.hidden = false;
-    loadStats();
+    if (!apps && !files) return "";
+    return `보관 기간이 지난 담당자 신청서 ${apps}건, 사업자등록증 파일 ${files}개를 파기했어요`;
+  }
+  // 간병인 서류 (supabase/12-caregiving-2.sql): 반려 후 1년 지난 간병인 신청 + 주인 없는 서류 파일
+  async function purgeCaregivers() {
+    const { data, error } = await c.rpc("admin_caregiver_retention_targets");
+    if (error || !data?.length) return "";
+    const expired = data.filter((x) => x.kind === "expired");
+    const orphans = data.filter((x) => x.kind === "orphan");
+    let rows = 0, files = 0;
+    if (expired.length) {
+      const paths = expired.map((x) => x.doc_path).filter(Boolean);
+      if (!paths.length || await removeDocs(paths, "caregiver-docs")) {
+        const { data: n } = await c.rpc("admin_purge_caregivers", { p_ids: expired.map((x) => x.user_id) });
+        rows = n || 0;
+        files += paths.length;
+      }
+    }
+    if (orphans.length && await removeDocs(orphans.map((x) => x.doc_path), "caregiver-docs")) files += orphans.length;
+    if (!rows && !files) return "";
+    return `반려 후 1년 지난 간병인 신청 ${rows}건, 간병인 서류 파일 ${files}개를 파기했어요`;
   }
 
   // 탈퇴 처리하는 회원의 사업자등록증 파일 지우기 (신청서는 계정과 함께 지워져요)
@@ -135,7 +159,7 @@
     if (data?.length) await removeDocs(data.map((f) => `${userId}/${f.name}`));
     // 간병인 서류도 (supabase/11-caregiving.sql)
     const cg = await c.storage.from("caregiver-docs").list(userId, { limit: 1000 });
-    if (cg.data?.length) await c.storage.from("caregiver-docs").remove(cg.data.map((f) => `${userId}/${f.name}`));
+    if (cg.data?.length) await removeDocs(cg.data.map((f) => `${userId}/${f.name}`), "caregiver-docs");
   }
 
   async function loadStats() {
@@ -423,6 +447,7 @@
           <button type="button" class="active" data-care-view="pending">간병인 심사</button>
           <button type="button" data-care-view="caregivers">전체 간병인</button>
           <button type="button" data-care-view="requests">간병 요청</button>
+          <button type="button" data-care-view="reviews">간병 후기</button>
         </div>
         <div id="careRows"></div>`;
       box.querySelector(".seg").onclick = (e) => {
@@ -459,6 +484,14 @@
           loadStats();
           return loaders.care(true);
         }
+        const rv = e.target.closest("[data-care-review]");
+        if (rv) {
+          const act = rv.dataset.crAct;
+          if (act === "delete" && !confirm("이 간병 후기를 지울까요? 되돌릴 수 없어요.")) return;
+          const { error } = await c.rpc("admin_care_review_action", { p_id: Number(rv.dataset.careReview), p_action: act });
+          if (error) return alert(fail(error, "처리하지 못했어요"));
+          return loaders.care(true);
+        }
         const cancel = e.target.closest("[data-care-cancel]");
         if (cancel) {
           if (!confirm("이 간병 요청을 취소(내리기)할까요?")) return;
@@ -471,6 +504,21 @@
     } else if (!refresh) return;
     const rows = $("#careRows");
     rows.innerHTML = `<p class="muted">불러오는 중…</p>`;
+    if (careView === "reviews") {
+      const { data, error } = await c.from("care_reviews").select("*, caregivers(name)").order("created_at", { ascending: false }).limit(100);
+      if (error) { rows.innerHTML = `<p class="form-error">${esc(fail(error, "불러오지 못했어요"))} — Supabase에서 <code>supabase/12-caregiving-2.sql</code>을 먼저 실행해 주세요.</p>`; return; }
+      rows.innerHTML = data.length ? data.map((v) => `
+        <div class="review${v.hidden ? " is-hidden" : ""}">
+          <div class="review-head">${Care.stars(v.rating)} <b>간병인 ${esc(v.caregivers?.name || "")}</b> <span class="muted small">${dt(v.created_at)} · 요청 ${v.request_id}번</span>
+            ${v.hidden ? `<span class="badge-warn">숨김</span>` : ""}</div>
+          <p>${esc(v.body).replace(/\n/g, "<br>")}</p>
+          <div class="admin-actions">
+            <button class="btn btn-outline" type="button" data-care-review="${v.id}" data-cr-act="${v.hidden ? "show" : "hide"}">${v.hidden ? "다시 보이기" : "숨기기"}</button>
+            <button class="btn-link danger" type="button" data-care-review="${v.id}" data-cr-act="delete">삭제</button>
+          </div>
+        </div>`).join("") : `<div class="empty-box"><p>아직 간병 후기가 없어요.</p></div>`;
+      return;
+    }
     if (careView === "requests") {
       const { data, error } = await c.from("care_requests").select("*").order("created_at", { ascending: false }).limit(100);
       if (error) { rows.innerHTML = `<p class="form-error">${esc(fail(error, "불러오지 못했어요"))} — Supabase에서 <code>supabase/11-caregiving.sql</code>을 먼저 실행해 주세요.</p>`; return; }

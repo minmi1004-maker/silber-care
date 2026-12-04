@@ -39,6 +39,11 @@ function message(b) {
     return { subject: `[시니어 케어] 새 간병 요청 — ${fac}`,
       text: `새 간병 요청이 올라왔어요.\n\n지역: ${fac}\n보호자: ${who}\n${oneLine(b.body, 100)}\n\n확인: ${SITE}/admin (간병 탭)` };
   }
+  if (b.kind === "care_new_job") {
+    return { subject: `[시니어 케어] 새 간병 일감 — ${fac}`,
+      text: `안녕하세요, 시니어 케어 간병인님.\n\n일하실 수 있는 지역에 새 간병 요청이 올라왔어요.\n\n지역: ${fac}\n${oneLine(b.body, 100)}\n\n` +
+        `자세히 보고 지원하기: ${SITE}/care-jobs\n\n이 알림은 간병 일감 > 내 정보에서 끌 수 있어요.\n이 메일은 회신을 확인하지 않아요.` };
+  }
   if (b.kind === "care_proposal") {
     const rate = Number(b.body) ? `${Number(b.body).toLocaleString("ko-KR")}원` : "";
     return { subject: "[시니어 케어] 간병 요청에 간병인이 지원했어요",
@@ -101,7 +106,7 @@ module.exports = async (req, res) => {
   if (!user || !pass) return res.status(500).json({ error: "mail not configured" });
 
   const b = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {};
-  const to = [...new Set((Array.isArray(b.to) ? b.to : []).map((x) => String(x).trim()).filter((x) => EMAIL.test(x) && x.length <= 200))].slice(0, 20);
+  const to = [...new Set((Array.isArray(b.to) ? b.to : []).map((x) => String(x).trim()).filter((x) => EMAIL.test(x) && x.length <= 200))].slice(0, b.kind === "care_new_job" ? 30 : 20);
   if (!to.length) return res.status(400).json({ error: "no recipients" });
 
   const { subject, text } = message(b);
