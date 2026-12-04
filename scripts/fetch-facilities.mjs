@@ -13,7 +13,9 @@ const BASE = "https://apis.data.go.kr/B554287/sclWlfrFcltInfoInqirService2";
 const KIND_KEYWORD = process.argv[2] || "노인복지주택";
 
 const env = await readFile(join(here, ".env"), "utf8");
-const KEY = (env.match(/^DATA_GO_KR_KEY=(.*)$/m)?.[1] || "").trim();
+let KEY = (env.match(/^DATA_GO_KR_KEY=(.*)$/m)?.[1] || "").trim();
+// Encoding 키(%2B 등 포함)를 넣었어도 동작하도록 원래 값으로 되돌림
+if (/%[0-9A-F]{2}/i.test(KEY)) { try { KEY = decodeURIComponent(KEY); } catch {} }
 if (!KEY) {
   console.error("scripts/.env 에 DATA_GO_KR_KEY 를 넣어 주세요.");
   process.exit(1);
