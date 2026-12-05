@@ -11,14 +11,21 @@
   // 방문요양·주야간보호·요양원은 한 번 검색하면 세 유형 결과를 탭으로 오갈 수 있어요
   const CARE = ["homecare", "daycare", "nursing"];
   // picks: 고른 지역 [{ sido, sgg }] — sgg가 ""이면 그 시·도 전체. 시·도를 바꿔도 유지되어 여러 시·도를 섞을 수 있어요.
-  const state = { sort: SILVER ? "name" : "grade", shown: PAGE, list: [], picks: [], searched: [], counts: {}, kw: "", vac: new Map(), vacOnly: false };
+  const state = { sort: SILVER ? "name" : "grade", shown: PAGE, list: [], picks: [], searched: [], counts: {}, kw: "", vac: new Map(), vacMode: "all" };
   // 빈자리 정보 (js/vacancy.js): 검색 결과 카드 표시 + "빈자리 있는 곳만" + "빈자리 있는 곳 먼저" 정렬
   const VAC = Boolean(window.Vacancy);
   if (VAC) {
     Vacancy.load(type).then((m) => { state.vac = m; if (state.searched.length || state.list.length) render(); });
     const sortSel = $("#sortSel");
     sortSel.insertAdjacentHTML("beforeend", `<option value="vacancy">빈자리 있는 곳 먼저</option>`);
-    sortSel.closest(".sort").insertAdjacentHTML("beforebegin", `<label class="vac-only"><input type="checkbox" id="vacOnly" /> 빈자리 있는 곳만</label>`);
+    // 항공권 "직항만"처럼: 전체 / 마감 빼기 / 빈자리 확인된 곳만 (옆에 곳 수를 미리 보여 줘요)
+    $("#resultBar").insertAdjacentHTML("afterend", `
+      <div class="vac-filter" id="vacFilter" hidden role="radiogroup" aria-label="빈자리로 거르기">
+        <span class="vac-filter-label">빈자리</span>
+        ${[["all", "전체"], ["nofull", "마감 빼기"], ["open", "빈자리 확인된 곳만"]].map(([v, t]) => `
+          <label class="vac-opt"><input type="radio" name="vacMode" value="${v}" ${v === "all" ? "checked" : ""} /><span>${t} <b data-vac-n="${v}"></b></span></label>`).join("")}
+        <p class="vac-filter-hint muted small" id="vacHint" hidden></p>
+      </div>`);
   }
   const kwInput = $("#kwInput");
   // 이름·주소 검색: 띄어쓰기·대소문자 무시
@@ -192,19 +199,33 @@
       return fr === "none" ? 4 : fr === "old" ? 3 : { open: 0, wait: 1, full: 2 }[v.status] ?? 3;
     };
     const vacTime = (f) => { const v = state.vac.get(f.id); return v ? new Date(v.checked_at).getTime() : 0; };
-    const list = [...state.list].filter((f) => !state.vacOnly || Vacancy.isOpen(state.vac.get(f.id))).sort(sorters[state.sort]);
+    // 빈자리 거르기: 마감 빼기 = 최근 14일 안에 "마감"으로 확인된 곳만 빼요 (정보 없는 곳은 남겨요)
+    const isFull = (f) => { const v = state.vac.get(f.id); return VAC && Vacancy.freshness(v) === "ok" && v.status === "full"; };
+    const isOpen = (f) => VAC && Vacancy.isOpen(state.vac.get(f.id));
+    const keep = { all: () => true, nofull: (f) => !isFull(f), open: isOpen }[state.vacMode] || (() => true);
+    if (VAC) {
+      const n = { all: state.list.length, nofull: state.list.filter((f) => !isFull(f)).length, open: state.list.filter(isOpen).length };
+      $("#vacFilter").hidden = false;
+      for (const k of Object.keys(n)) $(`[data-vac-n="${k}"]`).textContent = n[k].toLocaleString();
+      const openOpt = $('#vacFilter input[value="open"]');
+      openOpt.closest(".vac-opt").classList.toggle("empty", !n.open);
+      const hint = $("#vacHint");
+      hint.hidden = Boolean(n.open);
+      hint.textContent = "이 지역은 아직 빈자리를 알려 준 시설이 없어요. 시설이 알려 주는 대로 늘어나요.";
+    }
+    const list = [...state.list].filter(keep).sort(sorters[state.sort]);
     $("#resultBar").hidden = false;
     $("#mapBar").hidden = !list.length;
     if (!list.length) $("#mapBox").hidden = true;
     else if (state.mapOn) paintMap(list.slice(0, state.shown));
-    $("#count").textContent = `${areaText(state.searched)}${state.kw ? ` · "${state.kw}"` : ""} · ${SILVER ? "" : `${T.label} `}${state.vacOnly ? "빈자리 있는 곳 " : ""}${list.length.toLocaleString()}곳`;
+    $("#count").textContent = `${areaText(state.searched)}${state.kw ? ` · "${state.kw}"` : ""} · ${SILVER ? "" : `${T.label} `}${state.vacMode === "open" ? "빈자리 확인된 곳 " : state.vacMode === "nofull" ? "마감 뺀 " : ""}${list.length.toLocaleString()}곳`;
     if (!list.length) {
       box.innerHTML = `
         <div class="empty-box">
-          <p>${state.vacOnly && state.list.length ? "지금 빈자리가 확인된 시설이 없어요. 빈자리 정보는 시설이 직접 알려 준 곳만 보여요." : state.kw ? `"${esc(state.kw)}"(으)로 찾은 시설이 없어요. 이름 일부만 넣거나 지역을 바꿔 보세요.` : "선택한 지역에 등록된 업체가 없습니다."}</p>
-          ${state.vacOnly && state.list.length ? `<button class="btn btn-outline" type="button" id="vacAll">모든 시설 보기</button>` : `<button class="btn btn-outline" type="button" id="reselect">지역 다시 선택</button>`}
+          <p>${state.vacMode !== "all" && state.list.length ? "조건에 맞는 시설이 없어요. 빈자리 정보는 시설이 직접 알려 준 곳만 반영돼요." : state.kw ? `"${esc(state.kw)}"(으)로 찾은 시설이 없어요. 이름 일부만 넣거나 지역을 바꿔 보세요.` : "선택한 지역에 등록된 업체가 없습니다."}</p>
+          ${state.vacMode !== "all" && state.list.length ? `<button class="btn btn-outline" type="button" id="vacAll">모든 시설 보기</button>` : `<button class="btn btn-outline" type="button" id="reselect">지역 다시 선택</button>`}
         </div>`;
-      if ($("#vacAll")) { $("#vacAll").onclick = () => { $("#vacOnly").checked = false; state.vacOnly = false; render(); }; $("#moreBtn").hidden = true; return; }
+      if ($("#vacAll")) { $("#vacAll").onclick = () => { $('#vacFilter input[value="all"]').checked = true; state.vacMode = "all"; render(); }; $("#moreBtn").hidden = true; return; }
       $("#reselect").onclick = () => { sidoSel.focus(); sidoSel.scrollIntoView({ behavior: "smooth", block: "center" }); };
       $("#moreBtn").hidden = true;
       return;
@@ -342,7 +363,7 @@
   });
   form.addEventListener("submit", (e) => { e.preventDefault(); search(); });
   $("#sortSel").addEventListener("change", (e) => { state.sort = e.target.value; state.shown = PAGE; render(); });
-  $("#vacOnly")?.addEventListener("change", (e) => { state.vacOnly = e.target.checked; state.shown = PAGE; render(); });
+  $("#vacFilter")?.addEventListener("change", (e) => { if (e.target.name === "vacMode") { state.vacMode = e.target.value; state.shown = PAGE; render(); } });
   $("#moreBtn").addEventListener("click", () => { state.shown += PAGE; render(); });
   $("#mapToggle").addEventListener("click", toggleMap);
   $("#results").addEventListener("change", (e) => {

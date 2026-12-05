@@ -663,8 +663,17 @@ body.lb-open { overflow: hidden; }
 .vb-wait { background: #fbf1da; color: #8a5a10; }
 .vb-full { background: #fbe9e5; color: #a33a26; }
 .vb-old, .vb-none { background: #f2ebe3; color: #8d7f73; font-weight: 500; }
-.vac-only { display: inline-flex; align-items: center; gap: 6px; font-size: 16px; font-weight: 600; margin-left: auto; cursor: pointer; }
-.vac-only input { width: 20px; height: 20px; accent-color: var(--primary); }
+.vac-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; }
+.vac-filter-label { font-weight: 700; font-size: 15px; color: var(--muted); margin-right: 2px; }
+.vac-opt { cursor: pointer; }
+.vac-opt input { position: absolute; opacity: 0; pointer-events: none; }
+.vac-opt span { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 6px 14px; border: 1.5px solid var(--border); border-radius: 999px; background: var(--card); font-size: 15px; font-weight: 600; color: var(--text); }
+.vac-opt b { font-size: 13px; font-weight: 700; color: var(--muted); background: var(--soft); border-radius: 999px; padding: 1px 8px; }
+.vac-opt input:checked + span { border-color: var(--primary); background: var(--primary); color: #fff; }
+.vac-opt input:checked + span b { background: rgba(255, 255, 255, .2); color: #fff; }
+.vac-opt input:focus-visible + span { outline: 3px solid var(--primary-soft); outline-offset: 1px; }
+.vac-opt.empty span { opacity: .55; }
+.vac-filter-hint { flex-basis: 100%; margin: 0; }
 /* 입력 화면 */
 .vac-fac + .vac-fac { margin-top: 28px; }
 .vac-edit { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; display: grid; gap: 4px; max-width: 560px; }
@@ -692,6 +701,6 @@ body.lb-open { overflow: hidden; }
 @media (max-width: 760px) {
   .vac { padding: 16px; }
   .vac-state { font-size: 18px; }
-  .vac-only { margin-left: 0; }
+  .vac-opt span { font-size: 14px; padding: 6px 11px; }
 }
 .vac-none-line { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; background: var(--card); border: 1px dashed var(--border); border-radius: 12px; padding: 10px 14px; margin: 0 0 20px; font-size: 15px; }
