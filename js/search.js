@@ -11,7 +11,15 @@
   // 방문요양·주야간보호·요양원은 한 번 검색하면 세 유형 결과를 탭으로 오갈 수 있어요
   const CARE = ["homecare", "daycare", "nursing"];
   // picks: 고른 지역 [{ sido, sgg }] — sgg가 ""이면 그 시·도 전체. 시·도를 바꿔도 유지되어 여러 시·도를 섞을 수 있어요.
-  const state = { sort: SILVER ? "name" : "grade", shown: PAGE, list: [], picks: [], searched: [], counts: {}, kw: "" };
+  const state = { sort: SILVER ? "name" : "grade", shown: PAGE, list: [], picks: [], searched: [], counts: {}, kw: "", vac: new Map(), vacOnly: false };
+  // 빈자리 정보 (js/vacancy.js): 검색 결과 카드 표시 + "빈자리 있는 곳만" + "빈자리 있는 곳 먼저" 정렬
+  const VAC = Boolean(window.Vacancy);
+  if (VAC) {
+    Vacancy.load(type).then((m) => { state.vac = m; if (state.searched.length || state.list.length) render(); });
+    const sortSel = $("#sortSel");
+    sortSel.insertAdjacentHTML("beforeend", `<option value="vacancy">빈자리 있는 곳 먼저</option>`);
+    sortSel.closest(".sort").insertAdjacentHTML("beforebegin", `<label class="vac-only"><input type="checkbox" id="vacOnly" /> 빈자리 있는 곳만</label>`);
+  }
   const kwInput = $("#kwInput");
   // 이름·주소 검색: 띄어쓰기·대소문자 무시
   const norm = (t) => String(t || "").replace(/\s+/g, "").toLowerCase();
@@ -139,6 +147,7 @@
         </div>
         <h3 class="card-title">${esc(f.name)}</h3>
         <p class="card-loc">📍 ${esc(f.region)} ${esc(f.district)}</p>
+        ${VAC ? Vacancy.badge(state.vac.get(f.id), type) : ""}
         <div class="tags">${services(f).map((s) => `<span class="tag">${esc(s)}</span>`).join("")}</div>
         <div class="card-actions">
           <label class="compare-check"><input type="checkbox" data-compare="${esc(f.id)}" ${inCompare ? "checked" : ""}/> 비교 담기</label>
@@ -175,19 +184,27 @@
       name: (a, b) => a.name.localeCompare(b.name, "ko"),
       grade: (a, b) => (SH.gradeRank(a) - SH.gradeRank(b)) || ((b.gradeYear || 0) - (a.gradeYear || 0)) || a.name.localeCompare(b.name, "ko"),
       area: (a, b) => SH.regionCmp(a.region, b.region) || (a.district || "").localeCompare(b.district || "", "ko") || a.name.localeCompare(b.name, "ko"),
+      // 입소 가능 → 대기 → 마감·오래된 정보 → 정보 없음, 같으면 최근 확인한 곳 먼저
+      vacancy: (a, b) => vacRank(a) - vacRank(b) || vacTime(b) - vacTime(a) || sorters[SILVER ? "name" : "grade"](a, b),
     };
-    const list = [...state.list].sort(sorters[state.sort]);
+    const vacRank = (f) => {
+      const v = state.vac.get(f.id), fr = VAC ? Vacancy.freshness(v) : "none";
+      return fr === "none" ? 4 : fr === "old" ? 3 : { open: 0, wait: 1, full: 2 }[v.status] ?? 3;
+    };
+    const vacTime = (f) => { const v = state.vac.get(f.id); return v ? new Date(v.checked_at).getTime() : 0; };
+    const list = [...state.list].filter((f) => !state.vacOnly || Vacancy.isOpen(state.vac.get(f.id))).sort(sorters[state.sort]);
     $("#resultBar").hidden = false;
     $("#mapBar").hidden = !list.length;
     if (!list.length) $("#mapBox").hidden = true;
     else if (state.mapOn) paintMap(list.slice(0, state.shown));
-    $("#count").textContent = `${areaText(state.searched)}${state.kw ? ` · "${state.kw}"` : ""} · ${SILVER ? "" : `${T.label} `}${list.length.toLocaleString()}곳`;
+    $("#count").textContent = `${areaText(state.searched)}${state.kw ? ` · "${state.kw}"` : ""} · ${SILVER ? "" : `${T.label} `}${state.vacOnly ? "빈자리 있는 곳 " : ""}${list.length.toLocaleString()}곳`;
     if (!list.length) {
       box.innerHTML = `
         <div class="empty-box">
-          <p>${state.kw ? `"${esc(state.kw)}"(으)로 찾은 시설이 없어요. 이름 일부만 넣거나 지역을 바꿔 보세요.` : "선택한 지역에 등록된 업체가 없습니다."}</p>
-          <button class="btn btn-outline" type="button" id="reselect">지역 다시 선택</button>
+          <p>${state.vacOnly && state.list.length ? "지금 빈자리가 확인된 시설이 없어요. 빈자리 정보는 시설이 직접 알려 준 곳만 보여요." : state.kw ? `"${esc(state.kw)}"(으)로 찾은 시설이 없어요. 이름 일부만 넣거나 지역을 바꿔 보세요.` : "선택한 지역에 등록된 업체가 없습니다."}</p>
+          ${state.vacOnly && state.list.length ? `<button class="btn btn-outline" type="button" id="vacAll">모든 시설 보기</button>` : `<button class="btn btn-outline" type="button" id="reselect">지역 다시 선택</button>`}
         </div>`;
+      if ($("#vacAll")) { $("#vacAll").onclick = () => { $("#vacOnly").checked = false; state.vacOnly = false; render(); }; $("#moreBtn").hidden = true; return; }
       $("#reselect").onclick = () => { sidoSel.focus(); sidoSel.scrollIntoView({ behavior: "smooth", block: "center" }); };
       $("#moreBtn").hidden = true;
       return;
@@ -325,6 +342,7 @@
   });
   form.addEventListener("submit", (e) => { e.preventDefault(); search(); });
   $("#sortSel").addEventListener("change", (e) => { state.sort = e.target.value; state.shown = PAGE; render(); });
+  $("#vacOnly")?.addEventListener("change", (e) => { state.vacOnly = e.target.checked; state.shown = PAGE; render(); });
   $("#moreBtn").addEventListener("click", () => { state.shown += PAGE; render(); });
   $("#mapToggle").addEventListener("click", toggleMap);
   $("#results").addEventListener("change", (e) => {

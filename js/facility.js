@@ -156,6 +156,7 @@
         <button class="btn btn-outline btn-lg" id="addCompare" type="button"></button>
       </div>
     </div>
+    ${window.Vacancy ? `<div id="vacBox" class="vac-box" aria-live="polite"></div>` : ""}
     ${f.address ? `<div class="map-box map-detail" id="detailMap" aria-label="${esc(f.name)} 위치 지도"><p class="map-msg">지도를 불러오는 중…</p></div>` : ""}
 
     <div class="tabs" role="tablist">
@@ -397,6 +398,7 @@
   // ---------- 문의하기 (js/inquiry.js) ----------
   const AFTER_LOGIN_INQ = "sh-open-inquiry";
   let inqLoaded = false;
+  let inqPrefill = ""; // [빈자리 문의하기]로 열면 문의내용을 미리 채워요
   async function loadInquiry(force = false) {
     if (!window.Inquiry || (inqLoaded && !force)) return;
     inqLoaded = true;
@@ -418,7 +420,7 @@
         <label>작성자<input name="author" required maxlength="20" value="${esc(SH.userLabel(me).slice(0, 20))}" placeholder="이름 또는 호칭 (예: 보호자 김**)" autocomplete="name" /></label>
         <label>연락처<input name="phone" required maxlength="20" inputmode="tel" autocomplete="tel" placeholder="예: 010-1234-5678" /></label>
         <label>이메일 <span class="muted small">(답변 알림 메일을 받을 주소, 선택)</span><input name="email" type="email" maxlength="200" autocomplete="email" value="${esc(me.email || "")}" placeholder="example@email.com" /></label>
-        <label>문의내용<textarea name="body" required minlength="5" maxlength="2000" rows="5" placeholder="궁금한 점을 적어 주세요. (예: 입주 가능 시기, 견학 예약, 비용 상담)"></textarea></label>
+        <label>문의내용<textarea name="body" required minlength="5" maxlength="2000" rows="5" placeholder="궁금한 점을 적어 주세요. (예: 입주 가능 시기, 견학 예약, 비용 상담)">${esc(inqPrefill)}</textarea></label>
         <label class="check small"><input type="checkbox" name="agree" required /><span>작성자·연락처·이메일·문의내용이 <b>이 시설 담당자와 시니어 케어 상담팀</b>에게 전달되는 것에 동의해요.
           (답변을 위해서만 쓰고, 탈퇴하면 함께 지워져요. <a href="privacy.html" target="_blank">개인정보처리방침</a>)</span></label>
         <p class="form-error" id="inquiryError" hidden></p>
@@ -445,6 +447,19 @@
     };
   }
   if (window.Inquiry) Inquiry.bindReplies($("#inquiryBox"), () => loadInquiry(true));
+  // ---------- 빈자리 정보 (js/vacancy.js) ----------
+  const vacBox = $("#vacBox");
+  if (vacBox) {
+    Vacancy.get(f.id).then((v) => { vacBox.innerHTML = Vacancy.card(v, f); });
+    vacBox.addEventListener("click", (e) => {
+      if (!e.target.closest("[data-vac-ask]")) return;
+      const verb = Vacancy.KIND[f.type]?.verb || "입소";
+      inqPrefill = `빈자리 문의: 지금 ${verb} 가능한지, 대기한다면 얼마나 걸리는지 알고 싶어요.`;
+      const body = $("#inquiryForm textarea[name=body]");
+      if (body && !body.value.trim()) body.value = inqPrefill;
+      $("#askBtn") ? $("#askBtn").click() : showTab("inquiry");
+    });
+  }
   $("#askBtn")?.addEventListener("click", () => {
     showTab("inquiry");
     history.replaceState(null, "", `${location.pathname}${location.search}#inquiry`);

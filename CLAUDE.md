@@ -36,6 +36,7 @@
 | `js/common.js` | 공통(`SH`): 메뉴, 유형 정의, 데이터 로딩, 후기, 카카오 지도 로더 |
 | `js/search.js` | 검색·필터·정렬(시·군·구 다중 선택, 유형 탭, 시·도 지도 선택 연결, 시설 이름·주소 검색 `?q=` — 지역 없이 검색하면 전국) |
 | `js/kr-map.js` + `js/kr-map-data.js` | 시·도 지도 선택(`KrMap.mount`): 마우스 올리면 색 바뀜 + 지역 이름·시설 수 표시, 누르면 시·도 선택(다시 누르면 해제), 시설 없는 지역은 흐리게. 지도 모양은 MapSVG(CC BY 4.0, 출처 표시 필수) |
+| `js/vacancy.js` | 빈자리 정보(`Vacancy`): 상세 카드(`card`), 검색 결과 표시(`badge`), 입력 화면(`editor` — 마이페이지 [빈자리] 탭·관리자 [시설 정보]), 14일 지나면 "오래됨"·30일 지나면 "정보 없음" |
 | `js/compare.js` | 비교 담기·비교하기 |
 | `js/facility.js` | 상세 화면 |
 | `styles.css` | 전체 디자인 — Figma 「시니어 케어 \| 반응형 웹 디자인」 기준(베이지·갈색, 카드 둥글기 14px, 버튼 9px, Pretendard, 데스크톱 본문 폭 1216px / 760px 이하 모바일 ☰ 메뉴). 색은 맨 위 `:root` 변수로 관리 |
@@ -55,6 +56,7 @@
 | `supabase/10-application-retention.sql` | 담당자 신청 보관 기간: `ended_at`(담당 해제 시각, `facility_managers` 트리거로 자동 기록), `admin_retention_targets`(지울 목록: 기간 지난 신청 + 주인 없는 파일), `admin_purge_applications` (10단계) |
 | `supabase/11-caregiving.sql` | 간병 매칭: `caregivers`(심사)·`care_requests`·`care_proposals`, 비공개 Storage `caregiver-docs`, 함수 `caregiver_apply/update`, `admin_decide_caregiver`, `care_request_create`, `care_jobs`(연락처·병원 이름 뺌), `care_propose/withdraw`, `care_my_proposals`, `care_request_proposals`(이름 일부만), `care_accept`(서로 연락처 공개), `care_request_set_status`, 알림 메일, `admin_stats` 간병 숫자 (11단계) |
 | `supabase/12-caregiving-2.sql` | 간병 2단계: `care_reviews`(완료된 간병만, 요청당 1개)·`care_review_create`·`care_caregiver_reviews`·`admin_care_review_action`, `care_request_proposals`에 평점, `care_request_update`(찾는 중일 때만), `caregivers.notify_jobs` + 8칸 `caregiver_update`, 새 요청 → 맞는 간병인 최대 30명 알림(`care_new_job`), 반려 간병인 1년 뒤 파기(`admin_caregiver_retention_targets`·`admin_purge_caregivers`) (12단계) |
+| `supabase/13-vacancy.sql` | 빈자리 `facility_vacancy`(누구나 읽기, 관리자·그 시설 담당자만 쓰기). 상태 open/wait/full, 요양원 여·남 빈자리, 주야간 빈자리, 실버타운 1인·부부 세대, 대기 인원·예상 기간·한 줄 안내. 확인 시각 `checked_at`은 트리거가 DB 시계로 기록 (13단계) |
 | `supabase/08-notify-timeout.sql` | 알림 요청 기다리는 시간 5초 → 20초 (`private.send_notify` 공통 함수로 통일) (8단계) |
 | `api/notify.js` | Vercel 서버 함수: 문의 알림 메일 발송(Gmail SMTP, nodemailer). 환경변수 `NOTIFY_SECRET`·`GMAIL_USER`·`GMAIL_APP_PASSWORD` |
 | `package.json` | 서버 함수용 패키지(nodemailer)만. 사이트는 빌드 없음 |
@@ -194,6 +196,14 @@
   - 사진: 컴퓨터는 큰 사진 + 작은 사진 4장(장수에 따라 1~5칸 모양, 6장 이상이면 "+N 사진 모두 보기"), 휴대폰은 옆으로 넘기기 + 아래 작은 사진 줄 + "1 / 10". 누르면 크게 보기(‹ ›, 키보드 ←→·Esc, 휴대폰 밀기)
   - 글: 따옴표 장식 카드에 한 줄 제목 → 소개(빈 줄로 문단 나눔) → 특징 태그
   - 입력: 관리자 [시설 정보]·마이페이지 [시설 정보]의 "시설 소개" 칸에 한 줄 제목(40자)·소개·특징 태그(쉼표, 최대 8개·15자) 추가. 제목·태그는 `facility_info.extra.headline`·`extra.tags`(배열)에 저장 — SQL 변경 없음
+
+- 빈자리 정보 1단계 (2026-12-05, 코드 배포 — **`13-vacancy.sql` 실행 필요**, 실행 전에는 상세 화면에 "시설에 문의 필요"만 보임)
+  - 상세 화면: 시설 이름 아래 빈자리 카드(🟢 가능 / 🟡 대기 / 🔴 마감, 칸별 숫자, 한 줄 안내, "✔ 시설 확인 · 날짜"), [빈자리 문의하기] → 문의 탭 + 문의내용 미리 채움. 정보 없으면 한 줄짜리 "시설에 문의 필요"
+  - 검색 결과: 카드마다 빈자리 표시, "빈자리 있는 곳만"(14일 이내 확인 + 가능), 정렬 "빈자리 있는 곳 먼저"
+  - 입력: 마이페이지 [빈자리] 탭(담당자, 시설별), 관리자 [시설 정보] 맨 아래 "빈자리". [변동 없음] 한 번이면 확인 날짜 갱신, 숫자는 −/+ 버튼
+  - 공단 자료 현원·대기는 그대로 "이용 정보" 표에 참고로 둠
+  - 검색 화면 4개에 `config.js`가 빠져 있어 관리자 입력 정보(실버타운 가격 등)가 검색·비교에 반영 안 되던 것도 함께 고침
+  - 다음 단계 후보: 보호자 "자리 나면 알림 받기", 담당자에게 매주 확인 요청 메일, 견학 예약
 
 ### 다음 할 일 (우선순위 순)
 1. 시설 연락처(이메일) 수집 — 공개 표(`facility_info`)가 아니라 관리자만 보는 별도 표에 보관 → 관리자 페이지 완성 후 단체 메일로 정보 제공 요청

@@ -198,6 +198,12 @@ window.AdminFacility = (() => {
           ${row && !isManager() ? `<button class="btn btn-danger" id="facDelete" type="button">입력 정보 모두 지우기</button>` : ""}
         </div>
       </form>
+      ${window.Vacancy && !isManager() ? `<section class="fac-form">
+        <fieldset>
+          <legend>빈자리 <span class="muted small">(저장하면 바로 사이트에 보여요. 위 [저장]과는 따로예요)</span></legend>
+          <div id="facVacancy"></div>
+        </fieldset>
+      </section>` : ""}
       ${isManager() ? "" : `<section class="fac-form">
         <fieldset>
           <legend>시설 담당자</legend>
@@ -223,6 +229,7 @@ window.AdminFacility = (() => {
       $("#facForm").addEventListener("change", toggleSides);
       toggleSides();
     }
+    if ($("#facVacancy")) Vacancy.editor($("#facVacancy"), { c: ctx.c, fac: { id: f.id, type: f.type, name: f.name, region: f.region }, fail: ctx.fail });
     window.scrollTo({ top: box.offsetTop - 80 });
   }
 

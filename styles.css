@@ -634,3 +634,64 @@ body.lb-open { overflow: hidden; }
 .care-review p { margin: 4px 0 0; }
 .care-reviews { display: grid; gap: 2px; }
 .review.is-hidden { background: #fbf6f5; border-style: dashed; }
+
+/* ---------- 빈자리 정보 (js/vacancy.js) ---------- */
+.vac-box:empty { display: none; }
+.vac { background: var(--card); border: 2px solid #9cc28c; border-radius: var(--radius); padding: 18px 20px; margin: 0 0 20px; }
+.vac-wait { border-color: #e2c07a; }
+.vac-full { border-color: #e3a89c; }
+.vac-old, .vac-none { border: 1px dashed var(--border); }
+.vac-top { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; }
+.vac-state { font-size: 20px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+.vac-dot { width: 12px; height: 12px; border-radius: 50%; background: #3f9a3a; display: inline-block; flex: none; }
+.vac-wait .vac-dot { background: #e0a21b; }
+.vac-full .vac-dot { background: #c8452f; }
+.vac-old .vac-dot { background: #b8aca0; }
+.vac-old .vac-state { color: var(--muted); }
+.vac-fresh { font-size: 13px; color: #2f6b2a; background: #eaf5e4; border-radius: 999px; padding: 3px 10px; }
+.vac-old .vac-fresh { color: #8a5a10; background: var(--warn-bg); }
+.vac-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin: 14px 0 4px; }
+.vac-cell { background: var(--soft); border-radius: 10px; padding: 10px 12px; }
+.vac-cell span { display: block; font-size: 13px; color: var(--muted); }
+.vac-cell b { font-size: 18px; color: var(--primary); }
+.vac-cell.zero b, .vac-old .vac-cell b { color: #a99a8d; }
+.vac-msg { margin: 12px 0 0; font-size: 15px; }
+.vac-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+.vbadge { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 14px; font-weight: 700; border-radius: 8px; padding: 5px 10px; margin: 6px 0 2px; align-self: flex-start; }
+.vbadge small { font-weight: 400; color: var(--muted); }
+.vb-open { background: #eaf5e4; color: #2f6b2a; }
+.vb-wait { background: #fbf1da; color: #8a5a10; }
+.vb-full { background: #fbe9e5; color: #a33a26; }
+.vb-old, .vb-none { background: #f2ebe3; color: #8d7f73; font-weight: 500; }
+.vac-only { display: inline-flex; align-items: center; gap: 6px; font-size: 16px; font-weight: 600; margin-left: auto; cursor: pointer; }
+.vac-only input { width: 20px; height: 20px; accent-color: var(--primary); }
+/* 입력 화면 */
+.vac-fac + .vac-fac { margin-top: 28px; }
+.vac-edit { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; display: grid; gap: 4px; max-width: 560px; }
+.vac-last { margin: 0 0 8px; }
+.vac-warn { color: #8a5a10; font-size: 14px; }
+.vac-same { background: #fff; border: 1.5px solid #3f9a3a; color: #2f6b2a; border-radius: 9px; padding: 13px; font-weight: 700; font-size: 16px; cursor: pointer; }
+.vac-same:disabled { opacity: .6; }
+.vac-or { margin: 10px 0 0; }
+.vac-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 8px 0 8px; }
+.vac-seg label { display: block; cursor: pointer; }
+.vac-seg input { position: absolute; opacity: 0; pointer-events: none; }
+.vac-seg span { display: flex; align-items: center; justify-content: center; text-align: center; min-height: 52px; border: 1.5px solid var(--border); background: #fff; border-radius: 10px; padding: 8px 4px; font-size: 14px; font-weight: 700; color: var(--muted); line-height: 1.3; }
+.vac-seg input:focus-visible + span { outline: 3px solid var(--primary-soft); }
+.vac-seg-open input:checked + span { border-color: #3f9a3a; background: #eaf5e4; color: #2f6b2a; }
+.vac-seg-wait input:checked + span { border-color: #e0a21b; background: #fbf1da; color: #8a5a10; }
+.vac-seg-full input:checked + span { border-color: #c8452f; background: #fbe9e5; color: #a33a26; }
+.vac-step { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.vac-ctl { display: flex; align-items: center; gap: 6px; flex: none; }
+.vac-ctl button { width: 42px; height: 42px; border-radius: 10px; border: 1.5px solid var(--border); background: #fff; font-size: 22px; color: var(--primary); cursor: pointer; }
+.vac-ctl input { width: 56px; height: 42px; text-align: center; font-size: 19px; font-weight: 700; border: 1px solid var(--border); border-radius: 9px; }
+.vac-field { display: grid; gap: 6px; font-weight: 600; margin-top: 10px; }
+.vac-field select, .vac-field input { border: 1px solid var(--border); border-radius: 9px; padding: 11px; font-size: 16px; background: #fff; width: 100%; }
+.vac-save { margin-top: 12px; }
+.vac-del { justify-self: start; color: var(--muted); margin-top: 4px; }
+@media (max-width: 760px) {
+  .vac { padding: 16px; }
+  .vac-state { font-size: 18px; }
+  .vac-only { margin-left: 0; }
+}
+.vac-none-line { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; background: var(--card); border: 1px dashed var(--border); border-radius: 12px; padding: 10px 14px; margin: 0 0 20px; font-size: 15px; }
