@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>메일 수신 거부 - 시니어 케어</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header id="site-header"></header>
+  <main class="container section">
+    <div class="login-box" id="unsub">
+      <h1>메일 수신 거부</h1>
+      <p>시니어 케어가 보내는 시설 등록 안내(광고) 메일을 더 이상 받지 않으시려면 아래 버튼을 눌러 주세요.</p>
+      <button class="btn btn-primary btn-lg" id="unsubBtn" type="button">수신 거부하기</button>
+      <p class="form-error" id="unsubErr" hidden></p>
+    </div>
+  </main>
+  <footer id="site-footer"></footer>
+  <script src="config.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+    SH.renderChrome();
+    (() => {
+      const t = new URLSearchParams(location.search).get("t") || "";
+      const box = document.getElementById("unsub"), btn = document.getElementById("unsubBtn"), err = document.getElementById("unsubErr");
+      const show = (m) => { err.textContent = m; err.hidden = false; };
+      if (!/^[0-9a-f-]{36}$/i.test(t)) { btn.hidden = true; show("메일에 있는 링크를 그대로 눌러 주세요. 링크가 잘렸다면 받은 메일에 \"수신 거부\"라고 회신해 주셔도 돼요."); return; }
+      btn.onclick = async () => {
+        const cfg = window.SUPABASE_CONFIG || {};
+        btn.disabled = true; err.hidden = true;
+        try {
+          const r = await fetch(`${cfg.url}/rest/v1/rpc/facility_contact_optout`, {
+            method: "POST",
+            headers: { apikey: cfg.anonKey, "Content-Type": "application/json" },
+            body: JSON.stringify({ p_token: t }),
+          });
+          if (!r.ok) throw new Error();
+          const ok = await r.json();
+          box.innerHTML = ok
+            ? `<h1>수신 거부가 처리됐어요</h1><p>앞으로 시설 등록 안내 메일을 보내지 않을게요. 불편을 드려 죄송해요.</p><p><a href="index.html">시니어 케어 홈으로</a></p>`
+            : `<h1>확인할 수 없는 링크예요</h1><p>받은 메일에 "수신 거부"라고 회신해 주시면 바로 처리해 드릴게요.</p>`;
+        } catch {
+          btn.disabled = false; show("처리하지 못했어요. 잠시 뒤 다시 눌러 주시거나, 받은 메일에 \"수신 거부\"라고 회신해 주세요.");
+        }
+      };
+    })();
+  </script>
+</body>
+</html>

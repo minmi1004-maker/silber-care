@@ -77,6 +77,7 @@
       <button class="tab" role="tab" data-tab="reviews">전체 후기</button>
       <button class="tab" role="tab" data-tab="users">회원</button>
       <button class="tab" role="tab" data-tab="facility">시설 정보</button>
+      <button class="tab" role="tab" data-tab="contacts">시설 모으기</button>
     </div>
     <section data-panel="inquiries"></section>
     <section data-panel="applications" hidden></section>
@@ -84,7 +85,8 @@
     <section data-panel="reports" hidden></section>
     <section data-panel="reviews" hidden></section>
     <section data-panel="users" hidden></section>
-    <section data-panel="facility" hidden></section>`;
+    <section data-panel="facility" hidden></section>
+    <section data-panel="contacts" hidden></section>`;
   $("#logoutBtn").onclick = () => SH.logout();
 
   const panel = (name) => main.querySelector(`[data-panel="${name}"]`);
@@ -431,6 +433,7 @@
   };
 
   // 시설 정보 (js/admin-facility.js)
+  loaders.contacts = () => window.AdminContacts.open(panel("contacts"), { c, fail, dt });
   loaders.facility = (refresh) => window.AdminFacility.open(panel("facility"), { c, fail, dt, refresh });
 
   // ---------- 간병 (supabase/11-caregiving.sql): 간병인 심사 · 간병 요청 ----------

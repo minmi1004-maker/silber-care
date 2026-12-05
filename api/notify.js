@@ -1,4 +1,4 @@
-// Vercel 서버 함수: /api/notify — 문의·답변·담당자 신청·간병 알림 메일 보내기
+// Vercel 서버 함수: /api/notify — 문의·답변·담당자 신청·간병·빈자리 알림, 시설 초대 메일 보내기
 // Supabase 데이터베이스(supabase/06-inquiry-contact-notify.sql)가 문의·답변이 저장될 때 이 주소로 요청해요.
 // 필요한 Vercel 환경변수 (코드에 넣지 않아요):
 //   NOTIFY_SECRET      — 06 SQL 실행 결과로 나온 알림 비밀번호 (데이터베이스가 보낸 요청인지 확인)
@@ -33,6 +33,25 @@ function message(b) {
       text: `안녕하세요, 시니어 케어 시설 담당자님.\n\n담당하시는 시설의 빈자리 정보를 7일 넘게 확인하지 않았어요.\n시설: ${oneLine(b.facility_name, 300)}\n\n` +
         `바뀐 게 없으면 [변동 없음]만 눌러 주세요. 최근에 확인한 시설이 검색 결과에서 더 잘 보이고, 자리를 기다리는 가족에게 알림이 가요.\n\n` +
         `확인하기: ${SITE}/mypage#vacancy\n\n이 메일은 마이페이지 > 빈자리에서 끌 수 있어요. 회신은 확인하지 않아요.` };
+  }
+  // ---------- 시설 모으기 초대 (supabase/15-facility-contacts.sql) — 광고성 메일: 제목 (광고), 보낸 곳·연락처, 수신 거부 방법 ----------
+  if (b.kind === "facility_invite") {
+    const TYPE = { silver: "실버타운", homecare: "방문요양", daycare: "주야간보호", nursing: "요양원" }[b.facility_type] || "시설";
+    const link = `${SITE}/facility.html?id=${encodeURIComponent(oneLine(b.facility_id, 40))}${b.region ? `&r=${encodeURIComponent(oneLine(b.region, 10))}` : ""}`;
+    const token = /^[0-9a-f-]{36}$/i.test(String(b.token || "")) ? b.token : "";
+    const name = oneLine(b.author, 20);
+    return { subject: `(광고) [시니어 케어] ${fac} 시설 정보를 무료로 소개해 보세요`,
+      text: `${name ? `${name}님, ` : ""}안녕하세요. 어르신 돌봄 시설을 찾고 비교하는 사이트 「시니어 케어」예요.\n\n` +
+        `${fac}(${TYPE})은 이미 시니어 케어에서 보호자들이 찾아보고 있어요.\n지금 보이는 모습: ${link}\n\n` +
+        `시설 담당자로 등록하시면 (모두 무료)\n` +
+        `· 시설 소개 글·사진(최대 10장)·가격을 직접 올릴 수 있어요\n` +
+        `· 빈자리(입소 가능·대기·마감)를 알리면, 자리를 기다리는 보호자에게 알림이 가요\n` +
+        `· 보호자 문의·견학 신청을 메일로 받고 답변할 수 있어요\n\n` +
+        `등록 방법: 카카오 또는 구글로 로그인 → 마이페이지 > 시설 담당자 신청 (사업자등록증 확인 후 승인)\n${SITE}/mypage#partner\n\n` +
+        `──────────\n보낸 곳: 브레인메디(시니어 케어) · 연락처: ${String(process.env.GMAIL_USER || "").trim()}\n` +
+        `이 메일은 수신에 동의해 주신 연락처로 보내 드렸어요.\n` +
+        (token ? `더 이상 받지 않으려면(수신 거부): ${SITE}/unsubscribe.html?t=${token}\n` : "") +
+        `수신 거부는 이 메일에 "수신 거부"라고 회신하셔도 돼요.` };
   }
   // ---------- 간병 (supabase/11-caregiving.sql) ----------
   const who = oneLine(b.author, 20);
@@ -134,7 +153,7 @@ module.exports = async (req, res) => {
     // 담당자·관리자 여러 명에게 보낼 때는 서로의 주소가 보이지 않도록 숨은 참조로 보내요
     await transport.sendMail({
       from: `"시니어 케어" <${user}>`,
-      ...(["answer", "approved", "rejected", "vacancy_remind", "cg_approved", "cg_rejected", "cg_suspended", "care_proposal", "care_matched"].includes(b.kind) ? { to } : { to: user, bcc: to }),
+      ...(["answer", "approved", "rejected", "vacancy_remind", "facility_invite", "cg_approved", "cg_rejected", "cg_suspended", "care_proposal", "care_matched"].includes(b.kind) ? { to } : { to: user, bcc: to }),
       subject, text,
     });
     return res.status(200).json({ ok: true, sent: to.length });

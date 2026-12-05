@@ -20,6 +20,8 @@
 | `facility.html` | 시설 상세 (`?id=`), 카카오 지도, 건보공단 상세조회, 후기 |
 | `grade.html`, `apply.html` | 장기요양등급 안내(인정점수·판정기준 표, 등급별 이용 가능한 급여 표 — 사용자 제공 2026-12-04), 신청·대행 안내 |
 | `admin.html` + `js/admin.js` | 관리자 페이지 (noindex, 메뉴에 링크 없음, 주소로 직접 접속). 현황·신고 후기 처리·전체 후기·회원 탈퇴 처리 |
+| `js/admin-contacts.js` | 관리자 > 시설 모으기 탭(`AdminContacts`): 연락처 한 곳 추가·붙여넣기로 여러 곳, 상태 거르기, 수신 동의 체크, 초대 메일 보내기 |
+| `unsubscribe.html` | 시설 초대(광고) 메일 수신 거부 (`?t=토큰`, 버튼을 눌러야 처리) |
 | `js/admin-facility.js` | 시설 정보 입력 화면: 관리자 > 시설 정보 탭(모든 시설) + 마이페이지 > 시설 정보(담당자, `ctx.facilities`로 내 시설만, 출처는 항상 "업체 제공", 담당자 지정·전체 삭제 없음) |
 | `mypage.html` + `js/mypage.js` | 마이페이지 (상단 메뉴, noindex): 탭 `#inquiries` 내 문의 / `#partner` 받은 문의(담당자) 또는 담당자 신청 / `#facility` 시설 정보 수정(담당자만) / `#account` 내 정보·로그아웃·관리자 페이지 링크 |
 | `js/partner.js` | `Partner`: 담당자 받은 문의 목록·답변(`renderInbox`), 담당자 아니면 신청 화면(`renderApply`) |
@@ -58,6 +60,7 @@
 | `supabase/12-caregiving-2.sql` | 간병 2단계: `care_reviews`(완료된 간병만, 요청당 1개)·`care_review_create`·`care_caregiver_reviews`·`admin_care_review_action`, `care_request_proposals`에 평점, `care_request_update`(찾는 중일 때만), `caregivers.notify_jobs` + 8칸 `caregiver_update`, 새 요청 → 맞는 간병인 최대 30명 알림(`care_new_job`), 반려 간병인 1년 뒤 파기(`admin_caregiver_retention_targets`·`admin_purge_caregivers`) (12단계) |
 | `supabase/13-vacancy.sql` | 빈자리 `facility_vacancy`(누구나 읽기, 관리자·그 시설 담당자만 쓰기). 상태 open/wait/full, 요양원 여·남 빈자리, 주야간 빈자리, 실버타운 1인·부부 세대, 대기 인원·예상 기간·한 줄 안내. 확인 시각 `checked_at`은 트리거가 DB 시계로 기록 (13단계) |
 | `supabase/14-vacancy-alerts.sql` | 빈자리 알림 `vacancy_alerts`(본인만, 시설 알림 또는 시·도+종류 지역 알림, 1인 30개), "가능"으로 바뀌면 메일(`vacancy_open`), `vacancy_alert_counts`(담당자·관리자에게 기다리는 사람 수), `facility_managers.notify_vacancy`·`manager_set_notify_vacancy`, 매주 확인 메일 `private.vacancy_weekly`(pg_cron 월 10시, 6개월 지난 알림 삭제) (14단계) |
+| `supabase/15-facility-contacts.sql` | 시설 모으기: `facility_contacts`(관리자만, 이메일·전화·수신 동의), `admin_facility_contacts`(담당자 있음·신청 중 표시), `admin_send_invites`(동의한 곳만, 담당자 있는 곳·30일 안 보낸 곳 제외, 한 번 50곳·하루 200통), `facility_contact_optout`(로그인 없이 수신 거부), 매주 정리 `private.facility_contacts_cleanup` (15단계) |
 | `supabase/08-notify-timeout.sql` | 알림 요청 기다리는 시간 5초 → 20초 (`private.send_notify` 공통 함수로 통일) (8단계) |
 | `api/notify.js` | Vercel 서버 함수: 문의 알림 메일 발송(Gmail SMTP, nodemailer). 환경변수 `NOTIFY_SECRET`·`GMAIL_USER`·`GMAIL_APP_PASSWORD` |
 | `package.json` | 서버 함수용 패키지(nodemailer)만. 사이트는 빌드 없음 |
@@ -210,10 +213,15 @@
   - 담당자: 빈자리 입력 화면에 "알림 기다리는 사람 수"(누구인지는 안 보임), 매주 월요일 오전 10시 7일 넘게 확인 안 한 시설 담당자에게 확인 메일(마이페이지 [빈자리]에서 끄기)
   - 개인정보처리방침 2026-12-05 개정(빈자리 알림 항목·목적·보유 기간)
 
+- 시설 모으기 (2026-12-05, 코드 배포 — **`15-facility-contacts.sql` 실행 필요**)
+  - 관리자 `/admin` [시설 모으기]: 시설 찾아서 이메일·전화·담당자 이름 저장(사이트에는 안 보임), 엑셀에서 "시설 이름, 이메일, 전화, 담당자" 붙여넣기
+  - 초대 메일 = 광고성 메일(정보통신망법 제50조) → **수신 동의 받은 곳에만** 보냄. 제목 "(광고)", 보낸 곳·연락처(GMAIL_USER), 수신 거부 링크 자동 포함
+  - 수신 거부: 메일 링크 → `/unsubscribe` 버튼 / 메일 회신("수신 거부")은 관리자가 직접 그 연락처를 지우거나 수신 동의를 끄면 됨
+  - 개인정보처리방침에 시설 연락처 항목·목적·보유 기간(수신 거부·담당자 등록 1년 뒤 자동 삭제) 추가
+
 ### 다음 할 일 (우선순위 순)
-1. 시설 연락처(이메일) 수집 — 공개 표(`facility_info`)가 아니라 관리자만 보는 별도 표에 보관 → 관리자 페이지 완성 후 단체 메일로 정보 제공 요청
-2. 실제 휴대폰 화면 점검, 상세조회 API 오류 점검
-3. (간병 다음 단계 후보) 간병인 정지 사유 신고, 간병 요청 마감일 자동 처리, 카카오 알림톡
+1. 실제 휴대폰 화면 점검, 상세조회 API 오류 점검
+2. (간병 다음 단계 후보) 간병인 정지 사유 신고, 간병 요청 마감일 자동 처리, 카카오 알림톡
 
 ### 정해 둔 방침
 - **확인하지 못한 공식 정보(실버타운 나머지 20곳 가격 등)는 지금 찾아서 넣지 않는다.**
