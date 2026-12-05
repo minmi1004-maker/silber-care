@@ -704,3 +704,17 @@ body.lb-open { overflow: hidden; }
   .vac-opt span { font-size: 14px; padding: 6px 11px; }
 }
 .vac-none-line { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; background: var(--card); border: 1px dashed var(--border); border-radius: 12px; padding: 10px 14px; margin: 0 0 20px; font-size: 15px; }
+/* 빈자리 알림 (supabase/14-vacancy-alerts.sql) */
+.vac-none-btns { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.vac-alert { margin: -8px 0 20px; }
+.vac-alert-form { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; display: grid; gap: 10px; }
+.vac-alert-form h3 { margin: 0; font-size: 18px; }
+.vac-alert-form p { margin: 0; }
+.vac-alert-form .check { display: flex; gap: 8px; align-items: flex-start; }
+.vac-alert-form .check input { margin-top: 4px; width: 18px; height: 18px; flex: none; accent-color: var(--primary); }
+.vac-alert-on { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.vac-alert-list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
+.vac-alert-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+.vac-waiters { margin: 0 0 10px; background: var(--soft); border-radius: 10px; padding: 10px 12px; font-size: 15px; }
+.vac-remind { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 16px; }
+.vac-remind input { margin-top: 3px; width: 18px; height: 18px; flex: none; accent-color: var(--primary); }

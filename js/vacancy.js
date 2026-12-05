@@ -81,7 +81,8 @@ window.Vacancy = (() => {
     if (fr === "none") {
       return `<div class="vac-none-line">
         <span>빈자리 정보: <b>시설에 문의 필요</b> <span class="muted small">(시설이 아직 알려 주지 않았어요)</span></span>
-        <button class="btn btn-outline btn-sm" type="button" data-vac-ask>빈자리 문의하기</button></div>`;
+        <span class="vac-none-btns"><button class="btn btn-outline btn-sm" type="button" data-vac-ask>빈자리 문의하기</button>
+        <button class="btn btn-outline btn-sm" type="button" data-vac-alert>🔔 자리 나면 알림</button></span></div>`;
     }
     const cells = [];
     for (const [k, label, unit] of K.fields) {
@@ -98,7 +99,7 @@ window.Vacancy = (() => {
       ${cells.length ? `<div class="vac-grid">${cells.join("")}</div>` : ""}
       ${v.note ? `<p class="vac-msg">💬 ${esc(v.note)}</p>` : ""}
       ${fr === "old" ? `<p class="vac-msg small">지금은 달라졌을 수 있어요. 문의로 꼭 확인해 주세요.</p>` : ""}
-      <div class="vac-btns">${btn}</div>
+      <div class="vac-btns">${btn}<button class="btn btn-outline btn-lg" type="button" data-vac-alert>🔔 자리 나면 알림 받기</button></div>
     </div>`;
   }
 
@@ -111,6 +112,14 @@ window.Vacancy = (() => {
     const { data, error } = await c.from("facility_vacancy").select("*").eq("facility_id", fac.id).maybeSingle();
     if (error) { box.innerHTML = `<p class="form-error">${esc(fail(error, "빈자리 정보를 불러오지 못했어요. (13 SQL을 실행했는지 확인해 주세요)"))}</p>`; return; }
     let row = data;
+    // 이 시설 자리를 기다리는 알림 수 (14 SQL). 누가 신청했는지는 보이지 않아요
+    let waitLine = "";
+    try {
+      const { data: cnt } = await c.rpc("vacancy_alert_counts", { p_facility_id: fac.id });
+      const x = cnt?.[0];
+      if (x) waitLine = `🔔 자리 나면 알림을 기다리는 가족: <b>이 시설 ${x.facility_count}명</b> · ${esc(fac.region || "")} ${esc(SH.TYPES[fac.type]?.label || "")} 전체 ${x.area_count}명
+        <br><span class="muted small">"${K.verb} 가능"으로 저장하면 이분들께 바로 메일이 가요.</span>`;
+    } catch { /* 14 SQL 전 */ }
     const draw = (msg = "") => {
       const v = row || { status: "", waiting: null, wait_period: null, note: "" };
       const step = (k, label) => `
@@ -120,6 +129,7 @@ window.Vacancy = (() => {
           <button type="button" data-inc="${k}" aria-label="${esc(label)} 하나 늘리기">+</button></span></div>`;
       box.innerHTML = `
         <form class="vac-edit" onsubmit="return false">
+          ${waitLine ? `<p class="vac-waiters">${waitLine}</p>` : ""}
           <p class="vac-last">${row ? `마지막 확인: <b>${when(row)}</b>${freshness(row) !== "ok" ? ` <span class="vac-warn">· 확인한 지 오래돼서 사이트에 ${freshness(row) === "old" ? "회색으로" : "\"정보 없음\"으로"} 보여요</span>` : ""}` : "아직 빈자리 정보를 입력하지 않았어요."}</p>
           ${row ? `<button class="vac-same" type="button" data-same>✔ 변동 없음 — 오늘 날짜로 확인</button>
           <p class="muted small vac-or">바뀐 게 있으면 아래를 고치고 [저장]을 눌러 주세요</p>` : ""}
@@ -193,5 +203,100 @@ window.Vacancy = (() => {
     };
   }
 
-  return { load, get, badge, card, editor, isOpen, freshness, KIND, PERIODS };
+  // ---------- 보호자 "자리 나면 알림 받기" (14 SQL) ----------
+  const ALERT_AFTER_LOGIN = "sh-open-alert";
+  const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+  const typeLabel = (t) => SH.TYPES[t]?.label || "시설";
+  // box: 상세 화면 빈자리 카드 아래 칸, f: 시설, me: 로그인 사용자(없으면 null)
+  async function alertPanel(box, f, me) {
+    box.hidden = false;
+    if (!me) {
+      Inquiry.loginBox(box, `<b>로그인하면 이 시설에 자리가 날 때 메일로 알려 드려요.</b>`);
+      box.querySelectorAll("[data-oauth]").forEach((b) => b.addEventListener("click", () => sessionStorage.setItem(ALERT_AFTER_LOGIN, f.id), { capture: true }));
+      return;
+    }
+    const c = SH.sb();
+    box.innerHTML = `<p class="muted">불러오는 중…</p>`;
+    const { data: mine, error } = await c.from("vacancy_alerts").select("*");
+    if (error) { box.innerHTML = `<p class="form-error">알림 기능을 준비하고 있어요. 잠시 후 다시 시도해 주세요.</p>`; return; }
+    const facA = mine.find((a) => a.facility_id === f.id);
+    const areaA = mine.find((a) => !a.facility_id && a.facility_type === f.type && a.region === f.region);
+    const area = `${f.region} ${typeLabel(f.type)}`;
+    const email = (facA || areaA)?.email || me.email || "";
+    box.innerHTML = `
+      <form class="vac-alert-form">
+        <h3>🔔 자리 나면 알림 받기</h3>
+        <p class="muted small">시설이 "${KIND[f.type].verb} 가능"으로 알려 오면 바로 메일을 보내 드려요.</p>
+        ${facA || areaA ? `<ul class="vac-alert-on">
+          ${facA ? `<li>✅ 「${esc(f.name)}」 알림 신청됨 <button class="btn-link" type="button" data-alert-del="${facA.id}">취소</button></li>` : ""}
+          ${areaA ? `<li>✅ ${esc(area)} 전체 알림 신청됨 <button class="btn-link" type="button" data-alert-del="${areaA.id}">취소</button></li>` : ""}
+        </ul>` : ""}
+        ${facA && areaA ? "" : `
+        ${facA ? "" : `<label class="check"><input type="checkbox" name="fac" checked /> <span>「${esc(f.name)}」에 자리가 나면 알려 주세요</span></label>`}
+        ${areaA ? "" : `<label class="check"><input type="checkbox" name="area" /> <span>${esc(area)} 다른 곳에 자리가 나도 알려 주세요 <span class="muted small">(하루 1번까지)</span></span></label>`}
+        <label class="vac-field">알림 받을 이메일<input name="email" type="email" maxlength="200" required value="${esc(email)}" placeholder="example@email.com" autocomplete="email" /></label>
+        <label class="check small"><input type="checkbox" name="agree" required /> <span>이메일 주소를 빈자리 알림을 보내는 데에만 쓰고, 알림을 취소하거나 6개월이 지나면 지우는 것에 동의해요. (<a href="privacy.html" target="_blank">개인정보처리방침</a>)</span></label>
+        <p class="form-error" data-err hidden></p>
+        <button class="btn btn-primary btn-lg" type="submit">알림 신청</button>`}
+        <p class="muted small">신청한 알림은 <a href="mypage.html#alerts">마이페이지 › 빈자리 알림</a>에서 보고 지울 수 있어요.</p>
+      </form>`;
+    const form = box.querySelector("form");
+    const err = (m) => { const el = box.querySelector("[data-err]"); if (el) { el.textContent = m; el.hidden = !m; } };
+    form.onclick = async (e) => {
+      const id = e.target.dataset.alertDel;
+      if (!id) return;
+      e.target.disabled = true;
+      await c.from("vacancy_alerts").delete().eq("id", Number(id));
+      alertPanel(box, f, me);
+    };
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      const fd = new FormData(form);
+      const mail = String(fd.get("email") || "").trim();
+      if (!EMAIL.test(mail)) return err("이메일 주소를 확인해 주세요.");
+      const rows = [];
+      if (fd.get("fac")) rows.push({ facility_id: f.id, facility_type: f.type, facility_name: f.name, region: f.region, email: mail });
+      if (fd.get("area")) rows.push({ facility_id: null, facility_type: f.type, facility_name: null, region: f.region, email: mail });
+      if (!rows.length) return err("알림 받을 곳을 하나 이상 골라 주세요.");
+      const btn = form.querySelector("button[type=submit]");
+      btn.disabled = true; btn.textContent = "신청 중…"; err("");
+      for (const r of rows) {
+        const { error: er } = await c.from("vacancy_alerts").insert(r);
+        if (er && er.code !== "23505") { btn.disabled = false; btn.textContent = "알림 신청"; return err(er.message?.includes("30개") ? er.message : "신청하지 못했어요. 잠시 후 다시 시도해 주세요."); }
+      }
+      await alertPanel(box, f, me);
+      box.querySelector("h3").insertAdjacentHTML("afterend", `<p class="save-ok">✅ 알림을 신청했어요. 자리가 나면 ${esc(mail)}(으)로 알려 드려요.</p>`);
+    };
+  }
+  // 로그인하고 돌아왔을 때 알림 칸을 다시 열지
+  const reopenAlert = (id) => {
+    if (sessionStorage.getItem(ALERT_AFTER_LOGIN) !== id) return false;
+    sessionStorage.removeItem(ALERT_AFTER_LOGIN);
+    return true;
+  };
+
+  // 마이페이지 › 빈자리 알림
+  async function myAlerts(el) {
+    const c = SH.sb();
+    const { data, error } = await c.from("vacancy_alerts").select("*").order("created_at", { ascending: false });
+    if (error) { el.innerHTML = `<p class="form-error">알림 기능을 준비하고 있어요.</p>`; return; }
+    el.innerHTML = data.length ? `
+      <p class="muted small">시설이 "가능"으로 알려 오면 메일을 보내 드려요. 신청한 지 6개월이 지나면 자동으로 지워져요.</p>
+      <ul class="vac-alert-list">${data.map((a) => `
+        <li><span>${a.facility_id ? `<a href="facility.html?id=${encodeURIComponent(a.facility_id)}&r=${encodeURIComponent(a.region)}">${esc(a.facility_name || a.facility_id)}</a>`
+          : `<b>${esc(a.region)} ${esc(typeLabel(a.facility_type))} 전체</b>`}
+          <span class="muted small">· ${esc(typeLabel(a.facility_type))} · ${esc(a.email || "로그인 이메일")} · ${new Date(a.created_at).toLocaleDateString("ko-KR")} 신청${a.last_sent_at ? ` · 마지막 알림 ${new Date(a.last_sent_at).toLocaleDateString("ko-KR")}` : ""}</span></span>
+          <button class="btn btn-outline btn-sm" type="button" data-alert-del="${a.id}">취소</button></li>`).join("")}</ul>`
+      : `<div class="empty-box"><p>신청한 빈자리 알림이 없어요.</p><p class="muted small">시설 상세 화면의 "🔔 자리 나면 알림 받기"로 신청할 수 있어요.</p>
+        <a class="btn btn-outline" href="nursinghome.html">요양원 찾기</a></div>`;
+    el.onclick = async (e) => {
+      const id = e.target.dataset.alertDel;
+      if (!id || !confirm("이 알림을 취소할까요?")) return;
+      e.target.disabled = true;
+      await c.from("vacancy_alerts").delete().eq("id", Number(id));
+      myAlerts(el);
+    };
+  }
+
+  return { load, get, badge, card, editor, isOpen, freshness, alertPanel, reopenAlert, myAlerts, KIND, PERIODS };
 })();

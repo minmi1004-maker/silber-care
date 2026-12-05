@@ -1,5 +1,5 @@
 // 마이페이지: 로그인·로그아웃, 내 문의, 간병 요청, (시설 담당자) 받은 문의·시설 정보 수정, 담당자 신청, 내 정보
-// 주소 뒤 #inquiries / #care / #partner / #vacancy / #facility / #account 로 바로 그 탭을 열 수 있어요.
+// 주소 뒤 #inquiries / #care / #alerts / #partner / #vacancy / #facility / #account 로 바로 그 탭을 열 수 있어요.
 (async () => {
   const { $, esc } = SH;
   SH.renderChrome("mypage");
@@ -31,6 +31,7 @@
   const tabs = [
     ["inquiries", "내 문의"],
     ["care", "간병"],
+    ["alerts", "빈자리 알림"],
     ...(isManager ? [["partner", "받은 문의"], ["vacancy", "빈자리"], ["facility", "시설 정보"]] : [["partner", "시설 담당자 신청"]]),
     ["account", "내 정보"],
   ];
@@ -54,6 +55,7 @@
     care: loadCare,
     partner: (el) => (isManager ? Partner.renderInbox(el, me, facs) : Partner.renderApply(el, me)),
     vacancy: loadVacancy,
+    alerts: (el) => Vacancy.myAlerts(el),
     facility: (el) => AdminFacility.open(el, { c, facilities: facs, fail: (e, f) => Inquiry.fail(e, f), dt: Inquiry.dt }),
     account: loadAccount,
   };
@@ -87,9 +89,16 @@
     el.innerHTML = `
       <p class="muted small">입소 가능 여부와 대기 현황을 알려 주세요. 저장하면 시설 상세 화면과 검색 결과에 바로 보여요.
         바뀐 게 없으면 <b>[변동 없음]</b>만 눌러도 확인 날짜가 오늘로 바뀌어요.</p>
+      ${"notify_vacancy" in (facs[0] || {}) ? `<label class="check small vac-remind"><input type="checkbox" id="vacRemind" ${facs.every((m) => m.notify_vacancy !== false) ? "checked" : ""} />
+        <span>7일 넘게 확인하지 않으면 매주 월요일에 "빈자리 그대로인가요?" 메일 받기</span></label>` : ""}
       ${facs.map((m, i) => `<section class="vac-fac">
         <h2 class="section-title">${esc(m.facility_name || m.facility_id)} <span class="muted small">${esc(SH.TYPES[m.facility_type]?.label || "")}</span></h2>
         <div data-vac-ed="${i}"></div></section>`).join("")}`;
+    el.querySelector("#vacRemind")?.addEventListener("change", async (e) => {
+      const { error } = await c.rpc("manager_set_notify_vacancy", { p_on: e.target.checked });
+      if (error) { alert(Inquiry.fail(error, "바꾸지 못했어요")); e.target.checked = !e.target.checked; return; }
+      facs.forEach((m) => { m.notify_vacancy = e.target.checked; });
+    });
     await Promise.all(facs.map((m, i) => Vacancy.editor(el.querySelector(`[data-vac-ed="${i}"]`), {
       c, fac: { id: m.facility_id, type: m.facility_type, name: m.facility_name, region: m.region }, fail: (e, f) => Inquiry.fail(e, f),
     })));

@@ -57,6 +57,7 @@
 | `supabase/11-caregiving.sql` | 간병 매칭: `caregivers`(심사)·`care_requests`·`care_proposals`, 비공개 Storage `caregiver-docs`, 함수 `caregiver_apply/update`, `admin_decide_caregiver`, `care_request_create`, `care_jobs`(연락처·병원 이름 뺌), `care_propose/withdraw`, `care_my_proposals`, `care_request_proposals`(이름 일부만), `care_accept`(서로 연락처 공개), `care_request_set_status`, 알림 메일, `admin_stats` 간병 숫자 (11단계) |
 | `supabase/12-caregiving-2.sql` | 간병 2단계: `care_reviews`(완료된 간병만, 요청당 1개)·`care_review_create`·`care_caregiver_reviews`·`admin_care_review_action`, `care_request_proposals`에 평점, `care_request_update`(찾는 중일 때만), `caregivers.notify_jobs` + 8칸 `caregiver_update`, 새 요청 → 맞는 간병인 최대 30명 알림(`care_new_job`), 반려 간병인 1년 뒤 파기(`admin_caregiver_retention_targets`·`admin_purge_caregivers`) (12단계) |
 | `supabase/13-vacancy.sql` | 빈자리 `facility_vacancy`(누구나 읽기, 관리자·그 시설 담당자만 쓰기). 상태 open/wait/full, 요양원 여·남 빈자리, 주야간 빈자리, 실버타운 1인·부부 세대, 대기 인원·예상 기간·한 줄 안내. 확인 시각 `checked_at`은 트리거가 DB 시계로 기록 (13단계) |
+| `supabase/14-vacancy-alerts.sql` | 빈자리 알림 `vacancy_alerts`(본인만, 시설 알림 또는 시·도+종류 지역 알림, 1인 30개), "가능"으로 바뀌면 메일(`vacancy_open`), `vacancy_alert_counts`(담당자·관리자에게 기다리는 사람 수), `facility_managers.notify_vacancy`·`manager_set_notify_vacancy`, 매주 확인 메일 `private.vacancy_weekly`(pg_cron 월 10시, 6개월 지난 알림 삭제) (14단계) |
 | `supabase/08-notify-timeout.sql` | 알림 요청 기다리는 시간 5초 → 20초 (`private.send_notify` 공통 함수로 통일) (8단계) |
 | `api/notify.js` | Vercel 서버 함수: 문의 알림 메일 발송(Gmail SMTP, nodemailer). 환경변수 `NOTIFY_SECRET`·`GMAIL_USER`·`GMAIL_APP_PASSWORD` |
 | `package.json` | 서버 함수용 패키지(nodemailer)만. 사이트는 빌드 없음 |
@@ -204,7 +205,10 @@
   - 입력: 마이페이지 [빈자리] 탭(담당자, 시설별), 관리자 [시설 정보] 맨 아래 "빈자리". [변동 없음] 한 번이면 확인 날짜 갱신, 숫자는 −/+ 버튼
   - 공단 자료 현원·대기는 그대로 "이용 정보" 표에 참고로 둠
   - 검색 화면 4개에 `config.js`가 빠져 있어 관리자 입력 정보(실버타운 가격 등)가 검색·비교에 반영 안 되던 것도 함께 고침
-  - 다음 단계 후보: 보호자 "자리 나면 알림 받기", 담당자에게 매주 확인 요청 메일, 견학 예약
+- 빈자리 알림 2단계 (2026-12-05, 코드 배포 — **`14-vacancy-alerts.sql` 실행 필요**, pg_cron 필요)
+  - 보호자: 상세 화면 [🔔 자리 나면 알림 받기] → 이 시설 / 같은 시·도의 같은 종류 시설 체크 → "가능"으로 바뀌면 메일. 마이페이지 [빈자리 알림] 탭에서 보기·취소. 6개월 지나면 자동 삭제
+  - 담당자: 빈자리 입력 화면에 "알림 기다리는 사람 수"(누구인지는 안 보임), 매주 월요일 오전 10시 7일 넘게 확인 안 한 시설 담당자에게 확인 메일(마이페이지 [빈자리]에서 끄기)
+  - 개인정보처리방침 2026-12-05 개정(빈자리 알림 항목·목적·보유 기간)
 
 ### 다음 할 일 (우선순위 순)
 1. 시설 연락처(이메일) 수집 — 공개 표(`facility_info`)가 아니라 관리자만 보는 별도 표에 보관 → 관리자 페이지 완성 후 단체 메일로 정보 제공 요청

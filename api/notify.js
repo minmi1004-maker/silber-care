@@ -18,6 +18,22 @@ const same = (a, b) => {
 function message(b) {
   const fac = oneLine(b.facility_name, 80);
   const body = String(b.body || "").slice(0, 1000);
+  // ---------- 빈자리 알림 (supabase/14-vacancy-alerts.sql) ----------
+  if (b.kind === "vacancy_open") {
+    const TYPE = { silver: "실버타운", homecare: "방문요양", daycare: "주야간보호", nursing: "요양원" }[b.facility_type] || "시설";
+    const verb = b.facility_type === "silver" ? "입주" : b.facility_type === "nursing" ? "입소" : "이용";
+    const link = `${SITE}/facility.html?id=${encodeURIComponent(oneLine(b.facility_id, 40))}&r=${encodeURIComponent(oneLine(b.region, 10))}`;
+    return { subject: `[시니어 케어] ${fac}에 빈자리가 생겼어요`,
+      text: `안녕하세요, 시니어 케어예요.\n\n알림을 신청하신 ${oneLine(b.region, 10)} ${TYPE} 「${fac}」이(가) 지금 ${verb} 가능하다고 알려 왔어요.\n` +
+        `${b.body ? `시설 안내: ${oneLine(b.body, 80)}\n` : ""}\n빈자리는 금방 찰 수 있어요. 자세히 보고 문의하기:\n${link}\n\n` +
+        `알림 그만 받기: ${SITE}/mypage#alerts (6개월이 지나면 알림 신청은 자동으로 지워져요)\n이 메일은 회신을 확인하지 않아요.` };
+  }
+  if (b.kind === "vacancy_remind") {
+    return { subject: "[시니어 케어] 빈자리 정보, 그대로인가요?",
+      text: `안녕하세요, 시니어 케어 시설 담당자님.\n\n담당하시는 시설의 빈자리 정보를 7일 넘게 확인하지 않았어요.\n시설: ${oneLine(b.facility_name, 300)}\n\n` +
+        `바뀐 게 없으면 [변동 없음]만 눌러 주세요. 최근에 확인한 시설이 검색 결과에서 더 잘 보이고, 자리를 기다리는 가족에게 알림이 가요.\n\n` +
+        `확인하기: ${SITE}/mypage#vacancy\n\n이 메일은 마이페이지 > 빈자리에서 끌 수 있어요. 회신은 확인하지 않아요.` };
+  }
   // ---------- 간병 (supabase/11-caregiving.sql) ----------
   const who = oneLine(b.author, 20);
   if (b.kind === "cg_apply") {
@@ -118,7 +134,7 @@ module.exports = async (req, res) => {
     // 담당자·관리자 여러 명에게 보낼 때는 서로의 주소가 보이지 않도록 숨은 참조로 보내요
     await transport.sendMail({
       from: `"시니어 케어" <${user}>`,
-      ...(["answer", "approved", "rejected", "cg_approved", "cg_rejected", "cg_suspended", "care_proposal", "care_matched"].includes(b.kind) ? { to } : { to: user, bcc: to }),
+      ...(["answer", "approved", "rejected", "vacancy_remind", "cg_approved", "cg_rejected", "cg_suspended", "care_proposal", "care_matched"].includes(b.kind) ? { to } : { to: user, bcc: to }),
       subject, text,
     });
     return res.status(200).json({ ok: true, sent: to.length });

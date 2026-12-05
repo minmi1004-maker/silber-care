@@ -156,7 +156,7 @@
         <button class="btn btn-outline btn-lg" id="addCompare" type="button"></button>
       </div>
     </div>
-    ${window.Vacancy ? `<div id="vacBox" class="vac-box" aria-live="polite"></div>` : ""}
+    ${window.Vacancy ? `<div id="vacBox" class="vac-box" aria-live="polite"></div><div id="vacAlert" class="vac-alert" hidden></div>` : ""}
     ${f.address ? `<div class="map-box map-detail" id="detailMap" aria-label="${esc(f.name)} 위치 지도"><p class="map-msg">지도를 불러오는 중…</p></div>` : ""}
 
     <div class="tabs" role="tablist">
@@ -452,6 +452,12 @@
   if (vacBox) {
     Vacancy.get(f.id).then((v) => { vacBox.innerHTML = Vacancy.card(v, f); });
     vacBox.addEventListener("click", (e) => {
+      if (e.target.closest("[data-vac-alert]")) {
+        const box = $("#vacAlert");
+        if (!box.hidden) { box.hidden = true; return; }
+        Vacancy.alertPanel(box, f, SH.authEnabled() ? me : null).then(() => box.scrollIntoView({ behavior: "smooth", block: "nearest" }));
+        return;
+      }
       if (!e.target.closest("[data-vac-ask]")) return;
       const verb = Vacancy.KIND[f.type]?.verb || "입소";
       inqPrefill = `빈자리 문의: 지금 ${verb} 가능한지, 대기한다면 얼마나 걸리는지 알고 싶어요.`;
@@ -479,6 +485,7 @@
     });
   }
   renderAuth();
+  if (vacBox && me && Vacancy.reopenAlert(f.id)) Vacancy.alertPanel($("#vacAlert"), f, me);
 
   // ---------- 비교 담기 (같은 유형끼리, 최대 3곳) ----------
   if (photos.length) mountGallery(main.querySelector(".fi"), photos, f.name);
