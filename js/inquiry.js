@@ -99,6 +99,7 @@ window.Inquiry = (() => {
     return error ? null : Boolean(data);
   }
 
+  const CONSULT_ID = "senior-care-consult"; // 맞춤 찾기 상담 신청 (시설이 아니라 시니어 케어 상담팀이 답변)
   const facilityUrl = (i) => `facility.html?id=${encodeURIComponent(i.facility_id)}${i.region ? `&r=${encodeURIComponent(i.region)}` : ""}`;
 
   // 문의 한 건 (대화 + 답장 칸). viewer: customer | facility | admin
@@ -123,7 +124,7 @@ window.Inquiry = (() => {
             : `${esc(preview.slice(0, 60))}${preview.length > 60 ? "…" : ""}`}</span>
           <span class="muted small">${esc(i.author)} · ${dt(i.created_at)}${i.inquiry_messages.length > 1 ? ` · 글 ${i.inquiry_messages.length}개` : ""}</span>
         </summary>
-        ${showFacility ? `<p class="small"><a href="${facilityUrl(i)}" target="_blank" rel="noopener">시설 화면 보기 ›</a></p>` : ""}
+        ${showFacility && i.facility_id !== CONSULT_ID ? `<p class="small"><a href="${facilityUrl(i)}" target="_blank" rel="noopener">시설 화면 보기 ›</a></p>` : ""}
         ${i.contact_phone || i.contact_email ? `<p class="inq-contact small">${viewer === "customer" ? "내가 남긴 연락처" : "고객 연락처"}:
           ${i.contact_phone ? `📞 ${esc(i.contact_phone)}` : ""}${i.contact_phone && i.contact_email ? " · " : ""}${i.contact_email ? `✉️ ${esc(i.contact_email)}` : ""}</p>` : ""}
         ${isVisit ? visitBox(i, viewer) : ""}
@@ -189,5 +190,5 @@ window.Inquiry = (() => {
     });
   }
 
-  return { visit, setVisit, SLOT, create, reply, list, hasManager, card, bindReplies, loginBox, fail, ROLE_LABEL, dt };
+  return { CONSULT_ID, visit, setVisit, SLOT, create, reply, list, hasManager, card, bindReplies, loginBox, fail, ROLE_LABEL, dt };
 })();

@@ -29,7 +29,7 @@ body {
   font-size: 17px;
 }
 a { color: inherit; text-decoration: none; }
-main a:not(.btn):not(.card):not(.entry-card):not(.service-card):not(.choice-card):not(.type-tab) { color: var(--primary-dark); text-decoration: underline; text-underline-offset: 3px; }
+main a:not(.btn):not(.card):not(.entry-card):not(.service-card):not(.choice-card):not(.type-tab):not(.match-cta):not(.mr-fac):not(.mr-alt) { color: var(--primary-dark); text-decoration: underline; text-underline-offset: 3px; }
 .container { max-width: 1264px; margin: 0 auto; padding: 0 24px; }
 .muted { color: var(--muted); }
 .small { font-size: 14px; }
@@ -809,4 +809,75 @@ body.lb-open { overflow: hidden; }
 @media (max-width: 560px) {
   .visit-fields { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .visit-fields label:first-child { grid-column: 1 / -1; }
+}
+
+/* ---------- 부모님 맞춤 찾기 (match.html, 홈 강조 칸) ---------- */
+.hero-btn { margin-top: 18px; }
+.home-match { margin-top: 28px; }
+.match-cta { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 26px 30px; border-radius: var(--radius);
+  background: var(--primary); color: #fff; text-decoration: none; box-shadow: 0 10px 28px rgba(74, 48, 33, .22); }
+.match-cta:hover { background: var(--primary-dark); }
+.match-cta-text { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.match-cta-text small { font-size: 15px; font-weight: 700; color: #f3d9b8; letter-spacing: .02em; }
+.match-cta-text strong { font-size: 26px; line-height: 1.35; }
+.match-cta-text span { color: #f3e7da; }
+.match-cta-btn { background: #fff; color: var(--primary-dark); flex: none; pointer-events: none; }
+.match { max-width: 760px; margin: 0 auto; }
+.mq { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px 26px 26px; }
+.mq-progress { height: 8px; background: var(--soft); border-radius: 99px; overflow: hidden; }
+.mq-progress span { display: block; height: 100%; background: var(--accent); border-radius: 99px; transition: width .25s; }
+.mq-step { margin: 12px 0 0; color: var(--muted); font-weight: 700; }
+.mq-title { font-size: 26px; margin: 4px 0 6px; line-height: 1.35; }
+.mq-opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 18px 0 6px; border-radius: 12px; }
+.mq-opts.mq-many { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.mq-opt { font: inherit; text-align: left; display: flex; flex-direction: column; gap: 2px; min-height: 64px; justify-content: center; padding: 12px 16px;
+  border: 1.5px solid var(--border); border-radius: 12px; background: var(--card); color: var(--text); cursor: pointer; font-size: 18px; }
+.mq-opt small { color: var(--muted); font-size: 14px; }
+.mq-opt:hover { border-color: var(--primary); background: var(--primary-soft); }
+.mq-opt.on { border-color: var(--primary); background: var(--primary); color: #fff; }
+.mq-opt.on small { color: #f3e7da; }
+.mq-need { outline: 3px solid #e0a35a; outline-offset: 3px; }
+.mq-area { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 18px 0 6px; }
+.mq-area label { display: flex; flex-direction: column; gap: 6px; font-weight: 700; min-width: 0; }
+.mq-area select { font: inherit; font-size: 18px; min-height: 56px; padding: 8px 12px; border: 1.5px solid var(--border); border-radius: 10px; background: var(--card); min-width: 0; }
+.mq-nav { display: flex; justify-content: space-between; gap: 10px; margin-top: 20px; }
+.mr-lead { font-size: 22px; font-weight: 800; margin: 0 0 14px; }
+.mr-apply { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 16px 18px; border-radius: 12px; background: var(--warn-bg); border: 1px solid var(--warn-border); margin-bottom: 14px; }
+.mr-apply span { flex: 1 1 260px; color: var(--muted); }
+.mr-card { background: var(--card); border: 2px solid var(--primary); border-radius: var(--radius); padding: 22px 24px; }
+.mr-dl { margin: 0; display: flex; flex-direction: column; }
+.mr-dl > div { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); align-items: baseline; }
+.mr-dl dt { color: var(--muted); font-weight: 600; }
+.mr-dl dd { margin: 0; overflow-wrap: anywhere; }
+.mr-main { font-size: 24px; font-weight: 800; color: var(--primary-dark); }
+.mr-n { font-size: 22px; }
+.mr-why { margin: 14px 0 0; padding-left: 20px; }
+.mr-why li { margin: 4px 0; }
+.mr-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; }
+.mr-small { margin: 12px 0 0; text-align: center; }
+.mr-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.mr-fac { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; text-decoration: none; color: var(--text); min-width: 0; }
+.mr-fac:hover { border-color: var(--primary); }
+.mr-fac .vbadge { align-self: flex-start; }
+.mr-alts { display: flex; flex-wrap: wrap; gap: 10px; }
+.mr-alt { padding: 12px 16px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; text-decoration: none; color: var(--text); }
+.mr-sum { margin: 24px 0 8px; background: var(--soft); border-radius: 12px; padding: 12px 16px; }
+.mr-sum summary { cursor: pointer; font-weight: 700; }
+.mr-sum dl { margin: 8px 0 0; }
+.mr-sum dl > div { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 8px; padding: 3px 0; }
+.mr-sum dt { color: var(--muted); }
+.mr-sum dd { margin: 0; }
+.mr-again { display: flex; gap: 8px; flex-wrap: wrap; }
+.mr-consult { margin-top: 20px; }
+@media (max-width: 760px) {
+  .match-cta { flex-direction: column; align-items: stretch; padding: 22px 20px; }
+  .match-cta-text strong { font-size: 21px; }
+  .mq { padding: 18px 16px 20px; }
+  .mq-title { font-size: 22px; }
+  .mq-opts, .mq-opts.mq-many { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .mq-area { grid-template-columns: minmax(0, 1fr); }
+  .mr-card { padding: 16px; }
+  .mr-dl > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .mr-btns { grid-template-columns: minmax(0, 1fr); }
+  .mr-list { grid-template-columns: minmax(0, 1fr); }
 }

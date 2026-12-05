@@ -44,6 +44,7 @@ const SH = (() => {
       ["nursinghome.html", "요양원"],
     ];
     const main = [
+      ["match.html", "맞춤 찾기", "match"],
       ["silvertown.html", "실버타운", "silver"],
       ["care.html", "노인돌봄", "care"],
       ["caregiving.html", "간병", "caregiving"],

@@ -189,5 +189,7 @@ window.Compare = (() => {
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
 
   renderBar();
+  // 맞춤 찾기 [추천 시설 비교하기]에서 왔으면 바로 비교 화면을 열어요 (?compare=1)
+  if (SH.params().get("compare") === "1" && items().length >= 2) setTimeout(openCompare, 0);
   return { toggle, listen: (cb) => { onChange = cb; } };
 })();
