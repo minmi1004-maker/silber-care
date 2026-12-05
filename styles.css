@@ -29,7 +29,7 @@ body {
   font-size: 17px;
 }
 a { color: inherit; text-decoration: none; }
-main a:not(.btn):not(.card):not(.entry-card):not(.service-card):not(.choice-card):not(.type-tab):not(.match-cta):not(.mr-fac):not(.mr-alt) { color: var(--primary-dark); text-decoration: underline; text-underline-offset: 3px; }
+main a:not(.btn):not(.card):not(.entry-card):not(.service-card):not(.choice-card):not(.type-tab):not(.match-cta):not(.mr-fac):not(.mr-alt):not(.fh-logo):not(.fh-nav-a) { color: var(--primary-dark); text-decoration: underline; text-underline-offset: 3px; }
 .container { max-width: 1264px; margin: 0 auto; padding: 0 24px; }
 .muted { color: var(--muted); }
 .small { font-size: 14px; }
@@ -880,4 +880,71 @@ body.lb-open { overflow: hidden; }
   .mr-dl > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
   .mr-btns { grid-template-columns: minmax(0, 1fr); }
   .mr-list { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ---------- 시설 소식 (시설 상세) · 시설 홈페이지 입력 (js/fac-extra.js, js/admin-facility.js) ---------- */
+.fx-h3 { font-size: 18px; margin: 22px 0 10px; }
+.fx-notices { display: grid; gap: 8px; }
+.fx-notice { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 0 16px; }
+.fx-notice summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 12px 0; cursor: pointer; list-style: none; }
+.fx-notice summary::-webkit-details-marker { display: none; }
+.fx-notice summary b { flex: 1 1 200px; }
+.fx-notice-body { border-top: 1px dashed var(--border); padding: 8px 0 12px; }
+.fx-notice-body p { margin: 6px 0; }
+.fx-pin { font-size: 12px; font-weight: 700; color: #fff; background: var(--accent); border-radius: 999px; padding: 1px 8px; }
+.fx-menu { display: grid; gap: 10px; }
+.fx-sub { font-weight: 700; margin: 0; }
+.fx-menu-img { position: relative; display: block; padding: 0; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: #fff; cursor: zoom-in; max-width: 640px; }
+.fx-menu-img img { display: block; width: 100%; height: auto; max-height: 520px; object-fit: contain; }
+.fx-menu-img span { position: absolute; right: 8px; bottom: 8px; background: rgba(0, 0, 0, .6); color: #fff; font-size: 13px; border-radius: 999px; padding: 2px 10px; }
+.fx-menu-text { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 4px 16px; }
+.fx-week th { width: 72px; white-space: nowrap; }
+.fx-homebox { display: grid; gap: 6px; background: var(--primary-soft); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; margin: 12px 0 16px; }
+.fx-homeurl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.fx-homeurl code { background: #fff; border: 1px solid var(--border); border-radius: 6px; padding: 3px 8px; font-size: 14px; word-break: break-all; }
+.fx-week-edit { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.fx-notice-edit { display: grid; gap: 6px; border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin-bottom: 10px; background: #fff; }
+.fx-notice-tools { display: flex; justify-content: space-between; align-items: center; }
+.fx-menu-edit .photo-cell { max-width: 220px; }
+.fx-menu-edit img { width: 100%; border-radius: 8px; border: 1px solid var(--border); }
+
+/* ---------- 시설 홈페이지 (/h/시설번호, facility-home.html) ---------- */
+.fh-body { background: #fff; }
+.fh-wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+.fh-loading { padding: 40px 20px; }
+.fh-empty { padding: 80px 20px; text-align: center; }
+.fh-top { position: sticky; top: 0; z-index: 20; background: rgba(255, 255, 255, .96); border-bottom: 1px solid var(--border); backdrop-filter: blur(6px); }
+.fh-top-in { display: flex; align-items: center; gap: 20px; min-height: 60px; }
+.fh-logo { font-weight: 800; font-size: 19px; color: var(--primary-dark); text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40%; }
+.fh-nav { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; margin-left: auto; }
+.fh-nav::-webkit-scrollbar { display: none; }
+.fh-nav-a { color: var(--text); text-decoration: none; padding: 8px 10px; border-radius: 8px; white-space: nowrap; font-size: 15px; }
+.fh-nav-a:hover { background: var(--soft); }
+.fh-hero { position: relative; color: #fff; padding: 120px 0 72px; background: linear-gradient(180deg, rgba(30, 20, 12, .25), rgba(30, 20, 12, .7)), var(--fh-bg) center / cover no-repeat, var(--primary); }
+.fh-hero.no-photo { background: linear-gradient(135deg, var(--primary), var(--accent)); padding: 80px 0 56px; }
+.fh-hero h1 { font-size: clamp(30px, 5vw, 48px); line-height: 1.25; margin: 6px 0 10px; }
+.fh-kind { margin: 0; opacity: .9; font-size: 15px; }
+.fh-lead { font-size: clamp(18px, 2.4vw, 22px); margin: 0 0 22px; max-width: 720px; }
+.fh-cta { display: flex; flex-wrap: wrap; gap: 10px; }
+.fh-btn-light { background: #fff; color: var(--primary-dark); border: 1px solid #fff; }
+.fh-sec { padding: 48px 0; scroll-margin-top: 60px; }
+.fh-sec:nth-of-type(even) { background: var(--bg); }
+.fh-sec h2 { font-size: 26px; margin: 0 0 20px; color: var(--primary-dark); }
+.fh-sec .fi { margin: 0; }
+.fh-cost { max-width: 560px; }
+.fh-note { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; margin: 14px 0; max-width: 720px; }
+.fh-note p { margin: 4px 0 0; }
+.fh-sec .btn { margin-top: 8px; }
+.fh-addr { font-size: 18px; font-weight: 600; }
+.fh-map { height: 320px; border-radius: var(--radius); border: 1px solid var(--border); margin: 12px 0; }
+.fh-foot { background: var(--footer-bg); padding: 28px 0 36px; }
+.fh-foot p { margin: 4px 0; }
+@media (max-width: 760px) {
+  .fh-top-in { flex-direction: column; align-items: stretch; gap: 0; min-height: 0; padding-top: 8px; }
+  .fh-logo { max-width: none; }
+  .fh-nav { margin-left: -10px; }
+  .fh-hero { padding: 72px 0 40px; }
+  .fh-sec { padding: 36px 0; scroll-margin-top: 96px; }
+  .fh-sec h2 { font-size: 22px; }
+  .fh-map { height: 240px; }
 }

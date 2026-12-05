@@ -162,8 +162,17 @@ window.AdminFacility = (() => {
       <h2>${esc(f.name)}</h2>
       <p class="muted small">${esc(TYPES[f.type].label)} · ${esc(f.address || `${f.region} ${f.district}`)}
         · <a href="${SH.detailUrl(f)}" target="_blank" rel="noopener">사이트에서 보기</a>
+        ${row ? ` · <a href="${FacX.homeUrl(f.id)}" target="_blank" rel="noopener">🌐 시설 홈페이지 보기</a>` : ""}
         ${row ? ` · 마지막 수정 ${ctx.dt(row.updated_at)}` : " · 아직 입력한 정보 없음"}</p>
 
+      <div class="fx-homebox">
+        <b>🌐 시설 홈페이지</b>
+        <span>여기에 입력한 소개·사진·비용·식단표·프로그램·빈자리·공지사항이 <b>시니어 케어</b>와 <b>시설 홈페이지</b>에 함께 보여요. 한 번 입력으로 두 곳이 바뀌어요.</span>
+        ${row ? `<span class="fx-homeurl"><code id="homeUrl">${esc(location.origin + FacX.homeUrl(f.id))}</code>
+          <button class="btn btn-outline btn-sm" type="button" id="copyHome">주소 복사</button>
+          <a class="btn btn-outline btn-sm" href="${FacX.homeUrl(f.id)}" target="_blank" rel="noopener">열어 보기</a></span>`
+          : `<span class="muted small">처음 [저장]하면 홈페이지 주소가 만들어져요.</span>`}
+      </div>
       <form id="facForm" class="fac-form" onsubmit="return false">
         <fieldset>
           <legend>시설 소개</legend>
@@ -187,6 +196,8 @@ window.AdminFacility = (() => {
           <legend>추가 정보</legend>
           ${careFields.map(([k, label]) => `<label>${label}<textarea name="x_${k}" rows="2" maxlength="1000">${txt(X[k])}</textarea></label>`).join("")}
         </fieldset>`}
+
+        ${homeFields(f, X)}
 
         <div class="save-bar">
           <p class="save-state" id="saveState" hidden></p>
@@ -218,6 +229,7 @@ window.AdminFacility = (() => {
         </fieldset>
       </section>`}`;
     paintPhotos();
+    bindHomeFields(X);
     if (!isManager()) {
       loadManagers();
       $("#mgrSearch").onsubmit = (e) => { e.preventDefault(); findMembers(e.target.q.value.trim()); };
@@ -397,13 +409,17 @@ window.AdminFacility = (() => {
       const empty = ![p.single, p.couple].some((x) => x && Object.values(x).some(Boolean)) &&
         !["condition", "contract", "services", "extra", "refund", "note"].some((k) => p[k]);
       row.prices = changed && !empty ? p : null;
-      row.extra = cur.row?.extra || {};
+      row.extra = { ...(cur.row?.extra || {}) };
     } else {
-      const extra = {};
+      // 원래 extra 를 바탕으로 이 화면의 칸만 바꿔요 (식단표 사진 등 다른 값은 그대로)
+      const extra = { ...(cur.row?.extra || {}) };
+      for (const k of ["hours", "serviceArea", "visit", "programs", "nonbenefit"]) delete extra[k];
       for (const [k, v] of fd.entries()) if (k.startsWith("x_") && clean(v)) extra[k.slice(2)] = clean(v);
       row.extra = extra;
       row.prices = null;
     }
+    Object.assign(row.extra, readHomeFields(fd));
+    for (const k of Object.keys(row.extra)) if (row.extra[k] == null) delete row.extra[k];
     // 한 줄 제목·특징 태그는 extra 안에 함께 저장해요 (실버타운·노인돌봄 모두)
     row.extra = { ...row.extra };
     delete row.extra.headline; delete row.extra.tags;
@@ -437,6 +453,115 @@ window.AdminFacility = (() => {
     const { error } = await ctx.c.from("facility_info").delete().eq("facility_id", cur.f.id);
     if (error) return alert(ctx.fail(error, "지우지 못했어요"));
     closeEditor();
+  }
+
+  // ---------- 시설 홈페이지용 칸: 비용 안내·식단표·주간 프로그램·공지사항 (js/fac-extra.js 가 화면에 그려요) ----------
+  const MAX_NOTICES = 20;
+  function homeFields(f, X) {
+    const m = X.menu || {}, w = X.weekly || {};
+    const meals = f.type !== "homecare";
+    return `
+        ${f.type === "silver" ? "" : `<fieldset>
+          <legend>입소·이용 비용 안내</legend>
+          <label>비용 안내 <span class="muted small">(등급별 본인부담, 식비·간식비·상급침실료 등. 시설 상세 "이용 정보" 표와 홈페이지 "비용"에 보여요)</span>
+            <textarea name="costInfo" rows="4" maxlength="1500" placeholder="예) 식비 하루 9,000원 / 1인실 하루 20,000원 / 이미용비 월 10,000원">${txt(X.costInfo)}</textarea></label>
+        </fieldset>`}
+        ${meals ? `<fieldset>
+          <legend>식단표</legend>
+          <label>제목 <input name="menuTitle" maxlength="40" value="${txt(m.title)}" placeholder="예: 12월 둘째 주 식단" /></label>
+          <div class="fx-menu-edit" id="menuImgBox"></div>
+          <label class="btn btn-outline upload-btn">📷 식단표 사진 올리기<input type="file" id="menuInput" accept="image/*" hidden /></label>
+          <label>또는 글로 적기 <span class="muted small">(선택)</span><textarea name="menuText" rows="4" maxlength="2000" placeholder="예) 월: 잡곡밥, 미역국, 고등어구이…">${txt(m.text)}</textarea></label>
+          <p class="muted small" id="menuMsg">식단표 사진은 올리는 즉시 저장돼요. 매주 새 사진을 올리면 이전 사진은 지워져요.</p>
+        </fieldset>
+        <fieldset>
+          <legend>주간 프로그램</legend>
+          <div class="fx-week-edit">${FacX.DAYS.map(([k, d]) => `<label>${d}요일<textarea name="wk_${k}" rows="2" maxlength="300" placeholder="${k === "mon" ? "예) 10:00 건강 체조 / 14:00 미술 활동" : ""}">${txt(w[k])}</textarea></label>`).join("")}</div>
+        </fieldset>` : ""}
+        <fieldset>
+          <legend>공지사항 <span class="muted small">(최대 ${MAX_NOTICES}개)</span></legend>
+          <div id="noticeList"></div>
+          <button class="btn btn-outline" type="button" id="addNotice">＋ 공지 추가</button>
+        </fieldset>`;
+  }
+  const noticeRow = (n = {}) => `
+    <div class="fx-notice-edit" data-notice data-date="${txt(n.date || "")}">
+      <input name="n_title" maxlength="60" value="${txt(n.title)}" placeholder="제목 (예: 12월 면회 시간 안내)" />
+      <textarea name="n_body" rows="3" maxlength="1000" placeholder="내용">${txt(n.body)}</textarea>
+      <div class="fx-notice-tools"><label class="check"><input type="checkbox" name="n_pin" ${n.pin ? "checked" : ""} /> 맨 위에 고정</label>
+        <button class="btn-link" type="button" data-del-notice>삭제</button></div>
+    </div>`;
+  function bindHomeFields(X) {
+    const list = $("#noticeList");
+    list.innerHTML = FacX.noticeList(X).map(noticeRow).join("") || `<p class="muted small" data-empty>아직 공지가 없어요.</p>`;
+    $("#addNotice").onclick = () => {
+      if (list.querySelectorAll("[data-notice]").length >= MAX_NOTICES) return alert(`공지는 ${MAX_NOTICES}개까지예요. 오래된 공지를 지워 주세요.`);
+      list.querySelector("[data-empty]")?.remove();
+      list.insertAdjacentHTML("afterbegin", noticeRow());
+      list.querySelector("[data-notice] input").focus();
+      setDirty(true);
+    };
+    list.onclick = (e) => {
+      const d = e.target.closest("[data-del-notice]");
+      if (d && confirm("이 공지를 지울까요? ([저장]을 눌러야 반영돼요)")) { d.closest("[data-notice]").remove(); setDirty(true); }
+    };
+    $("#copyHome")?.addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText($("#homeUrl").textContent); $("#copyHome").textContent = "복사했어요"; }
+      catch { $("#copyHome").textContent = "길게 눌러 복사"; }
+    });
+    if ($("#menuInput")) { paintMenuImg(); $("#menuInput").onchange = (e) => uploadMenu(e.target.files[0]); }
+  }
+  function readHomeFields(fd) {
+    const out = { costInfo: clean(fd.get("costInfo")) ? clean(fd.get("costInfo")).slice(0, 1500) : null };
+    if ($("#menuInput")) {
+      const img = FacX.safeImg(cur.row?.extra?.menu?.img);
+      const menu = { title: clean(fd.get("menuTitle"))?.slice(0, 40) || null, img: img || null, text: clean(fd.get("menuText"))?.slice(0, 2000) || null };
+      out.menu = menu.title || menu.img || menu.text ? menu : null;
+      const weekly = {};
+      for (const [k] of FacX.DAYS) { const v = clean(fd.get(`wk_${k}`)); if (v) weekly[k] = v.slice(0, 300); }
+      out.weekly = Object.keys(weekly).length ? weekly : null;
+    }
+    const today = new Date().toISOString().slice(0, 10);
+    const notices = [...document.querySelectorAll("#noticeList [data-notice]")].map((el) => ({
+      title: clean(el.querySelector("[name=n_title]").value)?.slice(0, 60),
+      body: clean(el.querySelector("[name=n_body]").value)?.slice(0, 1000) || "",
+      pin: el.querySelector("[name=n_pin]").checked,
+      date: el.dataset.date || today,
+    })).filter((n) => n.title).slice(0, MAX_NOTICES);
+    out.notices = notices.length ? notices : null;
+    return out;
+  }
+  function paintMenuImg() {
+    const img = FacX.safeImg(cur.row?.extra?.menu?.img);
+    $("#menuImgBox").innerHTML = img
+      ? `<div class="photo-cell"><img src="${esc(img)}" alt="식단표" /><button class="btn-link" type="button" id="menuDel">사진 지우기</button></div>`
+      : `<p class="muted small">식단표 사진이 없어요.</p>`;
+    $("#menuDel")?.addEventListener("click", () => saveMenuImg(null));
+  }
+  // 식단표 사진은 바로 저장해요 (extra.menu.img 만 바꿔요)
+  async function saveMenuImg(url) {
+    const old = FacX.safeImg(cur.row?.extra?.menu?.img);
+    const extra = { ...(cur.row?.extra || {}) };
+    const menu = { ...(extra.menu || {}), img: url };
+    if (!menu.img) delete menu.img;
+    if (Object.values(menu).some(Boolean)) extra.menu = menu; else delete extra.menu;
+    const { error } = await ctx.c.from("facility_info").upsert({ ...baseRow(), photos: cur.photos, extra });
+    if (error) { $("#menuMsg").textContent = ctx.fail(error, "식단표를 저장하지 못했어요"); return false; }
+    if (old && old !== url) { const p = pathOf(old); if (p) await ctx.c.storage.from(BUCKET).remove([p]); }
+    cur.row = { ...(cur.row || {}), extra };
+    paintMenuImg();
+    $("#menuMsg").textContent = url ? "식단표 사진을 저장했어요." : "식단표 사진을 지웠어요.";
+    return true;
+  }
+  async function uploadMenu(file) {
+    if (!file || !file.type.startsWith("image/")) return;
+    $("#menuMsg").textContent = "식단표 사진 올리는 중…";
+    const blob = await shrink(file);
+    const path = `${cur.f.id}/menu-${Date.now()}.${blob.type === "image/png" ? "png" : "jpg"}`;
+    const { error } = await ctx.c.storage.from(BUCKET).upload(path, blob, { contentType: blob.type || "image/jpeg", cacheControl: "31536000" });
+    if (error) { $("#menuMsg").textContent = "식단표 사진을 올리지 못했어요"; return; }
+    await saveMenuImg(ctx.c.storage.from(BUCKET).getPublicUrl(path).data.publicUrl);
+    $("#menuInput").value = "";
   }
 
   // ---------- 사진 ----------
