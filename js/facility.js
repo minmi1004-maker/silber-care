@@ -77,7 +77,7 @@
       row("차량 송영 가능 지역", val(xval("serviceArea")), "센터 소재지와 다를 수 있어요"),
       row("식사", val(mealText), "공단에 신고된 비급여 기준"),
       row("프로그램", X.programs ? xval("programs") : programText ? esc(programText) : tagList ? `${tagList} <span class="muted">(그 밖의 프로그램은 ${CHECK})</span>` : val(null)),
-      row("이용 비용", `장기요양급여비용의 15% 본인부담 <span class="muted">+ 식사재료비 등 비급여${mealText || X.nonbenefit ? "" : ` (${CHECK})`}</span>`),
+      row("이용 비용", `장기요양급여비용의 15% 본인부담 <span class="muted">+ 식사재료비 등 비급여${mealText || X.nonbenefit ? "" : ` (${CHECK})`}</span> <a href="cost.html?kind=home">한 달 비용 계산</a>`),
       ...(X.nonbenefit ? [row("비급여 비용", xval("nonbenefit"))] : []),
     ],
     nursing: () => [
@@ -85,7 +85,7 @@
       row("현원·대기", peopleText ? `${esc(peopleText)} <span class="muted">(실제 입소 가능 여부는 상담으로 확인)</span>` : val(null), "공단 자료"),
       row("방 유형", roomText ? esc(roomText) + (tagList ? ` <span class="muted">· ${tagList}</span>` : "") : tagList ? `${tagList} <span class="muted">(방 구성은 ${CHECK})</span>` : val(null)),
       row("면회 조건", val(xval("visit"))),
-      row("급여 본인부담금", "장기요양급여비용의 20% <span class='muted'>(감경 대상은 낮아질 수 있음)</span>"),
+      row("급여 본인부담금", "장기요양급여비용의 20% <span class='muted'>(감경 대상은 낮아질 수 있음)</span> <a href='cost.html?kind=facility'>한 달 비용 계산</a>"),
       row("비급여 비용", X.nonbenefit ? xval("nonbenefit") : mealText
         ? `${esc(mealText)} <span class="muted">(상급침실·이미용비 등 그 밖의 비용은 ${CHECK})</span>`
         : `식사재료비·상급침실·이미용비 등 <span class="muted">(${CHECK})</span>`),

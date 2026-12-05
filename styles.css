@@ -752,3 +752,39 @@ body.lb-open { overflow: hidden; }
 .ct-all { display: flex; align-items: center; gap: 8px; margin: 4px 0 8px; }
 .ct-all input { width: 22px; height: 22px; flex: none; }
 #ctSearch .btn { white-space: nowrap; flex: none; }
+
+/* ---------- 비용 계산기 (cost.html) ---------- */
+.cost-wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 400px); gap: 24px; align-items: start; margin-bottom: 24px; }
+.cost-form fieldset { border: 1px solid var(--border); border-radius: 14px; background: var(--card); padding: 14px 16px 16px; margin: 0 0 14px; min-width: 0; }
+.cost-form legend { font-weight: 700; font-size: 18px; padding: 0 6px; }
+.cost-form legend a { font-weight: 400; margin-left: 6px; }
+.cost-form fieldset > label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; margin: 10px 0; }
+.cost-form select { font: inherit; min-height: 48px; padding: 8px 10px; border: 1.5px solid var(--border); border-radius: 8px; background: var(--card); max-width: 160px; }
+.cost-won { display: flex; align-items: center; gap: 6px; font-weight: 400; }
+.cost-won input { font: inherit; min-height: 48px; padding: 8px 12px; border: 1.5px solid var(--border); border-radius: 8px; width: 100%; max-width: 280px; min-width: 0; text-align: right; }
+.cost-seg { display: flex; flex-wrap: wrap; gap: 8px; }
+.cost-seg label { position: relative; flex: 1 1 auto; }
+.cost-seg input { position: absolute; opacity: 0; inset: 0; }
+.cost-seg span { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; min-height: 52px; padding: 8px 14px; border: 1.5px solid var(--border); border-radius: 10px; background: var(--card); cursor: pointer; font-weight: 600; }
+.cost-seg small { font-weight: 400; color: var(--muted); font-size: 14px; }
+.cost-seg input:checked + span { border-color: var(--primary); background: var(--primary); color: #fff; }
+.cost-seg input:checked + span small { color: #fff; opacity: .85; }
+.cost-seg input:focus-visible + span { outline: 3px solid var(--primary-soft); outline-offset: 2px; }
+.cost-grade label { flex: 1 1 80px; }
+.cost-result { position: sticky; top: 90px; border: 2px solid var(--primary); border-radius: 14px; background: var(--card); padding: 18px 20px; }
+.cost-head { margin: 0; font-weight: 700; color: var(--primary-dark); }
+.cost-total-label { margin: 10px 0 0; color: var(--muted); }
+.cost-total { margin: 2px 0 0; font-size: 34px; font-weight: 800; line-height: 1.2; }
+.cost-table { width: 100%; border-collapse: collapse; margin: 14px 0 8px; font-size: 15px; }
+.cost-table th, .cost-table td { padding: 7px 0; border-top: 1px solid var(--border); vertical-align: top; }
+.cost-table th { text-align: left; font-weight: 400; color: var(--muted); padding-right: 10px; }
+.cost-table td { text-align: right; overflow-wrap: anywhere; }
+.cost-table tr.mine td { font-weight: 700; }
+.cost-table tr.gov td { color: var(--muted); }
+.cost-table tr.ask td { color: var(--muted); }
+.cost-gov { margin: 6px 0; }
+.cost-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+@media (max-width: 860px) {
+  .cost-wrap { grid-template-columns: minmax(0, 1fr); }
+  .cost-result { position: static; }
+}

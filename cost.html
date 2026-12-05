@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>장기요양 비용 계산기 - 시니어 케어</title>
+  <meta name="description" content="요양원·방문요양·주야간보호를 이용하면 한 달에 얼마를 내는지 등급과 본인부담률로 계산해 봐요." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header id="site-header"></header>
+
+  <main>
+    <section class="page-head">
+      <div class="container">
+        <p class="crumb"><a href="index.html">홈</a> › <a href="care.html">노인돌봄</a> › 비용 계산기</p>
+        <h1>장기요양 비용 계산기</h1>
+        <p class="page-intro">장기요양등급과 본인부담 구분을 고르면, 한 달에 공단이 내 주는 돈과 우리 가족이 내는 돈을 계산해 드려요.</p>
+      </div>
+    </section>
+
+    <section class="container section">
+      <div class="cost-wrap">
+        <form class="cost-form" id="costForm" onsubmit="return false">
+          <fieldset>
+            <legend>어떤 서비스를 이용하나요?</legend>
+            <div class="cost-seg" id="costKind">
+              <label><input type="radio" name="kind" value="facility" checked /><span>🛏️ 요양원<small>시설에 들어가 생활</small></span></label>
+              <label><input type="radio" name="kind" value="home" /><span>🏠 방문요양·주야간보호<small>집에서 지내며 이용</small></span></label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>장기요양등급</legend>
+            <div class="cost-seg cost-grade" id="costGrade"></div>
+            <p class="muted small" id="gradeNote"></p>
+          </fieldset>
+          <fieldset>
+            <legend>본인부담 구분 <a href="#copayHelp" class="small">무엇인가요?</a></legend>
+            <div class="cost-seg cost-copay" id="costCopay"></div>
+          </fieldset>
+
+          <fieldset data-for="facility">
+            <legend>한 달 이용 날짜와 시설에서 받는 돈(비급여)</legend>
+            <label>한 달 날짜 <select name="days"><option>28</option><option>29</option><option selected>30</option><option>31</option></select></label>
+            <label>하루 식비(식재료비) <span class="cost-won"><input name="meal" inputmode="numeric" placeholder="예) 9,000" /> 원</span></label>
+            <label>하루 상급침실료(1·2인실일 때) <span class="cost-won"><input name="room" inputmode="numeric" placeholder="다인실이면 비워 두세요" /> 원</span></label>
+            <label>그 밖에 한 달 비용(간식·이미용 등) <span class="cost-won"><input name="etc" inputmode="numeric" placeholder="예) 30,000" /> 원</span></label>
+            <p class="muted small">식비·상급침실료 등은 장기요양보험이 내 주지 않아서 전액 본인이 내요. 시설마다 달라서 시설에 확인한 금액을 적어 주세요.</p>
+          </fieldset>
+
+          <fieldset data-for="home" hidden>
+            <legend>한 달에 쓸 장기요양 급여</legend>
+            <label>한 달 급여 이용 금액 <span class="cost-won"><input name="use" inputmode="numeric" /> 원</span></label>
+            <p class="muted small" id="useNote"></p>
+            <label>주야간보호 식비 등 비급여(한 달) <span class="cost-won"><input name="homeEtc" inputmode="numeric" placeholder="예) 주야간보호 식비 하루 4,000원 × 20일 = 80,000" /> 원</span></label>
+          </fieldset>
+        </form>
+
+        <aside class="cost-result" id="costResult" aria-live="polite"></aside>
+      </div>
+
+      <div class="info-box" id="copayHelp">
+        <strong>본인부담 구분은 이렇게 정해져요</strong>
+        <ul>
+          <li><b>일반</b>: 요양원 20%, 방문요양·주야간보호 15%를 내요.</li>
+          <li><b>40%·60% 감경</b>: 소득·재산이 일정 기준 이하이거나 의료급여 수급권자이면 본인부담이 줄어요(요양원 12%·8%, 재가 9%·6%). 감경 여부는 국민건강보험공단이 정해서 <b>장기요양인정서</b>에 적어 보내 줘요.</li>
+          <li><b>기초생활수급자</b>(「국민기초생활 보장법」에 따른 의료급여 수급자): 본인부담이 없어요. 식비 등 비급여는 따로 내요.</li>
+        </ul>
+      </div>
+
+      <div class="info-box">
+        <strong>알아 두세요</strong>
+        <ul>
+          <li>이 계산은 <b>참고용</b>이에요. 실제 금액은 이용 시간·횟수, 가산(야간·휴일·인력 배치 등), 시설의 비급여 항목에 따라 달라져요. 계약 전에 꼭 시설에 확인하세요.</li>
+          <li>방문요양·주야간보호는 등급별 <b>월 한도액</b> 안에서 쓰고, 한도를 넘은 금액은 전액 본인이 내요. 복지용구(휠체어·전동침대 등)는 한도와 따로 연 160만 원까지예요.</li>
+          <li>요양원은 원칙적으로 1·2등급이 이용해요. 3~5등급은 등급판정위원회에서 시설급여가 필요하다고 인정받아야 해요.</li>
+          <li>인지지원등급은 요양원·방문요양은 이용할 수 없고, 주로 주야간보호(인지활동 프로그램)를 이용해요.</li>
+          <li id="nextNote" hidden></li>
+          <li class="muted small" id="rateSource"></li>
+        </ul>
+      </div>
+
+      <p class="cost-links">
+        <a class="btn btn-outline" href="nursinghome.html">요양원 찾기</a>
+        <a class="btn btn-outline" href="homecare.html">방문요양 찾기</a>
+        <a class="btn btn-outline" href="daycare.html">주야간보호 찾기</a>
+        <a class="btn btn-outline" href="silvertown.html">실버타운 비용 비교</a>
+      </p>
+    </section>
+  </main>
+
+  <footer id="site-footer"></footer>
+  <script src="config.js"></script>
+  <script src="js/common.js"></script>
+  <script src="data/ltc-rates.js"></script>
+  <script src="js/cost.js"></script>
+</body>
+</html>
