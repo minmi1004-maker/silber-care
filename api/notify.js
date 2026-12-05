@@ -112,16 +112,20 @@ function message(b) {
         `사유: ${String(b.body || "").slice(0, 500)}\n\n내용을 보완해 다시 신청할 수 있어요: ${SITE}/mypage#partner\n\n이 메일은 회신을 확인하지 않아요.`,
     };
   }
+  // 견학 예약 (supabase/16-visits.sql): 대화 글 첫머리 [견학 ...] 로 제목을 바꿔요
+  const visit = (String(b.body || "").match(/^\[견학 (신청|확정|어려움|취소)\]/) || [])[1];
   if (b.kind === "answer") {
     const who = b.from_role === "facility" ? "시설 담당자" : "시니어 케어";
     return {
-      subject: `[시니어 케어] ${fac} 문의에 답변이 왔어요`,
+      subject: visit === "확정" ? `[시니어 케어] ${fac} 견학이 확정됐어요` : visit === "어려움" ? `[시니어 케어] ${fac} 견학 일정 안내`
+        : `[시니어 케어] ${fac} 문의에 답변이 왔어요`,
       text: `${oneLine(b.author, 20)}님, 안녕하세요.\n\n${fac}에 남기신 문의에 ${who}가 답변했어요.\n\n` +
         `── 답변 ──\n${body}\n──────────\n\n답변 확인·추가 질문: ${SITE}/mypage#inquiries\n\n` +
         `이 메일은 시니어 케어에서 문의하실 때 적어 주신 이메일로 보내 드렸어요. 회신 메일은 확인하지 않아요.`,
     };
   }
-  const title = b.kind === "new" ? "새 문의가 왔어요" : "고객이 추가로 질문했어요";
+  const title = visit === "신청" ? "견학 신청이 왔어요" : visit === "취소" ? "견학 신청이 취소됐어요"
+    : b.kind === "new" ? "새 문의가 왔어요" : "고객이 추가로 질문했어요";
   const contact = [b.contact_phone && `연락처: ${oneLine(b.contact_phone, 30)}`, b.contact_email && `이메일: ${oneLine(b.contact_email, 200)}`].filter(Boolean).join("\n");
   return {
     subject: `[시니어 케어] ${fac} — ${title}`,

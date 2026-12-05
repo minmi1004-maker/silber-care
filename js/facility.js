@@ -14,6 +14,7 @@
     return;
   }
   const T = TYPES[f.type];
+  const CAN_VISIT = f.type !== "homecare"; // 방문요양은 집으로 오는 서비스라 견학 대신 문의
   // 공단 상세조회 (전화·현원·인력·방 구성 등). 실패해도 기본 정보로 화면을 그려요
   if (f.source === "nhis") main.innerHTML = `<p class="muted">시설 정보를 불러오는 중…</p>`;
   const D = await SH.ltcDetail(f);
@@ -151,6 +152,7 @@
       <p class="detail-addr">📍 ${esc(f.address || `${f.region} ${f.district}`)}</p>
       <div class="action-row">
         ${SH.authEnabled() ? `<button class="btn btn-primary btn-lg" id="askBtn" type="button">💬 문의하기</button>` : ""}
+        ${SH.authEnabled() && CAN_VISIT ? `<button class="btn btn-outline btn-lg" id="visitBtn" type="button">🏠 견학 신청</button>` : ""}
         <a class="btn btn-outline btn-lg" href="${SH.mapSearchUrl(f)}" target="_blank" rel="noopener">🗺️ 지도에서 보기</a>
         <a class="btn btn-outline btn-lg" href="${directions}" target="_blank" rel="noopener">🧭 길찾기</a>
         <button class="btn btn-outline btn-lg" id="addCompare" type="button"></button>
@@ -399,13 +401,28 @@
   const AFTER_LOGIN_INQ = "sh-open-inquiry";
   let inqLoaded = false;
   let inqPrefill = ""; // [빈자리 문의하기]로 열면 문의내용을 미리 채워요
+  let inqMode = "ask"; // ask: 문의 / visit: 견학 신청
+  const isoDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const addDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return isoDay(d); };
+  function paintMode() {
+    const form = $("#inquiryForm");
+    if (!form) return;
+    const v = inqMode === "visit";
+    form.querySelectorAll("[data-mode]").forEach((b) => b.classList.toggle("active", b.dataset.mode === inqMode));
+    $("#visitFields").hidden = !v;
+    form.date.required = v;
+    form.body.required = !v; form.body.minLength = v ? 0 : 5;
+    $("#bodyLabel").textContent = v ? "요청 사항 (선택)" : "문의내용";
+    form.body.placeholder = v ? "예) 휠체어를 타고 가요 / 식사 시간도 보고 싶어요 / 비용 상담도 함께 원해요" : "궁금한 점을 적어 주세요. (예: 입주 가능 시기, 비용 상담)";
+    form.querySelector("button[type=submit]").textContent = v ? "견학 신청 보내기" : "문의 보내기";
+  }
   async function loadInquiry(force = false) {
     if (!window.Inquiry || (inqLoaded && !force)) return;
     inqLoaded = true;
     const box = $("#inquiryBox");
     if (!me) {
       Inquiry.loginBox(box, "<b>문의하려면 로그인해 주세요.</b> 답변이 오면 <a href=\"mypage.html\">마이페이지</a>에서 볼 수 있어요.");
-      box.querySelectorAll("[data-oauth]").forEach((b) => b.addEventListener("click", () => sessionStorage.setItem(AFTER_LOGIN_INQ, "1"), { capture: true }));
+      box.querySelectorAll("[data-oauth]").forEach((b) => b.addEventListener("click", () => sessionStorage.setItem(AFTER_LOGIN_INQ, inqMode), { capture: true }));
       return;
     }
     const [hasMgr, mine] = await Promise.all([
@@ -417,10 +434,18 @@
         ? "이 시설 담당자가 시니어 케어에서 문의를 확인하고 답변해요."
         : "시니어 케어 상담팀이 먼저 확인하고 답변해 드려요."} 답변은 이 화면과 <a href="mypage.html">마이페이지</a>에서 볼 수 있어요.</p>
       <form class="review-form inquiry-form" id="inquiryForm">
+        ${CAN_VISIT ? `<div class="inq-mode" role="group" aria-label="무엇을 할까요">
+          <button type="button" data-mode="ask">💬 문의하기</button><button type="button" data-mode="visit">🏠 견학 신청</button></div>` : ""}
+        <fieldset id="visitFields" class="visit-fields" hidden>
+          <label>견학 날짜<input name="date" type="date" min="${addDays(1)}" max="${addDays(60)}" value="${addDays(3)}" /></label>
+          <label>시간<select name="slot"><option value="am">오전</option><option value="pm" selected>오후</option><option value="any">상관없음</option></select></label>
+          <label>인원<select name="people">${[1, 2, 3, 4, 5, 6].map((n) => `<option ${n === 2 ? "selected" : ""}>${n}</option>`).join("")}</select></label>
+          <p class="muted small">시설에서 날짜·시간을 확정하면 메일과 마이페이지로 알려 드려요. 그날이 어려우면 다른 날짜를 제안할 수 있어요.</p>
+        </fieldset>
         <label>작성자<input name="author" required maxlength="20" value="${esc(SH.userLabel(me).slice(0, 20))}" placeholder="이름 또는 호칭 (예: 보호자 김**)" autocomplete="name" /></label>
         <label>연락처<input name="phone" required maxlength="20" inputmode="tel" autocomplete="tel" placeholder="예: 010-1234-5678" /></label>
         <label>이메일 <span class="muted small">(답변 알림 메일을 받을 주소, 선택)</span><input name="email" type="email" maxlength="200" autocomplete="email" value="${esc(me.email || "")}" placeholder="example@email.com" /></label>
-        <label>문의내용<textarea name="body" required minlength="5" maxlength="2000" rows="5" placeholder="궁금한 점을 적어 주세요. (예: 입주 가능 시기, 견학 예약, 비용 상담)">${esc(inqPrefill)}</textarea></label>
+        <label><span id="bodyLabel">문의내용</span><textarea name="body" required minlength="5" maxlength="2000" rows="5" placeholder="궁금한 점을 적어 주세요. (예: 입주 가능 시기, 견학 예약, 비용 상담)">${esc(inqPrefill)}</textarea></label>
         <label class="check small"><input type="checkbox" name="agree" required /><span>작성자·연락처·이메일·문의내용이 <b>이 시설 담당자와 시니어 케어 상담팀</b>에게 전달되는 것에 동의해요.
           (답변을 위해서만 쓰고, 탈퇴하면 함께 지워져요. <a href="privacy.html" target="_blank">개인정보처리방침</a>)</span></label>
         <p class="form-error" id="inquiryError" hidden></p>
@@ -428,21 +453,29 @@
       </form>
       <div id="myInquiries">${mine instanceof Error ? `<p class="form-error">${esc(mine.message)}</p>`
         : mine.length ? `<h2 class="section-title">이 시설에 남긴 문의 (${mine.length})</h2>${mine.map((i) => Inquiry.card(i, "customer", { showFacility: false, open: i === mine[0] })).join("")}` : ""}</div>`;
+    $("#inquiryForm").querySelectorAll("[data-mode]").forEach((b) => { b.onclick = () => { inqMode = b.dataset.mode; paintMode(); }; });
+    paintMode();
     $("#inquiryForm").onsubmit = async (e) => {
       e.preventDefault();
       const form = e.target, btn = form.querySelector("button[type=submit]"), err = $("#inquiryError");
+      const wasVisit = inqMode === "visit", label = btn.textContent;
       btn.disabled = true; btn.textContent = "보내는 중…"; err.hidden = true;
       try {
-        await Inquiry.create(f, { author: form.author.value.trim(), phone: form.phone.value.trim(), email: form.email.value.trim(), body: form.body.value.trim() });
+        const v = { author: form.author.value.trim(), phone: form.phone.value.trim(), email: form.email.value.trim(), body: form.body.value.trim() };
+        if (wasVisit) await Inquiry.visit(f, { ...v, date: form.date.value, slot: form.slot.value, people: form.people.value, note: v.body });
+        else await Inquiry.create(f, v);
+        inqMode = "ask";
         await loadInquiry(true);
         const done = document.createElement("p");
         done.className = "save-ok";
-        done.textContent = "✅ 문의를 보냈어요. 답변이 오면 이 화면과 마이페이지에서 볼 수 있고, 이메일을 적었다면 알림 메일도 보내 드려요.";
+        done.textContent = wasVisit
+          ? "✅ 견학 신청을 보냈어요. 시설에서 확정하면 이 화면과 마이페이지에서 볼 수 있고, 이메일을 적었다면 알림 메일도 보내 드려요."
+          : "✅ 문의를 보냈어요. 답변이 오면 이 화면과 마이페이지에서 볼 수 있고, 이메일을 적었다면 알림 메일도 보내 드려요.";
         $("#inquiryForm").before(done);
         done.scrollIntoView({ block: "center" });
       } catch (ex) {
         err.textContent = ex.message; err.hidden = false;
-        btn.disabled = false; btn.textContent = "문의 보내기";
+        btn.disabled = false; btn.textContent = label;
       }
     };
   }
@@ -466,6 +499,11 @@
       $("#askBtn") ? $("#askBtn").click() : showTab("inquiry");
     });
   }
+  $("#visitBtn")?.addEventListener("click", () => {
+    inqMode = "visit"; paintMode();
+    $("#askBtn").click();
+    history.replaceState(null, "", `${location.pathname}${location.search}#visit`);
+  });
   $("#askBtn")?.addEventListener("click", () => {
     showTab("inquiry");
     history.replaceState(null, "", `${location.pathname}${location.search}#inquiry`);
@@ -503,7 +541,8 @@
     paint();
   }
 
-  if (location.hash === "#inquiry" || sessionStorage.getItem(AFTER_LOGIN_INQ)) {
+  if ((location.hash === "#visit" || sessionStorage.getItem(AFTER_LOGIN_INQ) === "visit") && CAN_VISIT) inqMode = "visit";
+  if (location.hash === "#inquiry" || location.hash === "#visit" || sessionStorage.getItem(AFTER_LOGIN_INQ)) {
     sessionStorage.removeItem(AFTER_LOGIN_INQ);
     showTab("inquiry");
   } else if (location.hash === "#reviews" || sessionStorage.getItem(AFTER_LOGIN)) {

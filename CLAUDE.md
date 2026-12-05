@@ -28,7 +28,7 @@
 | `inquiries.html`, `partner.html` | 옛 주소 → 마이페이지로 자동 이동 (예전 메일 링크용) |
 | `js/partner-apply.js` | 시설 담당자 신청 양식(시설 선택·신청자 정보·사업자등록증 첨부·필수 동의 3개), 내 신청 내역 |
 | `partner-terms.html` | 시설 담당자 약관 (버전 2026-12-04, 허위 신청 책임·회사 책임 제한·고객 정보 보호). 바꾸면 `PartnerApply.TERMS_VERSION`도 올릴 것 |
-| `js/inquiry.js` | 문의 공통(`Inquiry`): 남기기·목록·대화 카드·답변·로그인 버튼 |
+| `js/inquiry.js` | 문의 공통(`Inquiry`): 남기기·목록·대화 카드·답변·로그인 버튼, 견학 신청(`visit`)·상태 바꾸기(`setVisit`)·견학 카드 |
 | `privacy.html` | 개인정보처리방침 (운영: 브레인메디, 책임자 이영섭, 푸터에 링크). 수집 항목·위탁 업체가 바뀌면 함께 고칠 것 |
 | `caregiving.html` | 간병 안내 (상단 메뉴 "간병"): 이용 순서, 간병 형태, 간호·간병통합서비스, 회사는 연결만 한다는 안내 |
 | `care-request.html` + `js/care-request.js` | 보호자 간병 요청서 (장소·기간·형태·환자 상태·연락처, 약관·민감정보 동의 2개). `?id=번호`면 내 요청 고치기 |
@@ -62,6 +62,7 @@
 | `supabase/13-vacancy.sql` | 빈자리 `facility_vacancy`(누구나 읽기, 관리자·그 시설 담당자만 쓰기). 상태 open/wait/full, 요양원 여·남 빈자리, 주야간 빈자리, 실버타운 1인·부부 세대, 대기 인원·예상 기간·한 줄 안내. 확인 시각 `checked_at`은 트리거가 DB 시계로 기록 (13단계) |
 | `supabase/14-vacancy-alerts.sql` | 빈자리 알림 `vacancy_alerts`(본인만, 시설 알림 또는 시·도+종류 지역 알림, 1인 30개), "가능"으로 바뀌면 메일(`vacancy_open`), `vacancy_alert_counts`(담당자·관리자에게 기다리는 사람 수), `facility_managers.notify_vacancy`·`manager_set_notify_vacancy`, 매주 확인 메일 `private.vacancy_weekly`(pg_cron 월 10시, 6개월 지난 알림 삭제) (14단계) |
 | `supabase/15-facility-contacts.sql` | 시설 모으기: `facility_contacts`(관리자만, 이메일·전화·수신 동의), `admin_facility_contacts`(담당자 있음·신청 중 표시), `admin_send_invites`(동의한 곳만, 담당자 있는 곳·30일 안 보낸 곳 제외, 한 번 50곳·하루 200통), `facility_contact_optout`(로그인 없이 수신 거부), 매주 정리 `private.facility_contacts_cleanup` (15단계) |
+| `supabase/16-visits.sql` | 견학 예약: `inquiries`에 `kind`(ask/visit)·`visit_date`·`visit_slot`(am/pm/any)·`visit_people`·`visit_time`·`visit_status`(requested/confirmed/declined/canceled/done), `visit_create`(내일~60일, 1~6명, 진행 중 1건), `visit_set_status`(담당자·관리자: 확정·어려워요·완료 / 보호자: 취소) → 대화 글 `[견학 ...]` + 기존 문의 알림 메일 (16단계) |
 | `supabase/08-notify-timeout.sql` | 알림 요청 기다리는 시간 5초 → 20초 (`private.send_notify` 공통 함수로 통일) (8단계) |
 | `api/notify.js` | Vercel 서버 함수: 문의 알림 메일 발송(Gmail SMTP, nodemailer). 환경변수 `NOTIFY_SECRET`·`GMAIL_USER`·`GMAIL_APP_PASSWORD` |
 | `package.json` | 서버 함수용 패키지(nodemailer)만. 사이트는 빌드 없음 |
@@ -224,6 +225,11 @@
   - 2026년 금액: 재가 월 한도액 1등급 2,512,900 / 2등급 2,331,200 / 3등급 1,528,200 / 4등급 1,409,700 / 5등급 1,208,900 / 인지지원 676,320원,
     요양원 하루 1등급 93,070 / 2등급 86,340 / 3~5등급 81,540원 (복지부 고시 2026.1.1 시행 — 작업 환경에서 정부 사이트 접속이 막혀 언론·지자체 안내 여러 곳이 같은 값인 것으로 확인)
   - ⚠ 2027년 1월 고시가 나오면 `data/ltc-rates.js` 갱신 (재가 한도는 2026.10 의결: 1등급 2,891,400 등, 요양원 수가는 아직 모름)
+
+- 견학 예약 (2026-12-05, 코드 배포 — **`16-visits.sql` 실행 필요**)
+  - 시설 상세(실버타운·주야간보호·요양원, 방문요양 제외): [🏠 견학 신청] 버튼 → 문의 탭이 "견학 신청" 모드(날짜·오전/오후·인원·요청 사항). 주소 `#visit`
+  - 담당자(마이페이지 받은 문의)·관리자(문의 탭): 견학 카드에서 날짜·시간 적고 [이 날짜로 확정] / [어려워요](다른 날짜 제안) / [견학 완료]
+  - 보호자: [견학 취소]. 메일 제목이 "견학 신청이 왔어요"·"견학이 확정됐어요" 등으로 바뀜 (api/notify.js)
 
 ### 다음 할 일 (우선순위 순)
 1. 실제 휴대폰 화면 점검, 상세조회 API 오류 점검

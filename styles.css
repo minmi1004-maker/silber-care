@@ -788,3 +788,25 @@ body.lb-open { overflow: hidden; }
   .cost-wrap { grid-template-columns: minmax(0, 1fr); }
   .cost-result { position: static; }
 }
+
+/* ---------- 견학 예약 (js/inquiry.js, js/facility.js) ---------- */
+.badge-muted { display: inline-block; font-size: 13px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--primary-soft); color: var(--muted); }
+.inq-mode { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border: 1.5px solid var(--primary); border-radius: 10px; overflow: hidden; margin-bottom: 4px; }
+.inq-mode button { font: inherit; font-weight: 700; min-height: 50px; border: 0; background: var(--card); color: var(--primary-dark); cursor: pointer; }
+.inq-mode button + button { border-left: 1.5px solid var(--primary); }
+.inq-mode button.active { background: var(--primary); color: #fff; }
+.visit-fields { border: 1px solid var(--border); border-radius: 12px; background: var(--primary-soft); padding: 12px 14px; margin: 0; display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, .8fr); gap: 10px; min-width: 0; }
+.visit-fields[hidden] { display: none; }
+.visit-fields p { grid-column: 1 / -1; margin: 0; }
+.visit-fields input, .visit-fields select { width: 100%; box-sizing: border-box; min-width: 0; }
+.visit-box { border: 1.5px solid var(--primary); border-radius: 12px; background: var(--primary-soft); padding: 12px 14px; margin: 10px 0; }
+.visit-box > div:first-child { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+.visit-act { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+.visit-act label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; font-size: 15px; min-width: 0; }
+.visit-act input { font: inherit; min-height: 44px; padding: 8px 10px; border: 1.5px solid var(--border); border-radius: 8px; background: var(--card); min-width: 0; box-sizing: border-box; width: 100%; }
+.visit-act-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.visit-act-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 560px) {
+  .visit-fields { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .visit-fields label:first-child { grid-column: 1 / -1; }
+}
