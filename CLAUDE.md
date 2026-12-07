@@ -66,6 +66,7 @@
 | `supabase/14-vacancy-alerts.sql` | 빈자리 알림 `vacancy_alerts`(본인만, 시설 알림 또는 시·도+종류 지역 알림, 1인 30개), "가능"으로 바뀌면 메일(`vacancy_open`), `vacancy_alert_counts`(담당자·관리자에게 기다리는 사람 수), `facility_managers.notify_vacancy`·`manager_set_notify_vacancy`, 매주 확인 메일 `private.vacancy_weekly`(pg_cron 월 10시, 6개월 지난 알림 삭제) (14단계) |
 | `supabase/15-facility-contacts.sql` | 시설 모으기: `facility_contacts`(관리자만, 이메일·전화·수신 동의), `admin_facility_contacts`(담당자 있음·신청 중 표시), `admin_send_invites`(동의한 곳만, 담당자 있는 곳·30일 안 보낸 곳 제외, 한 번 50곳·하루 200통), `facility_contact_optout`(로그인 없이 수신 거부), 매주 정리 `private.facility_contacts_cleanup` (15단계) |
 | `supabase/16-visits.sql` | 견학 예약: `inquiries`에 `kind`(ask/visit)·`visit_date`·`visit_slot`(am/pm/any)·`visit_people`·`visit_time`·`visit_status`(requested/confirmed/declined/canceled/done), `visit_create`(내일~60일, 1~6명, 진행 중 1건), `visit_set_status`(담당자·관리자: 확정·어려워요·완료 / 보호자: 취소) → 대화 글 `[견학 ...]` + 기존 문의 알림 메일 (16단계) |
+| `supabase/17-vacancy-alert-more.sql` | 빈자리 알림 보완: 상태가 가능으로 바뀔 때 + **이미 가능인데 빈자리 숫자가 늘 때**도 메일. 시설 알림 6시간·지역 알림 하루 1번까지 (17단계) |
 | `supabase/08-notify-timeout.sql` | 알림 요청 기다리는 시간 5초 → 20초 (`private.send_notify` 공통 함수로 통일) (8단계) |
 | `api/notify.js` | Vercel 서버 함수: 문의 알림 메일 발송(Gmail SMTP, nodemailer). 환경변수 `NOTIFY_SECRET`·`GMAIL_USER`·`GMAIL_APP_PASSWORD` |
 | `package.json` | 서버 함수용 패키지(nodemailer)만. 사이트는 빌드 없음 |
@@ -217,6 +218,7 @@
   - 보호자: 상세 화면 [🔔 자리 나면 알림 받기] → 이 시설 / 같은 시·도의 같은 종류 시설 체크 → "가능"으로 바뀌면 메일. 마이페이지 [빈자리 알림] 탭에서 보기·취소. 6개월 지나면 자동 삭제
   - 담당자: 빈자리 입력 화면에 "알림 기다리는 사람 수"(누구인지는 안 보임), 매주 월요일 오전 10시 7일 넘게 확인 안 한 시설 담당자에게 확인 메일(마이페이지 [빈자리]에서 끄기)
   - 개인정보처리방침 2026-12-05 개정(빈자리 알림 항목·목적·보유 기간)
+  - 2026-12-07 테스트에서 메일이 안 옴: 이미 "가능" 상태에서 숫자만 늘려서 → `17-vacancy-alert-more.sql`로 숫자가 늘어도 보내게 고침 (사용자 SQL 실행 필요)
 
 - 시설 모으기 (2026-12-05 배포, `15-facility-contacts.sql` 실행 완료 — 초대 메일은 확인 전)
   - 관리자 `/admin` [시설 모으기]: 시설 찾아서 이메일·전화·담당자 이름 저장(사이트에는 안 보임), 엑셀에서 "시설 이름, 이메일, 전화, 담당자" 붙여넣기
