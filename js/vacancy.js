@@ -136,11 +136,12 @@ window.Vacancy = (() => {
           <div class="vac-seg" role="radiogroup" aria-label="상태">
             ${["open", "wait", "full"].map((s) => `<label class="vac-seg-${s}"><input type="radio" name="status" value="${s}" ${v.status === s ? "checked" : ""} /><span>${DOT[s]} ${s === "open" ? `${K.verb} 가능` : s === "wait" ? "대기" : "마감"}</span></label>`).join("")}
           </div>
+          <p class="muted small vac-auto">숫자를 바꾸면 상태가 자동으로 바뀌어요 (직접 고를 수도 있어요)</p>
           ${K.fields.map(([k, label]) => step(k, label)).join("")}
           ${step("waiting", K.waitLabel)}
-          <label class="vac-field">예상 대기 기간
+          <label class="vac-field"><span>예상 대기 기간</span>
             <select name="wait_period"><option value="">선택 안 함</option>${Object.entries(PERIODS).map(([k, t]) => `<option value="${k}" ${v.wait_period === k ? "selected" : ""}>${t}</option>`).join("")}</select></label>
-          <label class="vac-field">한 줄 안내 <span class="muted small">(선택, 80자까지)</span>
+          <label class="vac-field"><span>한 줄 안내 <span class="muted small">(선택, 80자까지)</span></span>
             <input name="note" maxlength="80" value="${esc(v.note || "")}" placeholder="예: 치매 어르신 입소 가능, 남자 어르신은 대기" /></label>
           <p class="form-error" data-err hidden></p>
           ${msg ? `<p class="save-ok">${msg}</p>` : ""}
@@ -160,6 +161,7 @@ window.Vacancy = (() => {
         const input = form.elements[t.dataset.inc || t.dataset.dec];
         const n = parseInt(input.value, 10);
         input.value = Math.max(0, Math.min(999, (Number.isNaN(n) ? 0 : n) + (t.dataset.inc ? 1 : -1)));
+        autoStatus(form);
         return;
       }
       if (t.dataset.same != null) {
@@ -199,8 +201,21 @@ window.Vacancy = (() => {
       }
     };
     box.oninput = (e) => {
-      if (e.target.matches(".vac-ctl input")) e.target.value = e.target.value.replace(/[^0-9]/g, "");
+      if (e.target.matches(".vac-ctl input")) { e.target.value = e.target.value.replace(/[^0-9]/g, ""); autoStatus(e.target.form); }
     };
+    // 숫자에 맞춰 상태를 골라 줘요: 빈자리 1 이상 → 가능 / 빈자리 0 + 대기 1 이상 → 대기 / 빈자리 0 + 대기 0 → 마감
+    function autoStatus(form) {
+      const n = (k) => { const v = String(form.elements[k]?.value ?? "").trim(); return v === "" ? null : Number(v); };
+      const seats = K.fields.map(([k]) => n(k)).filter((x) => x != null);
+      const waiting = n("waiting");
+      let st = null;
+      if (seats.some((x) => x > 0)) st = "open";
+      else if (waiting > 0) st = "wait";
+      else if (seats.length && waiting === 0) st = "full";
+      if (!st) return;
+      const r = form.querySelector(`input[name=status][value=${st}]`);
+      if (r && !r.checked) r.checked = true;
+    }
   }
 
   // ---------- 보호자 "자리 나면 알림 받기" (14 SQL) ----------
