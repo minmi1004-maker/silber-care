@@ -55,8 +55,8 @@
     if (q.key === "area") {
       body = `
         <div class="mq-area">
-          <label>시·도<select id="mqSido"><option value="">골라 주세요</option>${sidos.map((s) => `<option ${s === ans.sido ? "selected" : ""}>${esc(s)}</option>`).join("")}</select></label>
-          <label>시·군·구 <span class="muted small">(선택)</span><select id="mqSgg"><option value="">전체</option></select></label>
+          <label><span>시·도</span><select id="mqSido"><option value="">골라 주세요</option>${sidos.map((s) => `<option ${s === ans.sido ? "selected" : ""}>${esc(s)}</option>`).join("")}</select></label>
+          <label><span>시·군·구 <span class="muted small">(선택)</span></span><select id="mqSgg"><option value="">전체</option></select></label>
         </div>`;
     } else {
       const cur = ans[q.key];
