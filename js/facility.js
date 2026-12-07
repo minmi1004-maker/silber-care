@@ -394,6 +394,10 @@
     form.date.required = v;
     form.body.required = !v; form.body.minLength = v ? 0 : 5;
     $("#bodyLabel").textContent = v ? "요청 사항 (선택)" : "문의내용";
+    // [빈자리 문의하기]로 미리 채운 문구는 문의하기에서만 써요 (견학 신청으로 바꾸면 비우고, 돌아오면 다시 채워요)
+    const t = form.body.value.trim();
+    if (v && inqPrefill && t === inqPrefill) form.body.value = "";
+    if (!v && inqPrefill && !t) form.body.value = inqPrefill;
     form.body.placeholder = v ? "예) 휠체어를 타고 가요 / 식사 시간도 보고 싶어요 / 비용 상담도 함께 원해요" : "궁금한 점을 적어 주세요. (예: 입주 가능 시기, 비용 상담)";
     form.querySelector("button[type=submit]").textContent = v ? "견학 신청 보내기" : "문의 보내기";
   }
@@ -446,6 +450,7 @@
         if (wasVisit) await Inquiry.visit(f, { ...v, date: form.date.value, slot: form.slot.value, people: form.people.value, note: v.body });
         else await Inquiry.create(f, v);
         inqMode = "ask";
+        inqPrefill = ""; // 보낸 뒤 새 양식은 빈 칸으로
         await loadInquiry(true);
         const done = document.createElement("p");
         done.className = "save-ok";
