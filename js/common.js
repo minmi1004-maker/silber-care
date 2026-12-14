@@ -45,9 +45,9 @@ const SH = (() => {
     ];
     const main = [
       ["match.html", "맞춤 찾기", "match"],
-      ["silvertown.html", "실버타운", "silver"],
       ["care.html", "노인돌봄", "care"],
       ["caregiving.html", "간병", "caregiving"],
+      ["silvertown.html", "실버타운", "silver"],
       ["mypage.html", "마이페이지", "mypage"],
     ];
     const header = $("#site-header");
