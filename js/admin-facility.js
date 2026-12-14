@@ -448,7 +448,9 @@ window.AdminFacility = (() => {
 
   async function removeAll() {
     if (!confirm("이 시설에 입력한 정보와 사진을 모두 지울까요?\n사이트에는 원래 공공데이터 정보만 나오게 돼요.")) return;
-    const paths = cur.photos.map(pathOf).filter(Boolean);
+    // 시설 사진 + 식단표 사진까지 함께 지워요
+    const menuImg = cur.row?.extra?.menu?.img;
+    const paths = [...cur.photos, ...(menuImg ? [menuImg] : [])].map(pathOf).filter(Boolean);
     if (paths.length) await ctx.c.storage.from(BUCKET).remove(paths);
     const { error } = await ctx.c.from("facility_info").delete().eq("facility_id", cur.f.id);
     if (error) return alert(ctx.fail(error, "지우지 못했어요"));
