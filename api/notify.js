@@ -159,6 +159,11 @@ module.exports = async (req, res) => {
       from: `"시니어 케어" <${user}>`,
       ...(["answer", "approved", "rejected", "vacancy_remind", "facility_invite", "cg_approved", "cg_rejected", "cg_suspended", "care_proposal", "care_matched"].includes(b.kind) ? { to } : { to: user, bcc: to }),
       subject, text,
+      // 광고 메일: 메일 앱의 "구독 취소" 버튼이 보이게 수신 거부 주소를 머리글에도 넣어요 (스팸함으로 덜 가요)
+      ...(b.kind === "facility_invite" ? { headers: { "List-Unsubscribe": [
+        /^[0-9a-f-]{36}$/i.test(String(b.token || "")) ? `<${SITE}/unsubscribe.html?t=${b.token}>` : null,
+        `<mailto:${user}?subject=${encodeURIComponent("수신 거부")}>`,
+      ].filter(Boolean).join(", ") } } : {}),
     });
     return res.status(200).json({ ok: true, sent: to.length });
   } catch (e) {
