@@ -55,7 +55,7 @@ const SH = (() => {
       header.className = "site-header";
       header.innerHTML = `
         <div class="container header-inner">
-          <a href="index.html" class="logo">${SITE_NAME}</a>
+          <a href="index.html" class="logo"><img src="img/logo.svg" alt="" width="40" height="40" /><span>${SITE_NAME}</span></a>
           <nav class="nav" aria-label="주 메뉴">
             ${main.map(([href, label, key]) => key === "care" ? `
             <div class="nav-item">

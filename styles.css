@@ -40,7 +40,8 @@ main a:not(.btn):not(.card):not(.entry-card):not(.service-card):not(.choice-card
 .site-header { background: var(--bg); position: sticky; top: 0; z-index: 20; border-bottom: 1px solid transparent; transition: border-color .15s; }
 .site-header.scrolled { border-bottom-color: var(--border); }
 .header-inner { display: flex; align-items: center; justify-content: space-between; height: 76px; gap: 16px; }
-.logo { font-size: 26px; font-weight: 700; color: var(--primary); white-space: nowrap; letter-spacing: -0.02em; }
+.logo { display: inline-flex; align-items: center; gap: 10px; font-size: 26px; font-weight: 700; color: var(--primary); white-space: nowrap; letter-spacing: -0.02em; }
+.logo img { width: 40px; height: 40px; flex: none; display: block; }
 .nav { display: flex; gap: 4px; font-weight: 700; font-size: 17px; color: var(--text); }
 .nav-link { display: inline-flex; align-items: center; gap: 4px; min-height: 48px; padding: 0 14px; border-radius: 9px; }
 .nav-link:hover, .nav-link.active { color: var(--primary); background: var(--primary-soft); }
@@ -592,7 +593,8 @@ body.lb-open { overflow: hidden; }
 @media (max-width: 760px) {
   .container { padding: 0 20px; }
   .header-inner { height: 62px; }
-  .logo { font-size: 22px; }
+  .logo { font-size: 22px; gap: 8px; }
+  .logo img { width: 34px; height: 34px; }
   .nav { display: none; }
   .menu-btn { display: inline-flex; align-items: center; justify-content: center; margin-right: -8px; }
   html { scroll-padding-top: 70px; }
