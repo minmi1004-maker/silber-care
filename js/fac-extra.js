@@ -1,5 +1,5 @@
 // 시설이 직접 올린 정보(소개·사진·식단표·주간 프로그램·공지사항·비용 안내)를 그리는 공통 코드
-// 부모곁 시설 상세(facility.html)와 시설 홈페이지(facility-home.html, 주소 /h/시설번호)가 함께 써요.
+// 모쉼 시설 상세(facility.html)와 시설 홈페이지(facility-home.html, 주소 /h/시설번호)가 함께 써요.
 // 저장 위치: facility_info.intro·photos, extra.headline·tags·costInfo·menu·weekly·notices (SQL 변경 없음)
 window.FacX = (() => {
   const esc = (x) => String(x ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -42,7 +42,7 @@ window.FacX = (() => {
     return `<table class="info-table fx-week">${w.map(([d, t]) => `<tr><th>${d}요일</th><td>${esc(t).replace(/\n/g, "<br>")}</td></tr>`).join("")}</table>`;
   }
 
-  // 부모곁 시설 상세의 "시설 소식" 묶음 (공지·식단·주간 프로그램)
+  // 모쉼 시설 상세의 "시설 소식" 묶음 (공지·식단·주간 프로그램)
   function news(f) {
     const X = f.extra || {};
     const parts = [

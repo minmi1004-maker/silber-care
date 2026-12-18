@@ -42,6 +42,9 @@ main a:not(.btn):not(.card):not(.entry-card):not(.service-card):not(.choice-card
 .header-inner { display: flex; align-items: center; justify-content: space-between; height: 76px; gap: 16px; }
 .logo { display: inline-flex; align-items: center; gap: 10px; font-size: 26px; font-weight: 700; color: var(--primary); white-space: nowrap; letter-spacing: -0.02em; }
 .logo img { width: 40px; height: 40px; flex: none; display: block; }
+.logo .logo-semi { font-style: normal; color: var(--accent-logo, #e0a35c); margin: 0 1px; }
+.hero-tag { margin: 0 0 12px; font-size: 17px; font-weight: 700; letter-spacing: -0.01em; }
+.hero-tag i { font-style: normal; color: #e0a35c; }
 .nav { display: flex; gap: 4px; font-weight: 700; font-size: 17px; color: var(--text); }
 .nav-link { display: inline-flex; align-items: center; gap: 4px; min-height: 48px; padding: 0 14px; border-radius: 9px; }
 .nav-link:hover, .nav-link.active { color: var(--primary); background: var(--primary-soft); }

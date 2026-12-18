@@ -1,6 +1,6 @@
-// 부모곁 — 모든 페이지가 함께 쓰는 코드 (메뉴, 데이터, 후기, 유틸)
+// 모쉼 — 모든 페이지가 함께 쓰는 코드 (메뉴, 데이터, 후기, 유틸)
 const SH = (() => {
-  const SITE_NAME = "부모곁";
+  const SITE_NAME = "모쉼";
 
   const TYPES = {
     silver: {
@@ -55,7 +55,7 @@ const SH = (() => {
       header.className = "site-header";
       header.innerHTML = `
         <div class="container header-inner">
-          <a href="index.html" class="logo"><img src="img/logo.svg" alt="" width="40" height="40" /><span>${SITE_NAME}</span></a>
+          <a href="index.html" class="logo"><img src="img/logo.svg" alt="" width="40" height="40" /><span>모<i class="logo-semi">;</i>쉼</span></a>
           <nav class="nav" aria-label="주 메뉴">
             ${main.map(([href, label, key]) => key === "care" ? `
             <div class="nav-item">

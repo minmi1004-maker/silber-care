@@ -74,7 +74,7 @@ window.PartnerApply = (() => {
           <label class="check"><input type="checkbox" name="agreeTruth" /><span><b>[필수] 사실 확인 및 책임</b><br>
             본인은 위 시설의 대표자 또는 대표자로부터 권한을 위임받은 사람이며, 신청서와 제출 서류가 모두 사실임을 확인합니다.
             허위 신청, 권한 없는 신청, 허위·과장 정보 제공으로 생기는 <b>모든 민사·형사상 책임은 본인에게 있으며</b>,
-            이로 인해 브레인메디(부모곁)나 제3자에게 생긴 손해를 배상할 것에 동의합니다.</span></label>
+            이로 인해 브레인메디(모쉼)나 제3자에게 생긴 손해를 배상할 것에 동의합니다.</span></label>
           <label class="check"><input type="checkbox" name="agreeTerms" /><span><b>[필수] <a href="partner-terms.html" target="_blank" rel="noopener">시설 담당자 약관</a> 동의</b><br>
             고객 정보는 문의 답변 목적으로만 쓰고, 브레인메디는 담당자가 제공한 정보의 정확성을 보증하지 않으며 회사의 고의·중대한 과실이 없는 한 그로 인한 손해에 책임지지 않는다는 내용을 포함합니다.</span></label>
           <label class="check"><input type="checkbox" name="agreePrivacy" /><span><b>[필수] 개인정보 수집·이용 동의</b><br>

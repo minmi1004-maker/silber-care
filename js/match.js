@@ -273,7 +273,7 @@
     box.scrollIntoView({ block: "start" });
   }
 
-  // ---------- 상담 신청: 부모곁 상담팀에게 문의로 보내요 (관리자가 답변) ----------
+  // ---------- 상담 신청: 모쉼 상담팀에게 문의로 보내요 (관리자가 답변) ----------
   async function consult(r) {
     const el = $("#mrConsultBox");
     el.hidden = false;
@@ -289,13 +289,13 @@
       `필요한 도움 ${ans.needs.map((v) => Q[3].opts.find((o) => o[0] === v)?.[1]).join(", ")} · 비용 ${Q[4].opts.find((o) => o[0] === ans.budget)?.[1]} · 시기 ${Q[5].opts.find((o) => o[0] === ans.when)?.[1]} · 생활 ${Q[6].opts.find((o) => o[0] === ans.life)?.[1]}`;
     el.innerHTML = `
       <form class="review-form inquiry-form mr-consult" id="mrForm">
-        <h2 class="section-title">부모곁 상담 신청</h2>
+        <h2 class="section-title">모쉼 상담 신청</h2>
         <p class="muted small">상담팀이 고르신 답을 보고 알맞은 시설과 이용 방법을 안내해 드려요. 답변은 마이페이지와 메일로 알려 드려요.</p>
         <label>작성자<input name="author" required maxlength="20" value="${esc(SH.userLabel(me).slice(0, 20))}" autocomplete="name" /></label>
         <label>연락처<input name="phone" required maxlength="20" inputmode="tel" autocomplete="tel" placeholder="예: 010-1234-5678" /></label>
         <label>이메일 <span class="muted small">(답변 알림, 선택)</span><input name="email" type="email" maxlength="200" value="${esc(me.email || "")}" /></label>
         <label>더 알려 주실 내용 <span class="muted small">(선택)</span><textarea name="body" rows="3" maxlength="1500" placeholder="예) 어머니가 치매 초기이고, 주말에도 돌봄이 필요해요"></textarea></label>
-        <label class="check small"><input type="checkbox" name="agree" required /><span>작성자·연락처·이메일·상담 내용(고른 답 포함)이 <b>부모곁 상담팀</b>에 전달되는 것에 동의해요. (<a href="privacy.html" target="_blank">개인정보처리방침</a>)</span></label>
+        <label class="check small"><input type="checkbox" name="agree" required /><span>작성자·연락처·이메일·상담 내용(고른 답 포함)이 <b>모쉼 상담팀</b>에 전달되는 것에 동의해요. (<a href="privacy.html" target="_blank">개인정보처리방침</a>)</span></label>
         <label class="check small"><input type="checkbox" name="agree2" required /><span>(민감정보) 상담을 위해 부모님의 <b>장기요양등급·거동 상태·필요한 돌봄</b> 같은 건강 관련 정보를 처리하는 것에 따로 동의해요. 동의하지 않으면 상담 신청을 할 수 없어요.</span></label>
         <p class="form-error" id="mrErr" hidden></p>
         <button class="btn btn-primary btn-lg" type="submit">상담 신청 보내기</button>
@@ -305,7 +305,7 @@
       const f = e.target, btn = f.querySelector("button[type=submit]");
       btn.disabled = true; btn.textContent = "보내는 중…"; $("#mrErr").hidden = true;
       try {
-        await Inquiry.create({ id: Inquiry.CONSULT_ID, name: "부모곁 상담", type: r.main, region: ans.sido },
+        await Inquiry.create({ id: Inquiry.CONSULT_ID, name: "모쉼 상담", type: r.main, region: ans.sido },
           { author: f.author.value.trim(), phone: f.phone.value.trim(), email: f.email.value.trim(), body: `${memo}${f.body.value.trim() ? `\n\n${f.body.value.trim()}` : ""}` });
         el.innerHTML = `<p class="save-ok">✅ 상담 신청을 보냈어요. 답변이 오면 <a href="mypage.html#inquiries">마이페이지</a>와 메일로 알려 드려요.</p>`;
       } catch (ex) {
