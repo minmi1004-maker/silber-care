@@ -101,6 +101,15 @@
       ...(X.nonbenefit ? [row("비급여 비용", xval("nonbenefit"))] : []),
       row("제공 서비스", tagList ? `방문목욕, ${tagList}` : "방문목욕"),
     ],
+    short: () => [
+      row("이용 인원", val(peopleText), "공단 자료"),
+      row("이용 기간", `월 9일 이내가 원칙이에요 <span class="muted">(자세한 기준은 <a href="grade.html">등급 안내</a> 참고)</span>`),
+      row("식사", val(mealText), "공단에 신고된 비급여 기준"),
+      row("이용 비용", `장기요양급여비용의 15% 본인부담 <span class="muted">+ 식사재료비 등 비급여${mealText || X.nonbenefit ? "" : ` (${CHECK})`}</span> <a href="cost.html?kind=home">한 달 비용 계산</a>`),
+      ...(X.nonbenefit ? [row("비급여 비용", xval("nonbenefit"))] : []),
+      ...(X.programs ? [row("프로그램", xval("programs"))] : programText ? [row("프로그램", esc(programText))] : []),
+      row("제공 서비스", tagList ? `단기보호, ${tagList}` : "단기보호"),
+    ],
     nurse: () => [
       row("기관 주소", val(f.address)),
       row("방문 가능 지역", val(xval("serviceArea")), "기관 소재지와 다를 수 있어요"),
@@ -138,7 +147,7 @@
     row("주소", val(f.address)),
     HOME_TYPES.includes(f.type) && f.type !== "homecare" ? "" : row("정원", f.capacity ? `${f.capacity}명` : val(null)),
     row(f.source === "nhis" ? "장기요양기관 지정" : "설립", f.established ? `${f.established}년` : val(null)),
-    f.type !== "silver" && (f.type !== "welfare" || f.grade) ? row("정기평가 등급", f.grade ? SH.gradeText(f) : "평가 전 또는 공개 등급 없음", "국민건강보험공단") : "",
+    f.type !== "silver" ? row("정기평가 등급", f.grade ? SH.gradeText(f) : "평가 전 또는 공개 등급 없음", "국민건강보험공단") : "",
     f.operator ? row("운영", esc(f.operator)) : "",
   ];
 

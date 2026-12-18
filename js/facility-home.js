@@ -28,7 +28,7 @@
   const X = f.extra || {};
   const photos = f.photos || [];
   const headline = typeof X.headline === "string" ? X.headline.trim() : "";
-  const CAN_VISIT = f.type !== "homecare";
+  const CAN_VISIT = !["homecare", "welfare", "bath", "nurse"].includes(f.type); // 집으로 오는 서비스·용품은 견학 없음
   document.title = `${f.name} | ${T.label} · ${f.region || ""}`;
   document.querySelector('meta[name="description"]').content =
     (headline || (f.info?.intro || "").slice(0, 120) || `${f.name} — ${f.region || ""} ${f.district || ""} ${T.label}`).replace(/\s+/g, " ");
@@ -68,7 +68,7 @@
   const hours = typeof X.hours === "string" ? X.hours.trim() : "";
   const sections = [
     ["about", "소개", intro],
-    ["vacancy", f.type === "silver" ? "입주 가능 현황" : f.type === "homecare" ? "이용 가능 현황" : "입소 가능 현황", `<div id="fhVac" class="vac-box"><p class="muted">불러오는 중…</p></div>`],
+    ["vacancy", f.type === "silver" ? "입주 가능 현황" : f.type === "homecare" ? "이용 가능 현황" : "입소 가능 현황", Vacancy.KIND[f.type] ? `<div id="fhVac" class="vac-box"><p class="muted">불러오는 중…</p></div>` : ""], // 빈자리는 복지용구 등에는 없음
     ["cost", f.type === "silver" ? "입주 비용" : f.type === "nursing" ? "입소 비용" : "이용 비용", costHtml()],
     ["menu", "식단표", menu],
     ["program", "주간 프로그램", weekly || (programs ? `<p>${esc(programs).replace(/\n/g, "<br>")}</p>` : "")],

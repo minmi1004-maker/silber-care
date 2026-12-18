@@ -152,6 +152,9 @@ window.AdminFacility = (() => {
       homecare: [["hours", "가능 요일·시간대"], ["serviceArea", "방문 가능 지역"], ["nonbenefit", "비급여 비용"]],
       daycare: [["hours", "운영시간"], ["serviceArea", "차량 송영 가능 지역"], ["programs", "프로그램"], ["nonbenefit", "비급여 비용 (식사재료비 등)"]],
       nursing: [["visit", "면회 조건"], ["programs", "프로그램"], ["nonbenefit", "비급여 비용 (식사재료비·상급침실 등)"]],
+      bath: [["hours", "가능 요일·시간대"], ["serviceArea", "방문 가능 지역"], ["nonbenefit", "비급여 비용"]],
+      nurse: [["hours", "가능 요일·시간대"], ["serviceArea", "방문 가능 지역"], ["nonbenefit", "비급여 비용"]],
+      short: [["programs", "프로그램"], ["nonbenefit", "비급여 비용 (식사재료비 등)"]],
     }[f.type] || [];
 
     box.querySelector(".fac-picker").hidden = true;
@@ -461,7 +464,7 @@ window.AdminFacility = (() => {
   const MAX_NOTICES = 20;
   function homeFields(f, X) {
     const m = X.menu || {}, w = X.weekly || {};
-    const meals = f.type !== "homecare";
+    const meals = !["homecare", "welfare", "bath", "nurse"].includes(f.type); // 식단표는 시설에서 식사하는 곳만
     return `
         ${f.type === "silver" ? "" : `<fieldset>
           <legend>입소·이용 비용 안내</legend>

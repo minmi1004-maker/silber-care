@@ -13,7 +13,7 @@
   const TABS = CARE.includes(type); // 복지용구(welfare)·실버타운은 탭 없이 혼자
   const CMP = Boolean(window.Compare); // 비교 담기 (복지용구 검색 화면에는 없음)
   // picks: 고른 지역 [{ sido, sgg }] — sgg가 ""이면 그 시·도 전체. 시·도를 바꿔도 유지되어 여러 시·도를 섞을 수 있어요.
-  const state = { sort: SILVER || type === "welfare" ? "name" : "grade", shown: PAGE, list: [], picks: [], searched: [], counts: {}, kw: "", vac: new Map(), vacMode: "all" };
+  const state = { sort: SILVER ? "name" : "grade", shown: PAGE, list: [], picks: [], searched: [], counts: {}, kw: "", vac: new Map(), vacMode: "all" };
   // 빈자리 정보 (js/vacancy.js): 검색 결과 카드 표시 + "빈자리 있는 곳만" + "빈자리 있는 곳 먼저" 정렬
   const VAC = Boolean(window.Vacancy);
   if (VAC) {

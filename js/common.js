@@ -32,6 +32,10 @@ const SH = (() => {
       label: "방문간호", icon: "🩺", page: "service.html", svc: "nurse",
       intro: "간호사 등이 집으로 찾아와 간호·건강 관리를 합니다.",
     },
+    short: {
+      label: "단기보호", icon: "🛌", page: "service.html", svc: "short",
+      intro: "며칠~몇 달 동안 시설에서 지내며 돌봄을 받습니다.",
+    },
   };
   const CHECK = "시설 확인 필요";
   const LTC_SOURCE = "국민건강보험공단 「장기요양기관 시설별 현황」·「장기요양기관 평가 결과」";

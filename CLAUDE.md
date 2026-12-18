@@ -72,6 +72,7 @@
 | `supabase/15-facility-contacts.sql` | 시설 모으기: `facility_contacts`(관리자만, 이메일·전화·수신 동의), `admin_facility_contacts`(담당자 있음·신청 중 표시), `admin_send_invites`(동의한 곳만, 담당자 있는 곳·30일 안 보낸 곳 제외, 한 번 50곳·하루 200통), `facility_contact_optout`(로그인 없이 수신 거부), 매주 정리 `private.facility_contacts_cleanup` (15단계) |
 | `supabase/16-visits.sql` | 견학 예약: `inquiries`에 `kind`(ask/visit)·`visit_date`·`visit_slot`(am/pm/any)·`visit_people`·`visit_time`·`visit_status`(requested/confirmed/declined/canceled/done), `visit_create`(내일~60일, 1~6명, 진행 중 1건), `visit_set_status`(담당자·관리자: 확정·어려워요·완료 / 보호자: 취소) → 대화 글 `[견학 ...]` + 기존 문의 알림 메일 (16단계) |
 | `supabase/17-vacancy-alert-more.sql` | 빈자리 알림 보완: 상태가 가능으로 바뀔 때 + **이미 가능인데 빈자리 숫자가 늘 때**도 메일. 시설 알림 6시간·지역 알림 하루 1번까지 (17단계) |
+| `supabase/18-new-facility-types.sql` | 새 시설 종류(welfare·bath·nurse·short)도 `facility_info`·`facility_managers`·`inquiries`·`manager_applications`·`facility_contacts`에 저장되게 종류 검사 넓힘 + `inquiry_create`·`admin_set_manager`·`manager_apply` 다시 만듦(목록만 바뀜). 빈자리 표 2개는 그대로 (18단계) |
 | `supabase/08-notify-timeout.sql` | 알림 요청 기다리는 시간 5초 → 20초 (`private.send_notify` 공통 함수로 통일) (8단계) |
 | `api/notify.js` | Vercel 서버 함수: 문의 알림 메일 발송(Gmail SMTP, nodemailer). 환경변수 `NOTIFY_SECRET`·`GMAIL_USER`·`GMAIL_APP_PASSWORD` |
 | `package.json` | 서버 함수용 패키지(nodemailer)만. 사이트는 빌드 없음 |
@@ -269,14 +270,16 @@
   - 작업 환경에 www.law.go.kr 허용 추가(고시 원문·별표 받기). longtermcare.or.kr 은 허용해도 접속이 끊김
   - (참고) GitHub Actions 에서 data.go.kr 접속 시간 초과가 가끔 남 → `scripts/download-ltc.mjs`가 30·60·90초 쉬고 다시 시도. 그래도 실패하면 Re-run
 - 방문목욕·방문간호 전문 기관 (2026-12-18 사용자 요청): 새 유형 `bath`(id 끝 `b`)·`nurse`(`v`). **방문요양·주야간보호를 하지 않는 기관만** 따로 넣음(그 외는 태그) → 방문목욕 46곳·방문간호 182곳 추가. 검색 화면은 따로 없고 서비스로 찾기에서 나옴(`SH.TYPES.bath.page = service.html`, `svc`), 상세 화면 목록 링크도 서비스로 찾기로. 평가등급은 급여종류 이름에 "방문목욕"·"방문간호"가 들어가면 연결
-  - 평가 자료 급여종류: 01~03 입소시설 / 04 방문요양 / 05 방문목욕 / 06 방문간호 / 07 주야간보호 / 08 단기보호 / 09 복지용구 (복지용구 평가등급은 아직 연결 안 함)
+  - 평가 자료 급여종류: 01~03 입소시설 / 04 방문요양 / 05 방문목욕 / 06 방문간호 / 07 주야간보호 / 08 단기보호 / 09 복지용구
+- 단기보호 전문 기관 + 복지용구 평가등급 (2026-12-18 사용자 요청): 새 유형 `short`(id 끝 `s`, 방문요양·주야간보호 없는 기관만, 요양원이 하는 단기보호도 포함) 45곳. 복지용구 850곳 중 649곳에 평가등급 → 복지용구 검색 기본 정렬 "평가등급 높은 순". 단기보호 상세는 견학 가능, 빈자리·비교 없음
+  - 새 종류 4개는 DB 종류 검사에 막혀 있어서 **`18-new-facility-types.sql` 실행 필요**(사용자). 실행 전: 시설 정보 저장·시설 모으기 추가는 오류, 문의·담당자 신청은 되지만 종류가 비어 저장됨
 - 서비스로 센터 찾기 (2026-12-18, 사용자가 B안 선택): `/service`. 서비스 카드에 그 지역 곳 수, 결과 카드에 하는 서비스 표시(고른 것은 갈색). 지금 자료는 방문요양·주야간보호 센터만이라 방문목욕·방문간호·복지용구만 하는 전문 기관은 안 나옴 → C안(자료 넓히기)·복지용구 안내 페이지 2안은 보류
 
 ### 다음 할 일 (우선순위 순)
 1. 실제 휴대폰 화면 점검 (상세조회 API 공단 정보는 2026-12-07 확인 완료)
 2. (보류, 사용자가 나중에) 도메인 메일로 스팸 해결 — 코드는 준비됨(2026-12-18, api/notify.js). 남은 일: resend.com 가입 → Domains에 mosuim.co.kr(Region Tokyo) → 나온 DNS 기록(TXT·MX)을 가비아에 추가 → Verify → API 키를 Vercel 환경변수 `RESEND_API_KEY`, `MAIL_FROM`=noreply@mosuim.co.kr → Redeploy. 무료 하루 100통(넘으면 Gmail로 자동 전환). 이후 Supabase 인증 메일 SMTP도 Resend로 옮길 수 있음
 3. (보류, 사용자가 나중에) 검색 GEO 점수(지금 29점) 올리기 — 사용자에게 받을 것: 사업자 주소·대표 전화·상호·대표자·사업자등록번호(바닥글 + JSON-LD Organization address·telephone, 통신판매 사업자면 표시 의무), 공식 SNS·블로그 주소(sameAs), 내용 작성·검토 책임자 이름·직함(본문 "검토:" 표기 + WebPage reviewedBy Person). 네이버 서치어드바이저·구글 서치 콘솔 등록·sitemap 제출도 사용자 할 일
-4. (후보) 단기보호만 하는 기관도 넣기(bath·nurse 와 같은 방식), 복지용구 평가등급(09.복지용구) 연결
+4. **(사용자) Supabase SQL Editor 에서 `supabase/18-new-facility-types.sql` 실행**
 5. (간병 다음 단계 후보) 간병인 정지 사유 신고, 간병 요청 마감일 자동 처리, 카카오 알림톡
 
 ### 정해 둔 방침

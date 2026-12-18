@@ -1,6 +1,6 @@
 // 서비스로 센터 찾기 (service.html)
 // 받고 싶은 서비스를 먼저 고르고 → 시·도·시·군·구를 고르면, 고른 서비스를 "모두" 하는 센터를 보여 줘요.
-// 자료: data/ltc/*.json 의 방문요양(homecare)·주야간보호(daycare)·복지용구(welfare)·방문목욕(bath)·방문간호(nurse) 항목. 같은 기관(장기요양기관기호 11자리)은 하나로 합쳐요.
+// 자료: data/ltc/*.json 의 방문요양(homecare)·주야간보호(daycare)·복지용구(welfare)·방문목욕(bath)·방문간호(nurse)·단기보호(short) 항목. 같은 기관(장기요양기관기호 11자리)은 하나로 합쳐요.
 // 주소 예: service?svc=visit,bath&sido=서울&sgg=강남구
 (async () => {
   const { $, esc, TYPES } = SH;
@@ -62,7 +62,7 @@
       const code = f.id.slice(0, 11);
       const c = map.get(code) || { code, items: {}, services: new Set() };
       c.items[f.type] = f;
-      c.services.add({ homecare: "방문요양", daycare: "주야간보호", welfare: "복지용구", bath: "방문목욕", nurse: "방문간호" }[f.type]);
+      c.services.add({ homecare: "방문요양", daycare: "주야간보호", welfare: "복지용구", bath: "방문목욕", nurse: "방문간호", short: "단기보호" }[f.type]);
       f.tags.forEach((t) => c.services.add(t));
       map.set(code, c);
     }
@@ -83,12 +83,12 @@
     if (!list.includes(state.sgg)) state.sgg = "";
   }
 
-  const KINDS = ["homecare", "daycare", "welfare", "bath", "nurse"];
+  const KINDS = ["homecare", "daycare", "welfare", "bath", "nurse", "short"];
   const anyItem = (c) => KINDS.map((t) => c.items[t]).find(Boolean);
   // ---------- 결과 ----------
   // 상세 화면·평가등급·빈자리는 고른 서비스에 맞는 쪽(방문요양 또는 주야간보호) 기준
   // 고른 서비스 순서대로, 그 서비스가 주 업무인 항목이 있으면 그것 (예: 방문목욕만 고름 → 방문목욕 전문 기관은 방문목욕 상세)
-  const SVC_TYPE = { visit: "homecare", day: "daycare", dementia: "daycare", equip: "welfare", bath: "bath", nurse: "nurse" };
+  const SVC_TYPE = { visit: "homecare", day: "daycare", dementia: "daycare", equip: "welfare", bath: "bath", nurse: "nurse", short: "short" };
   const mainItem = (c) => {
     for (const k of state.svc) { const f = c.items[SVC_TYPE[k]]; if (f) return f; }
     return anyItem(c);
