@@ -59,7 +59,7 @@
         <fieldset>
           <legend>5. 동의 (모두 필수)</legend>
           <label class="check"><input type="checkbox" name="agreeTruth" /><span><b>[필수] 사실 확인 및 책임</b><br>
-            신청서와 제출 서류가 모두 사실임을 확인합니다. 허위 정보·서류로 생기는 민사·형사상 책임은 본인에게 있으며, 이로 인해 브레인메디(시니어 케어)나 보호자 등 제3자에게 생긴 손해를 배상할 것에 동의합니다.</span></label>
+            신청서와 제출 서류가 모두 사실임을 확인합니다. 허위 정보·서류로 생기는 민사·형사상 책임은 본인에게 있으며, 이로 인해 브레인메디(부모곁)나 보호자 등 제3자에게 생긴 손해를 배상할 것에 동의합니다.</span></label>
           <label class="check"><input type="checkbox" name="agreeTerms" /><span><b>[필수] <a href="care-terms.html" target="_blank" rel="noopener">간병 서비스 이용약관</a> 동의</b><br>
             간병 계약과 금액 지급은 보호자와 직접 하며, 보호자 정보는 간병 목적으로만 쓴다는 내용을 포함합니다.</span></label>
           <label class="check"><input type="checkbox" name="agreePrivacy" /><span><b>[필수] 개인정보 수집·이용 동의</b><br>

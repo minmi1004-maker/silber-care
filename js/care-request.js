@@ -82,7 +82,7 @@
       <fieldset${old ? " hidden" : ""}>
         <legend>6. 동의 (모두 필수)</legend>
         <label class="check"><input type="checkbox" name="agreeTerms" /><span><b>[필수] <a href="care-terms.html" target="_blank" rel="noopener">간병 서비스 이용약관</a> 동의</b><br>
-          시니어 케어는 보호자와 간병인을 연결하는 곳이며, 간병 계약·금액 지급은 보호자와 간병인이 직접 한다는 내용을 포함합니다.</span></label>
+          부모곁은 보호자와 간병인을 연결하는 곳이며, 간병 계약·금액 지급은 보호자와 간병인이 직접 한다는 내용을 포함합니다.</span></label>
         <label class="check"><input type="checkbox" name="agreeSensitive" /><span><b>[필수] 건강 정보(민감정보) 처리 동의</b><br>
           항목: 환자의 성별·나이·거동·치매 여부·필요한 돌봄·진단명·상태 / 목적: 간병인 연결 /
           제공: 승인된 간병인에게 공개(보호자 이름·연락처·병원 이름은 선택한 간병인에게만) / 보유: 요청 삭제 또는 회원 탈퇴 시까지.

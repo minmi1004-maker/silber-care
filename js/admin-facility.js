@@ -167,7 +167,7 @@ window.AdminFacility = (() => {
 
       <div class="fx-homebox">
         <b>🌐 시설 홈페이지</b>
-        <span>여기에 입력한 소개·사진·비용·식단표·프로그램·빈자리·공지사항이 <b>시니어 케어</b>와 <b>시설 홈페이지</b>에 함께 보여요. 한 번 입력으로 두 곳이 바뀌어요.</span>
+        <span>여기에 입력한 소개·사진·비용·식단표·프로그램·빈자리·공지사항이 <b>부모곁</b>와 <b>시설 홈페이지</b>에 함께 보여요. 한 번 입력으로 두 곳이 바뀌어요.</span>
         ${row ? `<span class="fx-homeurl"><code id="homeUrl">${esc(location.origin + FacX.homeUrl(f.id))}</code>
           <button class="btn btn-outline btn-sm" type="button" id="copyHome">주소 복사</button>
           <a class="btn btn-outline btn-sm" href="${FacX.homeUrl(f.id)}" target="_blank" rel="noopener">열어 보기</a></span>`

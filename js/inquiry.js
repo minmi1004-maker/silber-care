@@ -3,7 +3,7 @@
 window.Inquiry = (() => {
   const { esc } = SH;
   const c = () => SH.sb();
-  const ROLE_LABEL = { customer: "고객", facility: "시설 담당자", admin: "시니어 케어" };
+  const ROLE_LABEL = { customer: "고객", facility: "시설 담당자", admin: "부모곁" };
   const dt = (s) => (s ? new Date(s).toLocaleString("ko-KR", { dateStyle: "short", timeStyle: "short" }) : "");
   const fail = (e, fallback) => {
     if (e?.code === "P0001") return e.message;
@@ -99,7 +99,7 @@ window.Inquiry = (() => {
     return error ? null : Boolean(data);
   }
 
-  const CONSULT_ID = "senior-care-consult"; // 맞춤 찾기 상담 신청 (시설이 아니라 시니어 케어 상담팀이 답변)
+  const CONSULT_ID = "senior-care-consult"; // 맞춤 찾기 상담 신청 (시설이 아니라 부모곁 상담팀이 답변)
   const facilityUrl = (i) => `facility.html?id=${encodeURIComponent(i.facility_id)}${i.region ? `&r=${encodeURIComponent(i.region)}` : ""}`;
 
   // 문의 한 건 (대화 + 답장 칸). viewer: customer | facility | admin

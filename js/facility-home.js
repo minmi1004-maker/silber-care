@@ -1,11 +1,11 @@
 // 시설 홈페이지 (/h/시설번호 → facility-home.html?id=시설번호)
-// 시설이 관리자·마이페이지 [시설 정보]에 입력한 내용 그대로 → 시니어 케어 상세 화면과 이 홈페이지에 함께 보여요.
+// 시설이 관리자·마이페이지 [시설 정보]에 입력한 내용 그대로 → 부모곁 상세 화면과 이 홈페이지에 함께 보여요.
 (async () => {
   const { $, esc, TYPES } = SH;
   const root = $("#fh");
   const p = SH.params();
   const id = p.get("id") || decodeURIComponent((location.pathname.match(/^\/h\/([^/]+)/) || [])[1] || "");
-  const SITE = "시니어 케어";
+  const SITE = "부모곁";
 
   let info = null, f = null;
   try {
@@ -108,7 +108,7 @@
   if (gal && photos.length) mountGallery(gal, photos, f.name);
   FacX.bind(root, f);
 
-  // 빈자리 (문의·알림 버튼은 시니어 케어 상세 화면으로)
+  // 빈자리 (문의·알림 버튼은 부모곁 상세 화면으로)
   const vac = $("#fhVac");
   if (vac) {
     Vacancy.get(f.id).then((v) => { vac.innerHTML = Vacancy.card(v, f); }).catch(() => { vac.innerHTML = Vacancy.card(null, f); });

@@ -1,6 +1,6 @@
-// 시니어 케어 — 모든 페이지가 함께 쓰는 코드 (메뉴, 데이터, 후기, 유틸)
+// 부모곁 — 모든 페이지가 함께 쓰는 코드 (메뉴, 데이터, 후기, 유틸)
 const SH = (() => {
-  const SITE_NAME = "시니어 케어";
+  const SITE_NAME = "부모곁";
 
   const TYPES = {
     silver: {

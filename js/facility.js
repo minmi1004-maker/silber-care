@@ -28,7 +28,7 @@
   const staffText = D?.staff?.length ? D.staff.map((s) => `${s.label} ${s.count}명`).join(" · ") : null;
   const programText = D?.programs?.length ? D.programs.slice(0, 12).join(", ") + (D.programs.length > 12 ? ` 외 ${D.programs.length - 12}개` : "") : null;
   const mealText = D?.meal ? `식사재료비 ${D.meal}` : null;
-  document.title = `${f.name} - ${T.label} - 시니어 케어`;
+  document.title = `${f.name} - ${T.label} - 부모곁`;
   const listUrl = `${T.page}?area=${encodeURIComponent(f.district ? `${f.region} ${f.district}` : f.region)}`;
   const directions = `https://map.kakao.com/?eName=${encodeURIComponent(f.address || `${f.region} ${f.district} ${f.name}`)}`;
 
@@ -118,7 +118,7 @@
     ? `기본정보 출처: ${SH.LTC_SOURCE} (공공데이터포털).${D ? " 전화번호·현원·인력·방 구성·프로그램 등은 국민건강보험공단 「장기요양기관 시설별 상세조회 서비스」 자료예요." : ""} 최신 정보는 <a href="https://www.longtermcare.or.kr" target="_blank" rel="noopener">노인장기요양보험 누리집</a>에서 기관명으로 확인할 수 있어요.`
     : `기본정보 출처: 공공데이터포털 「한국사회보장정보원_사회복지시설정보서비스」${typeof SILVER_DATA_UPDATED !== "undefined" ? ` (${SILVER_DATA_UPDATED} 수집)` : ""}.`;
 
-  const infoNote = f.info ? ` 연락처·소개·사진${f.type === "silver" && f.info.prices ? "·가격" : ""} 등 일부 정보는 시니어 케어가 시설에서 받아 입력했어요 (${f.info.updated_at.slice(0, 10)} 수정).` : "";
+  const infoNote = f.info ? ` 연락처·소개·사진${f.type === "silver" && f.info.prices ? "·가격" : ""} 등 일부 정보는 부모곁이 시설에서 받아 입력했어요 (${f.info.updated_at.slice(0, 10)} 수정).` : "";
   // ---------- 시설 소개·소식 (시설에서 받은 정보, js/fac-extra.js) ----------
   const photos = f.photos || [];
   const introSection = FacX.intro(f) + FacX.news(f);
@@ -416,8 +416,8 @@
     ]);
     box.innerHTML = `
       <p class="muted small">${hasMgr
-        ? "이 시설 담당자가 시니어 케어에서 문의를 확인하고 답변해요."
-        : "시니어 케어 상담팀이 먼저 확인하고 답변해 드려요."} 답변은 이 화면과 <a href="mypage.html">마이페이지</a>에서 볼 수 있어요.</p>
+        ? "이 시설 담당자가 부모곁에서 문의를 확인하고 답변해요."
+        : "부모곁 상담팀이 먼저 확인하고 답변해 드려요."} 답변은 이 화면과 <a href="mypage.html">마이페이지</a>에서 볼 수 있어요.</p>
       <form class="review-form inquiry-form" id="inquiryForm">
         ${CAN_VISIT ? `<div class="inq-mode" role="group" aria-label="무엇을 할까요">
           <button type="button" data-mode="ask">💬 문의하기</button><button type="button" data-mode="visit">🏠 견학 신청</button></div>` : ""}
@@ -431,7 +431,7 @@
         <label>연락처<input name="phone" required maxlength="20" inputmode="tel" autocomplete="tel" placeholder="예: 010-1234-5678" /></label>
         <label>이메일 <span class="muted small">(답변 알림 메일을 받을 주소, 선택)</span><input name="email" type="email" maxlength="200" autocomplete="email" value="${esc(me.email || "")}" placeholder="example@email.com" /></label>
         <label><span id="bodyLabel">문의내용</span><textarea name="body" required minlength="5" maxlength="2000" rows="5" placeholder="궁금한 점을 적어 주세요. (예: 입주 가능 시기, 견학 예약, 비용 상담)">${esc(inqPrefill)}</textarea></label>
-        <label class="check small"><input type="checkbox" name="agree" required /><span>작성자·연락처·이메일·문의내용이 <b>이 시설 담당자와 시니어 케어 상담팀</b>에게 전달되는 것에 동의해요.
+        <label class="check small"><input type="checkbox" name="agree" required /><span>작성자·연락처·이메일·문의내용이 <b>이 시설 담당자와 부모곁 상담팀</b>에게 전달되는 것에 동의해요.
           (답변을 위해서만 쓰고, 탈퇴하면 함께 지워져요. <a href="privacy.html" target="_blank">개인정보처리방침</a>)</span></label>
         <p class="form-error" id="inquiryError" hidden></p>
         <button class="btn btn-primary btn-lg" type="submit">문의 보내기</button>
