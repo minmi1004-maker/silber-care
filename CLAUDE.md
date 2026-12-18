@@ -257,6 +257,8 @@
 - 도메인 mosuim.co.kr (2026-12-18 사용자가 가비아에서 구매, Vercel 프로젝트에 mosuim.co.kr + www→mosuim.co.kr 308 연결 등록). 가비아 DNS: A @ 216.198.79.1 / A @ 64.29.17.1 / CNAME www da0088bd5fbdae4a.vercel-dns-017.com. — 2026-12-18 연결 확인(https 정상). 메일 링크(api/notify.js SITE)는 새 주소로 바꿈. DB notify_url(06 SQL)은 vercel.app 그대로 둠(옛 주소에서 /api 는 이동시키지 말 것 — pg_net 이 이동을 안 따라감).
   2026-12-18 사용자 설정 완료(Supabase Site URL·Redirect URLs, 브레인메디 JS SDK 도메인, 로그인 앱 이름 "모;쉼"·아이콘·Web 도메인) → 새 주소에서 지도·로그인 확인 완료. 옛 vercel.app 주소는 vercel.json redirects(host 조건)로 mosuim.co.kr 로 308 이동, **/api 는 제외**(DB 알림이 옛 주소 /api/notify 를 부름)
 - 검색 노출 기본 설정 (2026-12-18): 공개 페이지 설명 문구 보강, canonical·공유 미리보기(og) 태그, robots.txt·sitemap.xml·llms.txt, 홈 구조화 정보, 시설 상세 시설별 설명. 시설 홈페이지 제목에 "- 모쉼". 사용자 할 일: 네이버 서치어드바이저·구글 서치 콘솔에 사이트 등록 + sitemap 제출
+  - 점수 사이트(브레인메디 Insight, `POST https://brainmedi-search-audit.fondflea512.chatgpt.site/api/analyze {"url":...}` — 결과가 캐시되니 주소 뒤에 `?v=숫자`): 홈 SEO 100·AEO 100·네이버 100·엔티티 100·GEO 29 (2026-12-18). 홈에 "자주 묻는 질문" 6개(details) + FAQPage, 공개 페이지마다 Organization·WebSite·WebPage(dateModified) JSON-LD
+  - 남은 GEO 감점은 사용자 정보 필요: 사업자 주소·전화(본문+JSON-LD), 공식 SNS·블로그(sameAs), 작성·검토 책임자(사람 이름). 하위 페이지(비용 계산기·검색 화면 등)는 화면을 JS로 그려서 H2·질문형 제목·FAQ가 없음 → 페이지별 짧은 안내글+FAQ 추가 후보
 - 메뉴 순서 (2026-12-14 사용자 결정): 실버타운은 비교 정보가 아직 적어서 맨 앞에서 뺌 → 상단 메뉴 맞춤 찾기·노인돌봄·간병·실버타운, 홈 칸도 실버타운을 맨 뒤로
 - 로고 (2026-12-14): 시안 3개 중 C안 선택, 글자 아래 부제는 넣지 않음. 모든 페이지에 파비콘·홈 화면 아이콘 연결
 
