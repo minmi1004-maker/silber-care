@@ -1,7 +1,7 @@
 // 자동 생성 파일 — 직접 고치지 말고 scripts/build-silver-data.mjs 를 다시 실행하세요.
 // 출처: 공공데이터포털 「한국사회보장정보원_사회복지시설정보서비스」 (노인주거복지시설 > 노인복지주택)
-// 수집일: 2026-12-03
-const SILVER_DATA_UPDATED = "2026-12-03";
+// 수집일: 2026-12-18
+const SILVER_DATA_UPDATED = "2026-12-18";
 const SILVER_FACILITIES = [
   {
     "id": "A3957",
@@ -469,11 +469,11 @@ const SILVER_FACILITIES = [
     "type": "silver",
     "region": "서울",
     "district": "강남구",
-    "address": "서울특별시 강남구 자곡로 204-25 (자곡동, 더시그넘하우스)",
-    "zipcode": "06373",
-    "phone": "02-576-4400",
-    "operator": "주식회사 도타이",
-    "established": 2017,
+    "address": null,
+    "zipcode": null,
+    "phone": null,
+    "operator": null,
+    "established": null,
     "priceMin": null,
     "priceMax": null,
     "priceUnit": null,
@@ -483,7 +483,7 @@ const SILVER_FACILITIES = [
     "tags": [
       "노인복지주택"
     ],
-    "desc": "더시그넘하우스은(는) 서울특별시 강남구에 있는 노인복지주택입니다. 운영: 주식회사 도타이. 비용과 입주 조건은 시설에 직접 문의해 주세요.",
+    "desc": "더시그넘하우스은(는) 서울특별시 강남구에 있는 노인복지주택입니다. 비용과 입주 조건은 시설에 직접 문의해 주세요.",
     "source": "public"
   },
   {
@@ -561,11 +561,11 @@ const SILVER_FACILITIES = [
     "type": "silver",
     "region": "서울",
     "district": "강남구",
-    "address": "서울특별시 강남구 자곡로 100-2 (자곡동, 서울시니어스강남타워)",
-    "zipcode": "06373",
-    "phone": "02-2223-3351",
-    "operator": "서울시니어스타워",
-    "established": 2015,
+    "address": null,
+    "zipcode": null,
+    "phone": null,
+    "operator": null,
+    "established": null,
     "priceMin": null,
     "priceMax": null,
     "priceUnit": null,
@@ -575,7 +575,7 @@ const SILVER_FACILITIES = [
     "tags": [
       "노인복지주택"
     ],
-    "desc": "서울시니어스타워(주)강남본부은(는) 서울특별시 강남구에 있는 노인복지주택입니다. 운영: 서울시니어스타워. 비용과 입주 조건은 시설에 직접 문의해 주세요.",
+    "desc": "서울시니어스타워(주)강남본부은(는) 서울특별시 강남구에 있는 노인복지주택입니다. 비용과 입주 조건은 시설에 직접 문의해 주세요.",
     "source": "public"
   },
   {
