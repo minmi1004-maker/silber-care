@@ -1063,3 +1063,4 @@ body.lb-open { overflow: hidden; }
 .mr-note { margin: 12px 0 0; padding: 10px 14px; background: var(--soft); border-radius: 10px; }
 #mrPanel .mr-list { margin-top: 10px; }
 @media (max-width: 600px) { .mr-svcs { grid-template-columns: 1fr; } }
+@media (max-width: 600px) { .guide-chips { grid-template-columns: 1fr 1fr; } .guide-chips > div:nth-child(-n+2) { grid-column: 1 / -1; } .guide-chips > div { padding: 10px 14px; } }
