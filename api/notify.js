@@ -4,6 +4,9 @@
 //   NOTIFY_SECRET      — 06 SQL 실행 결과로 나온 알림 비밀번호 (데이터베이스가 보낸 요청인지 확인)
 //   GMAIL_USER         — 보내는 Gmail 주소
 //   GMAIL_APP_PASSWORD — Gmail 앱 비밀번호 (Supabase 메일 설정에 쓴 것과 같은 것)
+//   RESEND_API_KEY     — (선택) Resend API 키. 있으면 도메인 메일(MAIL_FROM)로 보내서 스팸함에 덜 가요
+//   MAIL_FROM          — (선택) 보내는 도메인 주소, 예: noreply@mosuim.co.kr (Resend에서 인증한 도메인)
+//   → Resend로 못 보내면(하루 한도 등) Gmail로 다시 보내요. 답장은 GMAIL_USER로 와요.
 const crypto = require("crypto");
 const nodemailer = require("nodemailer");
 
@@ -149,23 +152,33 @@ module.exports = async (req, res) => {
   if (!to.length) return res.status(400).json({ error: "no recipients" });
 
   const { subject, text } = message(b);
-  const transport = nodemailer.createTransport({
-    host: "smtp.gmail.com", port: 465, secure: true, auth: { user, pass },
-    connectionTimeout: 8000, greetingTimeout: 8000, socketTimeout: 8000,
+  const timeouts = { connectionTimeout: 8000, greetingTimeout: 8000, socketTimeout: 8000 };
+  const gmail = { transport: nodemailer.createTransport({ host: "smtp.gmail.com", port: 465, secure: true, auth: { user, pass }, ...timeouts }), from: user };
+  const rKey = (process.env.RESEND_API_KEY || "").trim(), rFrom = (process.env.MAIL_FROM || "").trim();
+  const domain = rKey && EMAIL.test(rFrom)
+    ? { transport: nodemailer.createTransport({ host: "smtp.resend.com", port: 465, secure: true, auth: { user: "resend", pass: rKey }, ...timeouts }), from: rFrom }
+    : null;
+  // 담당자·관리자 여러 명에게 보낼 때는 서로의 주소가 보이지 않도록 숨은 참조로 보내요
+  const mail = (from) => ({
+    from: `"모쉼" <${from}>`,
+    ...(from !== user ? { replyTo: user } : {}),
+    ...(["answer", "approved", "rejected", "vacancy_remind", "facility_invite", "cg_approved", "cg_rejected", "cg_suspended", "care_proposal", "care_matched"].includes(b.kind) ? { to } : { to: user, bcc: to }),
+    subject, text,
+    // 광고 메일: 메일 앱의 "구독 취소" 버튼이 보이게 수신 거부 주소를 머리글에도 넣어요 (스팸함으로 덜 가요)
+    ...(b.kind === "facility_invite" ? { headers: { "List-Unsubscribe": [
+      /^[0-9a-f-]{36}$/i.test(String(b.token || "")) ? `<${SITE}/unsubscribe.html?t=${b.token}>` : null,
+      `<mailto:${user}?subject=${encodeURIComponent("수신 거부")}>`,
+    ].filter(Boolean).join(", ") } } : {}),
   });
   try {
-    // 담당자·관리자 여러 명에게 보낼 때는 서로의 주소가 보이지 않도록 숨은 참조로 보내요
-    await transport.sendMail({
-      from: `"모쉼" <${user}>`,
-      ...(["answer", "approved", "rejected", "vacancy_remind", "facility_invite", "cg_approved", "cg_rejected", "cg_suspended", "care_proposal", "care_matched"].includes(b.kind) ? { to } : { to: user, bcc: to }),
-      subject, text,
-      // 광고 메일: 메일 앱의 "구독 취소" 버튼이 보이게 수신 거부 주소를 머리글에도 넣어요 (스팸함으로 덜 가요)
-      ...(b.kind === "facility_invite" ? { headers: { "List-Unsubscribe": [
-        /^[0-9a-f-]{36}$/i.test(String(b.token || "")) ? `<${SITE}/unsubscribe.html?t=${b.token}>` : null,
-        `<mailto:${user}?subject=${encodeURIComponent("수신 거부")}>`,
-      ].filter(Boolean).join(", ") } } : {}),
-    });
-    return res.status(200).json({ ok: true, sent: to.length });
+    let via = "gmail";
+    if (domain) {
+      try { await domain.transport.sendMail(mail(domain.from)); via = "domain"; }
+      catch (e) { console.error("domain mail failed, retry gmail", e.code, e.responseCode, e.message); await gmail.transport.sendMail(mail(user)); }
+    } else {
+      await gmail.transport.sendMail(mail(user));
+    }
+    return res.status(200).json({ ok: true, sent: to.length, via });
   } catch (e) {
     console.error("notify mail failed", e.code, e.responseCode, e.message);
     // 원인 확인용: 오류 종류만 돌려줘요 (비밀번호 등은 담기지 않아요)

@@ -89,7 +89,7 @@
 
 ## 키·비밀값
 - `DATA_GO_KR_KEY`(공공데이터포털 인증키): Vercel 환경변수 / 로컬은 `scripts/.env`. **절대 커밋 금지.**
-- 문의 알림 메일: Vercel 환경변수 `NOTIFY_SECRET`(06 SQL 실행 결과 값, DB `private.settings`와 같아야 함), `GMAIL_USER`, `GMAIL_APP_PASSWORD`. **절대 커밋 금지.**
+- 문의 알림 메일: Vercel 환경변수 `NOTIFY_SECRET`(06 SQL 실행 결과 값, DB `private.settings`와 같아야 함), `GMAIL_USER`, `GMAIL_APP_PASSWORD`. (선택) 도메인 메일 `RESEND_API_KEY`·`MAIL_FROM`(예: noreply@mosuim.co.kr) — 있으면 Resend로 보내고, 실패하면 Gmail로 다시 보냄. 답장은 GMAIL_USER로. **절대 커밋 금지.**
 - Supabase publishable 키, 카카오 JS 키(`js/common.js`)는 브라우저 공개용이라 코드에 있어도 됨. service_role 키는 넣지 않는다.
 - `scripts/out/`, `.env*`, `.vercel`은 `.gitignore` 처리됨.
 
