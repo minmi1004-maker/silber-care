@@ -1,4 +1,4 @@
-// 국민건강보험공단 공공데이터 → 지역별 주야간보호·방문요양 데이터 (data/ltc/*.json)
+// 국민건강보험공단 공공데이터 → 지역별 주야간보호·방문요양·요양원·복지용구 데이터 (data/ltc/*.json)
 //
 // 원본(scripts/out/ltc-raw/, GitHub에 올라가지 않음):
 //   ltc-facilities.xlsx  「장기요양기관 시설별 현황」 (일반현황·입소인원 시트)
@@ -28,9 +28,10 @@ const SIDO = {
 const MAIN_TYPE = {
   B03: "daycare", C03: "daycare", B01: "homecare", C01: "homecare",
   A01: "nursing", A02: "nursing", A03: "nursing", A04: "nursing", S41: "nursing",
+  C06: "welfare", // 복지용구 사업소 (2026-12-18 추가: 복지용구 대여·구입 업체 찾기)
 };
-const ID_SUFFIX = { daycare: "d", homecare: "h", nursing: "n" };
-const MAIN_SERVICE = { daycare: "주야간보호", homecare: "방문요양", nursing: null };
+const ID_SUFFIX = { daycare: "d", homecare: "h", nursing: "n", welfare: "w" };
+const MAIN_SERVICE = { daycare: "주야간보호", homecare: "방문요양", nursing: null, welfare: "복지용구" };
 const SERVICE_TAG = {
   B01: "방문요양", C01: "방문요양", B02: "방문목욕", C02: "방문목욕", B03: "주야간보호", C03: "주야간보호",
   B04: "단기보호", C04: "단기보호", B05: "방문간호", C05: "방문간호", C06: "복지용구",
@@ -39,6 +40,7 @@ const GRADE_KIND = {
   daycare: ["07.주야간보호"],
   homecare: ["04.방문요양"],
   nursing: ["01.입소시설30인이상", "02.입소시설10이상30인미만", "03.입소시설10인미만"],
+  welfare: [], // 복지용구는 평가등급을 연결하지 않아요
 };
 const latestGrade = (code, type) =>
   GRADE_KIND[type].map((k) => grades.get(`${code}|${k}`)).filter(Boolean).sort((a, b) => b.date.localeCompare(a.date))[0];
@@ -148,6 +150,7 @@ for (const [key, { region, items }] of Object.entries(byRegion)) {
     daycare: items.filter((x) => x.t === "daycare").length,
     homecare: items.filter((x) => x.t === "homecare").length,
     nursing: items.filter((x) => x.t === "nursing").length,
+    welfare: items.filter((x) => x.t === "welfare").length,
   };
 }
 await writeFile(join(outDir, "index.json"), JSON.stringify(index, null, 2));
