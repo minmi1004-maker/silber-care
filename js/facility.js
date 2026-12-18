@@ -14,7 +14,9 @@
     return;
   }
   const T = TYPES[f.type];
-  const CAN_VISIT = f.type !== "homecare" && f.type !== "welfare"; // 방문요양·복지용구는 견학 대신 문의
+  const HOME_TYPES = ["homecare", "welfare", "bath", "nurse"]; // 집으로 오는 서비스·용품: 견학 대신 문의
+  const CAN_VISIT = !HOME_TYPES.includes(f.type);
+  const CAN_COMPARE = ["silver", "homecare", "daycare", "nursing"].includes(f.type);
   const HAS_VAC = Boolean(window.Vacancy?.KIND?.[f.type]); // 빈자리는 복지용구 사업소에는 없어요
   // 공단 상세조회 (전화·현원·인력·방 구성 등). 실패해도 기본 정보로 화면을 그려요
   if (f.source === "nhis") main.innerHTML = `<p class="muted">시설 정보를 불러오는 중…</p>`;
@@ -31,7 +33,9 @@
   const mealText = D?.meal ? `식사재료비 ${D.meal}` : null;
   document.title = `${f.name} - ${T.label} - 모쉼`;
   setSeo(f, T, id, region);
-  const listUrl = `${T.page}?area=${encodeURIComponent(f.district ? `${f.region} ${f.district}` : f.region)}`;
+  const listUrl = T.svc // 방문목욕·방문간호: 서비스로 찾기 화면 (같은 시·군·구)
+    ? `${T.page}?svc=${T.svc}&sido=${encodeURIComponent(f.region)}${f.district ? `&sgg=${encodeURIComponent(f.district)}` : ""}`
+    : `${T.page}?area=${encodeURIComponent(f.district ? `${f.region} ${f.district}` : f.region)}`;
   const directions = `https://map.kakao.com/?eName=${encodeURIComponent(f.address || `${f.region} ${f.district} ${f.name}`)}`;
 
   // ---------- 유형별 상세 항목 (요청서 3-2) ----------
@@ -89,6 +93,22 @@
       row("이용 비용", `연 한도액 160만 원 안에서 제품 가격의 15% 본인부담 <span class="muted">(감경 9%·6%, 기초생활수급자 0%) · 배송·설치·소독비는 가격에 포함</span> <a href="welfare.html#cost">자세히</a>`),
       ...(tagList ? [row("함께 하는 서비스", tagList)] : []),
     ],
+    bath: () => [
+      row("센터 주소", val(f.address)),
+      row("방문 가능 지역", val(xval("serviceArea")), "센터 소재지와 다를 수 있어요"),
+      row("가능 요일·시간대", val(xval("hours"))),
+      row("이용 비용", `장기요양급여비용의 15% 본인부담 <span class="muted">(등급별 월 한도액 안에서, 감경 대상은 낮아질 수 있음)</span> <a href="cost.html?kind=home">한 달 비용 계산</a>`),
+      ...(X.nonbenefit ? [row("비급여 비용", xval("nonbenefit"))] : []),
+      row("제공 서비스", tagList ? `방문목욕, ${tagList}` : "방문목욕"),
+    ],
+    nurse: () => [
+      row("기관 주소", val(f.address)),
+      row("방문 가능 지역", val(xval("serviceArea")), "기관 소재지와 다를 수 있어요"),
+      row("가능 요일·시간대", val(xval("hours"))),
+      row("이용 비용", `장기요양급여비용의 15% 본인부담 <span class="muted">(등급별 월 한도액 안에서, 감경 대상은 낮아질 수 있음)</span> <a href="cost.html?kind=home">한 달 비용 계산</a>`),
+      ...(X.nonbenefit ? [row("비급여 비용", xval("nonbenefit"))] : []),
+      row("제공 서비스", tagList ? `방문간호, ${tagList}` : "방문간호"),
+    ],
     nursing: () => [
       row("입소 조건", `장기요양등급 수급자 <span class="muted">(등급별 조건은 <a href="grade.html">등급 안내</a> 참고)</span>`),
       row("현원·대기", peopleText ? `${esc(peopleText)} <span class="muted">(실제 입소 가능 여부는 상담으로 확인)</span>` : val(null), "공단 자료"),
@@ -116,9 +136,9 @@
     row("운영", f.operator ? esc(f.operator) : val(null)),
   ] : [
     row("주소", val(f.address)),
-    f.type === "welfare" ? "" : row("정원", f.capacity ? `${f.capacity}명` : val(null)),
+    HOME_TYPES.includes(f.type) && f.type !== "homecare" ? "" : row("정원", f.capacity ? `${f.capacity}명` : val(null)),
     row(f.source === "nhis" ? "장기요양기관 지정" : "설립", f.established ? `${f.established}년` : val(null)),
-    f.type !== "silver" && f.type !== "welfare" ? row("정기평가 등급", f.grade ? SH.gradeText(f) : "평가 전 또는 공개 등급 없음", "국민건강보험공단") : "",
+    f.type !== "silver" && (f.type !== "welfare" || f.grade) ? row("정기평가 등급", f.grade ? SH.gradeText(f) : "평가 전 또는 공개 등급 없음", "국민건강보험공단") : "",
     f.operator ? row("운영", esc(f.operator)) : "",
   ];
 
@@ -143,7 +163,7 @@
         ${SH.authEnabled() && CAN_VISIT ? `<button class="btn btn-outline btn-lg" id="visitBtn" type="button">🏠 견학 신청</button>` : ""}
         <a class="btn btn-outline btn-lg" href="${SH.mapSearchUrl(f)}" target="_blank" rel="noopener">🗺️ 지도에서 보기</a>
         <a class="btn btn-outline btn-lg" href="${directions}" target="_blank" rel="noopener">🧭 길찾기</a>
-        ${f.type === "welfare" ? "" : `<button class="btn btn-outline btn-lg" id="addCompare" type="button"></button>`}
+        ${CAN_COMPARE ? `<button class="btn btn-outline btn-lg" id="addCompare" type="button"></button>` : ""}
         ${f.info ? `<a class="btn btn-outline btn-lg" href="${FacX.homeUrl(f.id)}" target="_blank" rel="noopener">🌐 시설 홈페이지</a>` : ""}
       </div>
     </div>
@@ -577,7 +597,7 @@ function setSeo(f, T, id, region) {
     m.setAttribute("content", content);
   };
   const where = [f.region, f.district].filter(Boolean).join(" ");
-  const desc = `${where} ${f.name}(${T.label}) — 위치${f.address ? `(${f.address})` : ""}, ${f.grade ? `평가등급 ${f.grade}, ` : ""}빈자리·비용·후기를 확인하고 모쉼에서 ${f.type === "homecare" || f.type === "welfare" ? "문의하세요" : "문의·견학을 신청하세요"}.`.trim();
+  const desc = `${where} ${f.name}(${T.label}) — 위치${f.address ? `(${f.address})` : ""}, ${f.grade ? `평가등급 ${f.grade}, ` : ""}빈자리·비용·후기를 확인하고 모쉼에서 ${["homecare", "welfare", "bath", "nurse"].includes(f.type) ? "문의하세요" : "문의·견학을 신청하세요"}.`.trim();
   const url = `https://mosuim.co.kr/facility?id=${encodeURIComponent(id || f.id)}${region ? `&r=${encodeURIComponent(region)}` : ""}`;
   meta("name", "description", desc);
   meta("property", "og:title", document.title);

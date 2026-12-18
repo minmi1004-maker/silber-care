@@ -1019,3 +1019,5 @@ body.lb-open { overflow: hidden; }
 .welfare-table thead th { white-space: normal; word-break: keep-all; }
 .welfare-table tbody th { white-space: normal; word-break: keep-all; }
 .welfare-table td { white-space: nowrap; text-align: center; width: 22%; }
+.badge-bath { background: #eaf4f8; color: #22607a; }
+.badge-nurse { background: #f3eefa; color: #5b3f8f; }

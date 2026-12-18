@@ -23,6 +23,15 @@ const SH = (() => {
       label: "복지용구", icon: "🦯", page: "welfare-search.html",
       intro: "지팡이·휠체어·전동침대 등 복지용구를 사거나 빌려주는 복지용구사업소입니다.",
     },
+    // 방문목욕·방문간호 전문 기관 (방문요양·주야간보호를 함께 하지 않는 곳). 검색은 서비스로 찾기 화면에서
+    bath: {
+      label: "방문목욕", icon: "🛁", page: "service.html", svc: "bath",
+      intro: "목욕 장비를 갖고 집으로 찾아와 목욕을 도와드립니다.",
+    },
+    nurse: {
+      label: "방문간호", icon: "🩺", page: "service.html", svc: "nurse",
+      intro: "간호사 등이 집으로 찾아와 간호·건강 관리를 합니다.",
+    },
   };
   const CHECK = "시설 확인 필요";
   const LTC_SOURCE = "국민건강보험공단 「장기요양기관 시설별 현황」·「장기요양기관 평가 결과」";
