@@ -16,6 +16,16 @@ const SETS = [
   { id: "15104801", file: "ltc-grades.csv", ext: /\.csv$/i },
 ];
 const UA = { "User-Agent": "Mozilla/5.0 (data refresh)" };
+// data.go.kr 접속이 가끔 시간 초과로 실패해요 → 30초·60초·90초 쉬고 최대 4번까지 다시 시도
+async function fetch(url, opts) {
+  for (let i = 1; ; i++) {
+    try { return await globalThis.fetch(url, opts); } catch (e) {
+      if (i >= 4) throw e;
+      console.log(`접속 실패 (${e.cause?.code || e.message}) → ${i * 30}초 뒤 다시 시도 (${i}/3)`);
+      await new Promise((r) => setTimeout(r, i * 30_000));
+    }
+  }
+}
 
 await mkdir(outDir, { recursive: true });
 for (const s of SETS) {
