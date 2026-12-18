@@ -984,3 +984,4 @@ body.lb-open { overflow: hidden; }
 .faq-updated { margin-top: 14px; font-size: 14px; }
 .faq-sec { margin-top: 40px; margin-bottom: 48px; }
 .faq-sec h2.h2-sub { font-size: 24px; margin: 0 0 16px; }
+.faq-item .faq-q { display: inline; margin: 0; font-size: inherit; font-weight: inherit; line-height: inherit; }
