@@ -982,3 +982,5 @@ body.lb-open { overflow: hidden; }
 .faq-item ul { padding-left: 20px; margin-top: -6px; }
 .faq-item a { color: var(--primary, #61412d); font-weight: 700; white-space: nowrap; }
 .faq-updated { margin-top: 14px; font-size: 14px; }
+.faq-sec { margin-top: 40px; margin-bottom: 48px; }
+.faq-sec h2.h2-sub { font-size: 24px; margin: 0 0 16px; }
