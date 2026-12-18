@@ -36,6 +36,7 @@ window.AdminFacility = (() => {
         <div class="admin-search">
           <select id="facType">${Object.entries(TYPES).map(([k, t]) => `<option value="${k}">${t.label}</option>`).join("")}</select>
           <select id="facRegion"></select>
+          <select id="facSgg" hidden aria-label="시·군·구"></select>
         </div>
         <form class="admin-search" id="facSearch">
           <input name="q" placeholder="시설 이름으로 찾기" />
@@ -47,7 +48,8 @@ window.AdminFacility = (() => {
       </div>
       <div id="facEditor" hidden></div>`;
     $("#facType").onchange = fillRegions;
-    $("#facRegion").onchange = () => search("");
+    $("#facRegion").onchange = async () => { await fillSgg(); search(); };
+    $("#facSgg").onchange = () => search();
     $("#facSearch").onsubmit = (e) => { e.preventDefault(); search(e.target.q.value.trim()); };
     box.addEventListener("click", onClick);
     await fillRegions();
@@ -77,24 +79,50 @@ window.AdminFacility = (() => {
     const regions = await SH.regionsFor(type);
     $("#facRegion").innerHTML = (type === "silver" ? `<option value="">전국</option>` : `<option value="">시·도 선택</option>`) +
       regions.map((r) => `<option>${esc(r)}</option>`).join("");
+    await fillSgg();
+    const qInput = $("#facSearch")?.q;
+    if (qInput) qInput.value = ""; // 종류가 바뀌면 검색어도 비워요
     search("");
   }
 
-  async function search(q) {
-    const type = $("#facType").value, region = $("#facRegion").value;
+  // 시·군·구: 시·도를 고르면 그 안의 시·군·구 목록 (곳 수 함께). 고르면 검색어 없이도 그 지역 시설이 모두 나와요
+  async function fillSgg() {
+    const type = $("#facType").value, region = $("#facRegion").value, sel = $("#facSgg");
+    if (!region) { sel.hidden = true; sel.innerHTML = ""; return; }
+    const counts = new Map();
+    for (const f of await SH.facilitiesFor(type, region)) if (f.district) counts.set(f.district, (counts.get(f.district) || 0) + 1);
+    const list = [...counts].sort((a, b) => a[0].localeCompare(b[0], "ko"));
+    sel.hidden = !list.length;
+    sel.innerHTML = `<option value="">시·군·구 전체</option>` + list.map(([d, n]) => `<option value="${esc(d)}">${esc(d)} (${n.toLocaleString()})</option>`).join("");
+  }
+
+  const PAGE = 40;
+  let lastQ = "", shown = PAGE;
+  async function search(q = lastQ, more = false) {
+    lastQ = q;
+    shown = more ? shown + PAGE : PAGE;
+    const type = $("#facType").value, region = $("#facRegion").value, sgg = $("#facSgg").value;
     const out = $("#facResults");
-    if (type !== "silver" && !region) { out.innerHTML = `<p class="muted small">시·도를 고른 뒤 시설 이름으로 찾아 주세요.</p>`; return; }
-    out.innerHTML = `<p class="muted">찾는 중…</p>`;
+    if (type !== "silver" && !region) { out.innerHTML = `<p class="muted small">시·도를 고른 뒤 시·군·구를 고르거나 시설 이름으로 찾아 주세요.</p>`; return; }
+    if (!more) out.innerHTML = `<p class="muted">찾는 중…</p>`;
     let list = await SH.facilitiesFor(type, region);
-    if (q) list = list.filter((f) => f.name.includes(q) || (f.address || "").includes(q));
-    if (type !== "silver" && !q) { out.innerHTML = `<p class="muted small">${esc(region)} ${TYPES[type].label} ${list.length.toLocaleString()}곳 — 시설 이름으로 찾아 주세요.</p>`; return; }
-    list.sort((a, b) => SH.regionCmp(a.region, b.region) || a.name.localeCompare(b.name, "ko"));
+    if (sgg) list = list.filter((f) => f.district === sgg);
+    if (type !== "silver" && !q && !sgg) { out.innerHTML = `<p class="muted small">${esc(region)} ${TYPES[type].label} ${list.length.toLocaleString()}곳 — 시·군·구를 고르거나 시설 이름으로 찾아 주세요.</p>`; return; }
+    // 검색어: 이름에 들어간 곳 먼저, 그다음 주소에만 들어간 곳
+    const byName = (a, b) => SH.regionCmp(a.region, b.region) || a.name.localeCompare(b.name, "ko");
+    if (q) {
+      const inName = list.filter((f) => f.name.includes(q)).sort(byName);
+      const inAddr = list.filter((f) => !f.name.includes(q) && (f.address || "").includes(q)).sort(byName);
+      list = [...inName, ...inAddr];
+    } else list.sort(byName);
+    const rest = list.length - Math.min(list.length, shown);
     out.innerHTML = list.length
-      ? `<div class="fac-list">${list.slice(0, 40).map((f) => `
+      ? `<p class="muted small">${list.length.toLocaleString()}곳</p><div class="fac-list">${list.slice(0, shown).map((f) => `
           <button class="fac-item" type="button" data-pick="${esc(f.id)}" data-region="${esc(f.region || "")}">
             <b>${esc(f.name)}</b> <span class="muted small">${esc(f.region || "")} ${esc(f.district || "")}</span>
             ${f.info ? `<span class="badge-mine">입력됨</span>` : ""}${f.plans ? `<span class="badge-mine">가격</span>` : ""}
-          </button>`).join("")}</div>${list.length > 40 ? `<p class="muted small">${list.length}곳 중 40곳만 보여요. 이름을 더 자세히 입력해 주세요.</p>` : ""}`
+            ${q && !f.name.includes(q) ? `<span class="muted small">· 주소에 "${esc(q)}"</span>` : ""}
+          </button>`).join("")}</div>${rest > 0 ? `<p><button class="btn btn-outline" type="button" id="facMore">더 보기 (${rest.toLocaleString()}곳 남음)</button></p>` : ""}`
       : `<p class="muted">찾는 시설이 없어요.</p>`;
   }
 
@@ -114,6 +142,7 @@ window.AdminFacility = (() => {
   async function onClick(e) {
     const pick = e.target.closest("[data-pick]");
     if (pick) return edit(pick.dataset.pick, pick.dataset.region);
+    if (e.target.closest("#facMore")) return search(lastQ, true);
     if (e.target.closest("#facBack")) {
       if (dirty && !confirm("저장하지 않은 변경 사항이 있어요. 저장하지 않고 목록으로 갈까요?")) return;
       return closeEditor();

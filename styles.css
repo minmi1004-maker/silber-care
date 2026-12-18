@@ -434,8 +434,8 @@ body:has(.compare-bar:not([hidden])) .site-footer { padding-bottom: 110px; }
 .btn-danger { background: var(--card); color: #b3261e; border: 2px solid #e3a59f; }
 .btn-danger:hover { background: #fdecea; }
 .btn:disabled { opacity: .6; cursor: wait; }
-.admin-search { display: flex; gap: 8px; margin: 8px 0 12px; }
-.admin-search input { flex: 1; font: inherit; min-height: 48px; padding: 10px 12px; border: 1.5px solid var(--border); border-radius: 8px; }
+.admin-search { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 12px; }
+.admin-search input { flex: 1 1 160px; min-width: 0; font: inherit; min-height: 48px; padding: 10px 12px; border: 1.5px solid var(--border); border-radius: 8px; }
 .more-btn { width: 100%; margin-top: 6px; }
 .code-box { background: #38271e; color: #f3e7da; padding: 12px; border-radius: 8px; font-size: 14px; white-space: pre-wrap; word-break: break-all; margin: 0; }
 @media (max-width: 600px) {
@@ -514,7 +514,7 @@ body.lb-open { overflow: hidden; }
 }
 
 /* 관리자 > 시설 정보 */
-.admin-search select { font: inherit; min-height: 48px; padding: 8px 10px; border: 1.5px solid var(--border); border-radius: 8px; background: var(--card); flex: 1; }
+.admin-search select { font: inherit; min-height: 48px; padding: 8px 10px; border: 1.5px solid var(--border); border-radius: 8px; background: var(--card); flex: 1 1 140px; }
 .fac-list { display: grid; gap: 6px; margin-bottom: 12px; }
 .fac-item { text-align: left; font: inherit; background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; cursor: pointer; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; min-height: 48px; }
 .fac-item:hover { border-color: var(--primary); background: var(--primary-soft); }
