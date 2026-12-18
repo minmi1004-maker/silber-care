@@ -95,7 +95,7 @@
 
 ## 로그인 설정 (Supabase 대시보드에서 사용자가 직접) — 1~6 완료(2026-12-04)
 1. SQL Editor에서 `supabase/02-login-spam-report.sql` 실행
-2. Authentication > URL Configuration: Site URL `https://silber-care-theta.vercel.app`, Redirect URLs에 `https://silber-care-theta.vercel.app/**` 추가
+2. Authentication > URL Configuration: Site URL `https://mosuim.co.kr`, Redirect URLs에 `https://mosuim.co.kr/**`·`https://silber-care-theta.vercel.app/**` (2026-12-18 새 주소로 바꿈)
 3. 실제 서비스용 메일 발송(SMTP) 연결 — 기본 메일은 팀원 주소로만 가고, SMTP를 연결해야 메일 양식도 고칠 수 있음
    현재: Gmail SMTP(smtp.gmail.com:465, 앱 비밀번호, 하루 500통). 정식 도메인을 사면 Resend 등으로 교체 예정
 4. Authentication > Emails > Templates의 "Confirm sign up"과 "Magic link or OTP" 두 양식에 `{{ .Token }}`(인증번호) 넣기
@@ -114,7 +114,7 @@
 - 카카오 지도(검색 결과 지도, 상세 위치), 건보공단 상세조회 API 연동
   - 지도 키: 기존 "브레인메디" 카카오 앱의 JavaScript 키 유지. 카카오맵 무료 사용량은 계정당 처음 켠 앱 하나에만 주어져서,
     "시니어 케어" 앱에서 지도를 켜면 유료(월렛 연결)가 됨 → 시니어 케어 앱은 로그인 전용 (2026-12-04 확인)
-  - 브레인메디 앱의 JavaScript SDK 도메인에 `https://silber-care-theta.vercel.app` 이 있어야 지도가 나옴
+  - 브레인메디 앱의 JavaScript SDK 도메인에 `https://mosuim.co.kr`(2026-12-18 추가)·`https://silber-care-theta.vercel.app` 이 있어야 지도가 나옴
 - 후기 Supabase 저장
 - 후기 로그인(이메일 인증번호), 스팸 방지, 신고 (2026-12-04 배포, 휴대폰에서 로그인·작성·삭제·스팸 차단 확인 완료)
   - 쓰기·신고는 로그인한 사람만. 한 시설 1개, 하루 5개, 주소·전화번호·반복 글자·같은 글 차단 (DB 트리거)
@@ -254,7 +254,7 @@
 - 서비스 이름 변경 (2026-12-18 사용자 결정): "시니어 케어" → "부모곁" → 최종 **"모쉼"**(모심 + 쉼, 보이는 로고·머리말은 "모;쉼", 문장·메일·페이지 제목은 "모쉼"). 한 줄 문구 "부모님을 편안하게; 나도 쉴 수 있게;"(홈 메인 사진 위) (실버·시니어·케어는 설명하는 말이라 상표 등록이 어려워서). 화면·페이지 제목·약관·개인정보처리방침·알림 메일(api/notify.js) 글자를 모두 바꿈 (약관 내용은 그대로라 버전 유지).
   코드 밖에서 사용자가 바꿀 것: Supabase 인증 메일 양식·SMTP 보내는 이름, 카카오 앱 이름, 구글 OAuth 동의 화면 앱 이름. 상표 출원 전 키프리스 검색·변리사 검토 권장
 - 도메인 mosuim.co.kr (2026-12-18 사용자가 가비아에서 구매, Vercel 프로젝트에 mosuim.co.kr + www→mosuim.co.kr 308 연결 등록). 가비아 DNS: A @ 216.198.79.1 / A @ 64.29.17.1 / CNAME www da0088bd5fbdae4a.vercel-dns-017.com. — 2026-12-18 연결 확인(https 정상). 메일 링크(api/notify.js SITE)는 새 주소로 바꿈. DB notify_url(06 SQL)은 vercel.app 그대로 둠(옛 주소에서 /api 는 이동시키지 말 것 — pg_net 이 이동을 안 따라감).
-  남은 일: 사용자가 아래 설정을 마친 뒤 옛 vercel.app 주소 → 새 주소 이동(vercel.json redirects, host 조건, /api 제외), Supabase Site URL·Redirect URLs, 카카오 JS SDK 도메인, 구글 OAuth에 새 주소 추가
+  2026-12-18 사용자 설정 완료(Supabase Site URL·Redirect URLs, 브레인메디 JS SDK 도메인, 로그인 앱 이름 "모;쉼"·아이콘·Web 도메인) → 새 주소에서 지도·로그인 확인 완료. 옛 vercel.app 주소는 vercel.json redirects(host 조건)로 mosuim.co.kr 로 308 이동, **/api 는 제외**(DB 알림이 옛 주소 /api/notify 를 부름)
 - 메뉴 순서 (2026-12-14 사용자 결정): 실버타운은 비교 정보가 아직 적어서 맨 앞에서 뺌 → 상단 메뉴 맞춤 찾기·노인돌봄·간병·실버타운, 홈 칸도 실버타운을 맨 뒤로
 - 로고 (2026-12-14): 시안 3개 중 C안 선택, 글자 아래 부제는 넣지 않음. 모든 페이지에 파비콘·홈 화면 아이콘 연결
 

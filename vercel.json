@@ -1,5 +1,13 @@
 {
   "cleanUrls": true,
   "regions": ["icn1"],
+  "redirects": [
+    {
+      "source": "/((?!api/).*)",
+      "has": [{ "type": "host", "value": "silber-care-theta.vercel.app" }],
+      "destination": "https://mosuim.co.kr/$1",
+      "permanent": true
+    }
+  ],
   "rewrites": [{ "source": "/h/:id", "destination": "/facility-home?id=:id" }]
 }
