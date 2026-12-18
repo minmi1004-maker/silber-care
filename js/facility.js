@@ -14,7 +14,8 @@
     return;
   }
   const T = TYPES[f.type];
-  const CAN_VISIT = f.type !== "homecare"; // 방문요양은 집으로 오는 서비스라 견학 대신 문의
+  const CAN_VISIT = f.type !== "homecare" && f.type !== "welfare"; // 방문요양·복지용구는 견학 대신 문의
+  const HAS_VAC = Boolean(window.Vacancy?.KIND?.[f.type]); // 빈자리는 복지용구 사업소에는 없어요
   // 공단 상세조회 (전화·현원·인력·방 구성 등). 실패해도 기본 정보로 화면을 그려요
   if (f.source === "nhis") main.innerHTML = `<p class="muted">시설 정보를 불러오는 중…</p>`;
   const D = await SH.ltcDetail(f);
@@ -82,6 +83,12 @@
       row("이용 비용", `장기요양급여비용의 15% 본인부담 <span class="muted">+ 식사재료비 등 비급여${mealText || X.nonbenefit ? "" : ` (${CHECK})`}</span> <a href="cost.html?kind=home">한 달 비용 계산</a>`),
       ...(X.nonbenefit ? [row("비급여 비용", xval("nonbenefit"))] : []),
     ],
+    welfare: () => [
+      row("사업소 주소", val(f.address)),
+      row("제공 품목", `구입·대여 급여 품목 전부 <span class="muted">(복지용구사업소는 고시에 따라 모든 급여 품목을 구입·대여로 제공해야 해요)</span> <a href="welfare.html#items">품목 보기</a>`),
+      row("이용 비용", `연 한도액 160만 원 안에서 제품 가격의 15% 본인부담 <span class="muted">(감경 9%·6%, 기초생활수급자 0%) · 배송·설치·소독비는 가격에 포함</span> <a href="welfare.html#cost">자세히</a>`),
+      ...(tagList ? [row("함께 하는 서비스", tagList)] : []),
+    ],
     nursing: () => [
       row("입소 조건", `장기요양등급 수급자 <span class="muted">(등급별 조건은 <a href="grade.html">등급 안내</a> 참고)</span>`),
       row("현원·대기", peopleText ? `${esc(peopleText)} <span class="muted">(실제 입소 가능 여부는 상담으로 확인)</span>` : val(null), "공단 자료"),
@@ -109,9 +116,9 @@
     row("운영", f.operator ? esc(f.operator) : val(null)),
   ] : [
     row("주소", val(f.address)),
-    row("정원", f.capacity ? `${f.capacity}명` : val(null)),
+    f.type === "welfare" ? "" : row("정원", f.capacity ? `${f.capacity}명` : val(null)),
     row(f.source === "nhis" ? "장기요양기관 지정" : "설립", f.established ? `${f.established}년` : val(null)),
-    f.type !== "silver" ? row("정기평가 등급", f.grade ? SH.gradeText(f) : "평가 전 또는 공개 등급 없음", "국민건강보험공단") : "",
+    f.type !== "silver" && f.type !== "welfare" ? row("정기평가 등급", f.grade ? SH.gradeText(f) : "평가 전 또는 공개 등급 없음", "국민건강보험공단") : "",
     f.operator ? row("운영", esc(f.operator)) : "",
   ];
 
@@ -136,11 +143,11 @@
         ${SH.authEnabled() && CAN_VISIT ? `<button class="btn btn-outline btn-lg" id="visitBtn" type="button">🏠 견학 신청</button>` : ""}
         <a class="btn btn-outline btn-lg" href="${SH.mapSearchUrl(f)}" target="_blank" rel="noopener">🗺️ 지도에서 보기</a>
         <a class="btn btn-outline btn-lg" href="${directions}" target="_blank" rel="noopener">🧭 길찾기</a>
-        <button class="btn btn-outline btn-lg" id="addCompare" type="button"></button>
+        ${f.type === "welfare" ? "" : `<button class="btn btn-outline btn-lg" id="addCompare" type="button"></button>`}
         ${f.info ? `<a class="btn btn-outline btn-lg" href="${FacX.homeUrl(f.id)}" target="_blank" rel="noopener">🌐 시설 홈페이지</a>` : ""}
       </div>
     </div>
-    ${window.Vacancy ? `<div id="vacBox" class="vac-box" aria-live="polite"></div><div id="vacAlert" class="vac-alert" hidden></div>` : ""}
+    ${HAS_VAC ? `<div id="vacBox" class="vac-box" aria-live="polite"></div><div id="vacAlert" class="vac-alert" hidden></div>` : ""}
     ${f.address ? `<div class="map-box map-detail" id="detailMap" aria-label="${esc(f.name)} 위치 지도"><p class="map-msg">지도를 불러오는 중…</p></div>` : ""}
 
     <div class="tabs" role="tablist">
@@ -570,7 +577,7 @@ function setSeo(f, T, id, region) {
     m.setAttribute("content", content);
   };
   const where = [f.region, f.district].filter(Boolean).join(" ");
-  const desc = `${where} ${f.name}(${T.label}) — 위치${f.address ? `(${f.address})` : ""}, ${f.grade ? `평가등급 ${f.grade}, ` : ""}빈자리·비용·후기를 확인하고 모쉼에서 ${f.type === "homecare" ? "문의하세요" : "문의·견학을 신청하세요"}.`.trim();
+  const desc = `${where} ${f.name}(${T.label}) — 위치${f.address ? `(${f.address})` : ""}, ${f.grade ? `평가등급 ${f.grade}, ` : ""}빈자리·비용·후기를 확인하고 모쉼에서 ${f.type === "homecare" || f.type === "welfare" ? "문의하세요" : "문의·견학을 신청하세요"}.`.trim();
   const url = `https://mosuim.co.kr/facility?id=${encodeURIComponent(id || f.id)}${region ? `&r=${encodeURIComponent(region)}` : ""}`;
   meta("name", "description", desc);
   meta("property", "og:title", document.title);

@@ -1,6 +1,6 @@
 // 서비스로 센터 찾기 (service.html)
 // 받고 싶은 서비스를 먼저 고르고 → 시·도·시·군·구를 고르면, 고른 서비스를 "모두" 하는 센터를 보여 줘요.
-// 자료: data/ltc/*.json 의 방문요양(homecare)·주야간보호(daycare) 항목. 같은 기관(장기요양기관기호 11자리)은 하나로 합쳐요.
+// 자료: data/ltc/*.json 의 방문요양(homecare)·주야간보호(daycare)·복지용구(welfare) 항목. 같은 기관(장기요양기관기호 11자리)은 하나로 합쳐요.
 // 주소 예: service?svc=visit,bath&sido=서울&sgg=강남구
 (async () => {
   const { $, esc, TYPES } = SH;
@@ -56,13 +56,13 @@
 
   // 같은 기관의 방문요양·주야간보호 항목을 하나로: { code, items: {homecare, daycare}, services:Set, district, name }
   async function loadCenters(sido) {
-    const [home, day] = await Promise.all([SH.facilitiesFor("homecare", sido), SH.facilitiesFor("daycare", sido)]);
+    const lists = await Promise.all(["homecare", "daycare", "welfare"].map((t) => SH.facilitiesFor(t, sido)));
     const map = new Map();
-    for (const f of [...home, ...day]) {
+    for (const f of lists.flat()) {
       const code = f.id.slice(0, 11);
       const c = map.get(code) || { code, items: {}, services: new Set() };
       c.items[f.type] = f;
-      c.services.add(f.type === "homecare" ? "방문요양" : "주야간보호");
+      c.services.add({ homecare: "방문요양", daycare: "주야간보호", welfare: "복지용구" }[f.type]);
       f.tags.forEach((t) => c.services.add(t));
       map.set(code, c);
     }
@@ -72,7 +72,7 @@
   function fillSgg() {
     const counts = new Map();
     for (const c of state.centers) {
-      const d = (c.items.homecare || c.items.daycare).district;
+      const d = anyItem(c).district;
       if (d) counts.set(d, (counts.get(d) || 0) + 1);
     }
     const list = [...counts.keys()].sort((a, b) => a.localeCompare(b, "ko"));
@@ -83,13 +83,17 @@
     if (!list.includes(state.sgg)) state.sgg = "";
   }
 
+  const anyItem = (c) => c.items.homecare || c.items.daycare || c.items.welfare;
   // ---------- 결과 ----------
   // 상세 화면·평가등급·빈자리는 고른 서비스에 맞는 쪽(방문요양 또는 주야간보호) 기준
   const mainItem = (c) => {
-    const dayFirst = state.svc.some((k) => DAY_KEYS.includes(k)) || (!state.svc.includes("visit") && !c.items.homecare);
-    return dayFirst ? c.items.daycare || c.items.homecare : c.items.homecare || c.items.daycare;
+    const I = c.items;
+    if (state.svc.some((k) => DAY_KEYS.includes(k))) return I.daycare || anyItem(c);
+    if (state.svc.includes("visit")) return I.homecare || anyItem(c);
+    if (state.svc.length === 1 && state.svc[0] === "equip") return I.welfare || anyItem(c);
+    return anyItem(c);
   };
-  const inArea = (c) => !state.sgg || (c.items.homecare || c.items.daycare).district === state.sgg;
+  const inArea = (c) => !state.sgg || anyItem(c).district === state.sgg;
   const hasAll = (c, keys) => keys.every((k) => c.services.has(byKey[k].tag));
 
   function cardHtml(c) {
@@ -104,7 +108,7 @@
         </div>
         <h3 class="card-title">${esc(f.name)}</h3>
         <p class="card-loc">📍 ${esc(f.region)} ${esc(f.district)}</p>
-        ${window.Vacancy ? Vacancy.badge(state.vac.get(f.id), f.type) : ""}
+        ${window.Vacancy?.KIND?.[f.type] ? Vacancy.badge(state.vac.get(f.id), f.type) : ""}
         <div class="tags" aria-label="하는 서비스">${tags.map((s) => `<span class="tag ${picked.has(s.tag) ? "tag-on" : ""}">${picked.has(s.tag) ? "✔ " : ""}${esc(nameOf(s))}</span>`).join("")}</div>
         <div class="card-actions">
           <span></span>

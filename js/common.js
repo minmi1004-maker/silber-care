@@ -19,6 +19,10 @@ const SH = (() => {
       label: "요양원", icon: "🛏️", page: "nursinghome.html",
       intro: "시설에 입소해 생활하며 식사·이동 등 일상적인 돌봄을 받습니다.",
     },
+    welfare: {
+      label: "복지용구", icon: "🦯", page: "welfare-search.html",
+      intro: "지팡이·휠체어·전동침대 등 복지용구를 사거나 빌려주는 복지용구사업소입니다.",
+    },
   };
   const CHECK = "시설 확인 필요";
   const LTC_SOURCE = "국민건강보험공단 「장기요양기관 시설별 현황」·「장기요양기관 평가 결과」";
@@ -43,6 +47,7 @@ const SH = (() => {
       ["homecare.html", "방문요양"],
       ["daycare.html", "주야간보호센터"],
       ["nursinghome.html", "요양원"],
+      ["welfare.html", "복지용구"],
     ];
     const main = [
       ["match.html", "맞춤 찾기", "match"],

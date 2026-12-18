@@ -296,6 +296,7 @@ main a.type-tab.active b { color: var(--primary); }
 .badge-daycare { background: #fff3e2; color: #9a5a0c; }
 .badge-homecare { background: #fdecef; color: #a33a55; }
 .badge-nursing { background: #ecf3fb; color: #2b5f93; }
+.badge-welfare { background: #eef6ee; color: #2f6b3a; }
 .grade { font-size: 14px; font-weight: 700; padding: 3px 10px; border-radius: 6px; border: 1.5px solid; }
 .grade-A { color: #1f7a4d; } .grade-B { color: #2f6bb0; } .grade-C, .grade-D, .grade-E { color: #8a5a10; }
 
@@ -1014,3 +1015,7 @@ body.lb-open { overflow: hidden; }
   .svc-icon { font-size: 20px; }
 }
 .tag.tag-on { background: var(--primary); color: #fff; font-weight: 700; }
+/* 복지용구 품목 표 (welfare.html): 휴대폰에서도 한 화면에 */
+.welfare-table thead th { white-space: normal; word-break: keep-all; }
+.welfare-table tbody th { white-space: normal; word-break: keep-all; }
+.welfare-table td { white-space: nowrap; text-align: center; width: 22%; }

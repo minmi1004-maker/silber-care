@@ -10,8 +10,10 @@
   const SILVER = type === "silver";
   // 방문요양·주야간보호·요양원은 한 번 검색하면 세 유형 결과를 탭으로 오갈 수 있어요
   const CARE = ["homecare", "daycare", "nursing"];
+  const TABS = CARE.includes(type); // 복지용구(welfare)·실버타운은 탭 없이 혼자
+  const CMP = Boolean(window.Compare); // 비교 담기 (복지용구 검색 화면에는 없음)
   // picks: 고른 지역 [{ sido, sgg }] — sgg가 ""이면 그 시·도 전체. 시·도를 바꿔도 유지되어 여러 시·도를 섞을 수 있어요.
-  const state = { sort: SILVER ? "name" : "grade", shown: PAGE, list: [], picks: [], searched: [], counts: {}, kw: "", vac: new Map(), vacMode: "all" };
+  const state = { sort: SILVER || type === "welfare" ? "name" : "grade", shown: PAGE, list: [], picks: [], searched: [], counts: {}, kw: "", vac: new Map(), vacMode: "all" };
   // 빈자리 정보 (js/vacancy.js): 검색 결과 카드 표시 + "빈자리 있는 곳만" + "빈자리 있는 곳 먼저" 정렬
   const VAC = Boolean(window.Vacancy);
   if (VAC) {
@@ -39,6 +41,7 @@
   async function fillSido() {
     try {
       const regions = await SH.regionsFor(type);
+      if (!regions.length) { sidoSel.innerHTML = `<option value="">자료를 준비하고 있어요</option>`; return; }
       sidoSel.innerHTML = `<option value="">${type === "silver" ? "전체 시·도" : "시·도 선택"}</option>` +
         regions.map((r) => `<option>${esc(r)}</option>`).join("");
     } catch (e) {
@@ -157,7 +160,7 @@
         ${VAC ? Vacancy.badge(state.vac.get(f.id), type) : ""}
         <div class="tags">${services(f).map((s) => `<span class="tag">${esc(s)}</span>`).join("")}</div>
         <div class="card-actions">
-          <label class="compare-check"><input type="checkbox" data-compare="${esc(f.id)}" ${inCompare ? "checked" : ""}/> 비교 담기</label>
+          ${CMP ? `<label class="compare-check"><input type="checkbox" data-compare="${esc(f.id)}" ${inCompare ? "checked" : ""}/> 비교 담기</label>` : "<span></span>"}
           <a class="btn btn-outline" href="${SH.detailUrl(f)}">상세 보기</a>
         </div>
       </article>`;
@@ -173,7 +176,7 @@
   // 유형 탭: 다른 유형 페이지로 같은 지역 그대로 이동해 결과 위치로 바로 내려가요
   function paintTabs() {
     const nav = $("#typeTabs");
-    if (!nav || SILVER) return;
+    if (!nav || !TABS) return;
     const q = areaQuery(state.searched);
     nav.hidden = false;
     nav.innerHTML = CARE.map((t) => {
@@ -330,7 +333,7 @@
         : await SH.facilitiesFor(t, "");
       return (picks.length ? pool.filter(inArea) : pool).filter((f) => kwMatch(f, k));
     };
-    if (SILVER) {
+    if (!TABS) {
       state.list = await find(type);
     } else {
       // 같은 지역 파일에 세 유형이 함께 있어서 추가로 내려받는 건 없어요
@@ -344,7 +347,7 @@
     const q = areaQuery(picks);
     history.replaceState(null, "", `${location.pathname}${q ? `?${q}` : ""}`);
     render();
-    const target = SILVER ? $("#resultBar") : $("#typeTabs");
+    const target = TABS ? $("#typeTabs") : $("#resultBar");
     if (scroll) target.scrollIntoView({ behavior: instant ? "auto" : "smooth", block: "start" });
   }
 
