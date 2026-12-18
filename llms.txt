@@ -9,6 +9,12 @@
 ## 찾기
 - [부모님 맞춤 찾기](https://mosuim.co.kr/match): 질문 7개로 맞는 돌봄 서비스·시설 후보·예상 본인부담 추천
 - [요양원 찾기](https://mosuim.co.kr/nursinghome): 장기요양등급 수급자가 입소해 생활하는 노인요양시설
+- [방문요양 안내](https://mosuim.co.kr/guide-homecare): 방문요양 서비스 내용, 1회 시간별 비용, 인지활동형·종일 방문요양, 등급별 월 한도액
+- [방문목욕 안내](https://mosuim.co.kr/guide-bath): 목욕 방법 3가지와 1회 비용, 주 1회 원칙
+- [방문간호 안내](https://mosuim.co.kr/guide-nurse): 방문간호지시서(유효 180일)·발급비용, 1회 비용, 한도 밖·본인부담 없는 이용
+- [주야간보호 안내](https://mosuim.co.kr/guide-daycare): 등급·시간별 하루 비용, 월 15일 이상 이용 시 한도 추가
+- [단기보호 안내](https://mosuim.co.kr/guide-short): 월 9일·연장 규칙, 가족휴가제, 등급별 하루 비용
+- [요양원 안내](https://mosuim.co.kr/guide-nursing): 입소 조건, 제공 서비스, 등급별 하루 비용·한 달 본인부담, 비급여
 - [복지용구 안내](https://mosuim.co.kr/welfare): 복지용구 구입·대여 품목, 연 한도액 160만 원·본인부담 15%, 이용 방법
 - [복지용구 대여 업체 찾기](https://mosuim.co.kr/welfare-search): 전국 복지용구사업소 찾기
 - [서비스로 센터 찾기](https://mosuim.co.kr/service): 방문요양·방문목욕·방문간호·주야간보호·단기보호·복지용구 중 원하는 서비스를 하는 센터 찾기

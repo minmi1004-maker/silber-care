@@ -1022,3 +1022,23 @@ body.lb-open { overflow: hidden; }
 .badge-bath { background: #eaf4f8; color: #22607a; }
 .badge-nurse { background: #f3eefa; color: #5b3f8f; }
 .badge-short { background: #f6f0e4; color: #7a5a1a; }
+
+/* ---------- 서비스 안내 페이지 (guide-*.html, scripts/build-guides.mjs) ---------- */
+.guide-chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin: 18px 0 0; max-width: 900px; }
+.guide-chips > div { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; }
+.guide-chips dt { color: var(--muted); font-size: 14px; margin: 0 0 2px; }
+.guide-chips dd { margin: 0; font-weight: 700; word-break: keep-all; }
+.guide-table td { text-align: right; white-space: nowrap; }
+.guide-table tbody th { white-space: normal; word-break: keep-all; }
+.guide-table-wide td { font-size: 15px; }
+@media (max-width: 600px) { .guide-table.guide-table-wide th, .guide-table.guide-table-wide td { padding: 8px 3px; font-size: 12px; letter-spacing: -0.3px; } .guide-table.guide-table-wide thead th { font-size: 12px; } .guide-table.guide-table-wide tbody th { width: 22%; } }
+.guide-nav { margin: 28px 0 0; }
+.guide-nav > strong { display: block; margin-bottom: 10px; }
+.guide-nav-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.guide-nav-list a, .guide-nav-list span { border: 1px solid var(--border); border-radius: 999px; padding: 8px 14px; background: var(--card); }
+.guide-nav-list a:hover { border-color: var(--primary); }
+.guide-nav-list .guide-nav-on { background: var(--primary); color: #fff; border-color: var(--primary); font-weight: 700; }
+.guide-link { font-size: 16px; white-space: nowrap; color: var(--primary); text-decoration: underline; text-underline-offset: 3px; }
+.guide-hub { margin-bottom: 8px; }
+.guide-table thead th { white-space: normal; word-break: keep-all; }
+@media (max-width: 600px) { .guide-table th, .guide-table td { padding: 9px 6px; font-size: 14px; } }
