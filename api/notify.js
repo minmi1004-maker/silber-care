@@ -7,7 +7,7 @@
 const crypto = require("crypto");
 const nodemailer = require("nodemailer");
 
-const SITE = "https://silber-care-theta.vercel.app";
+const SITE = "https://mosuim.co.kr";
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const oneLine = (s, n = 60) => String(s || "").replace(/[\r\n]+/g, " ").trim().slice(0, n);
 const same = (a, b) => {

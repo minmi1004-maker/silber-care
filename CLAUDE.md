@@ -253,8 +253,8 @@
 
 - 서비스 이름 변경 (2026-12-18 사용자 결정): "시니어 케어" → "부모곁" → 최종 **"모쉼"**(모심 + 쉼, 보이는 로고·머리말은 "모;쉼", 문장·메일·페이지 제목은 "모쉼"). 한 줄 문구 "부모님을 편안하게; 나도 쉴 수 있게;"(홈 메인 사진 위) (실버·시니어·케어는 설명하는 말이라 상표 등록이 어려워서). 화면·페이지 제목·약관·개인정보처리방침·알림 메일(api/notify.js) 글자를 모두 바꿈 (약관 내용은 그대로라 버전 유지).
   코드 밖에서 사용자가 바꿀 것: Supabase 인증 메일 양식·SMTP 보내는 이름, 카카오 앱 이름, 구글 OAuth 동의 화면 앱 이름. 상표 출원 전 키프리스 검색·변리사 검토 권장
-- 도메인 mosuim.co.kr (2026-12-18 사용자가 가비아에서 구매, Vercel 프로젝트에 mosuim.co.kr + www→mosuim.co.kr 308 연결 등록). 가비아 DNS: A @ 216.198.79.1 / A @ 64.29.17.1 / CNAME www da0088bd5fbdae4a.vercel-dns-017.com. — 가비아 DNS 관리에 아직 안 떠서 입력 대기 중.
-  연결되면 할 일: 링크·메일 주소(api/notify.js SITE 등)를 새 주소로, 옛 vercel.app 주소 → 새 주소 이동, Supabase Site URL·Redirect URLs, 카카오 JS SDK 도메인, 구글 OAuth에 새 주소 추가
+- 도메인 mosuim.co.kr (2026-12-18 사용자가 가비아에서 구매, Vercel 프로젝트에 mosuim.co.kr + www→mosuim.co.kr 308 연결 등록). 가비아 DNS: A @ 216.198.79.1 / A @ 64.29.17.1 / CNAME www da0088bd5fbdae4a.vercel-dns-017.com. — 2026-12-18 연결 확인(https 정상). 메일 링크(api/notify.js SITE)는 새 주소로 바꿈. DB notify_url(06 SQL)은 vercel.app 그대로 둠(옛 주소에서 /api 는 이동시키지 말 것 — pg_net 이 이동을 안 따라감).
+  남은 일: 사용자가 아래 설정을 마친 뒤 옛 vercel.app 주소 → 새 주소 이동(vercel.json redirects, host 조건, /api 제외), Supabase Site URL·Redirect URLs, 카카오 JS SDK 도메인, 구글 OAuth에 새 주소 추가
 - 메뉴 순서 (2026-12-14 사용자 결정): 실버타운은 비교 정보가 아직 적어서 맨 앞에서 뺌 → 상단 메뉴 맞춤 찾기·노인돌봄·간병·실버타운, 홈 칸도 실버타운을 맨 뒤로
 - 로고 (2026-12-14): 시안 3개 중 C안 선택, 글자 아래 부제는 넣지 않음. 모든 페이지에 파비콘·홈 화면 아이콘 연결
 
