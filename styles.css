@@ -970,3 +970,15 @@ body.lb-open { overflow: hidden; }
   .fh-map { height: 240px; }
 }
 .vac-auto { margin: 10px 0 0; }
+
+/* 홈 자주 묻는 질문 */
+.faq-list { display: grid; gap: 10px; }
+.faq-item { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 0 20px; }
+.faq-item summary { word-break: keep-all; cursor: pointer; list-style: none; padding: 18px 28px 18px 0; font-weight: 700; font-size: 17px; position: relative; }
+.faq-item summary::-webkit-details-marker { display: none; }
+.faq-item summary::after { content: "+"; position: absolute; right: 0; top: 50%; transform: translateY(-50%); font-size: 22px; font-weight: 400; color: var(--primary, #61412d); }
+.faq-item[open] summary::after { content: "−"; }
+.faq-item p, .faq-item ul { margin: 0 0 16px; line-height: 1.7; word-break: keep-all; }
+.faq-item ul { padding-left: 20px; margin-top: -6px; }
+.faq-item a { color: var(--primary, #61412d); font-weight: 700; white-space: nowrap; }
+.faq-updated { margin-top: 14px; font-size: 14px; }
