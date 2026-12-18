@@ -39,6 +39,7 @@ const SH = (() => {
       ["grade.html", "장기요양등급 안내"],
       ["apply.html", "장기요양 신청·대행 안내"],
       ["cost.html", "비용 계산기"],
+      ["service.html", "서비스로 찾기"],
       ["homecare.html", "방문요양"],
       ["daycare.html", "주야간보호센터"],
       ["nursinghome.html", "요양원"],

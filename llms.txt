@@ -9,6 +9,7 @@
 ## 찾기
 - [부모님 맞춤 찾기](https://mosuim.co.kr/match): 질문 7개로 맞는 돌봄 서비스·시설 후보·예상 본인부담 추천
 - [요양원 찾기](https://mosuim.co.kr/nursinghome): 장기요양등급 수급자가 입소해 생활하는 노인요양시설
+- [서비스로 센터 찾기](https://mosuim.co.kr/service): 방문요양·방문목욕·방문간호·주야간보호·단기보호·복지용구 중 원하는 서비스를 하는 센터 찾기
 - [방문요양 찾기](https://mosuim.co.kr/homecare): 요양보호사가 집으로 방문해 일상생활을 돕는 서비스
 - [주야간보호센터 찾기](https://mosuim.co.kr/daycare): 낮 동안 센터에서 돌봄을 받고 집으로 돌아오는 서비스
 - [실버타운 찾기](https://mosuim.co.kr/silvertown): 노인복지주택, 1인·부부 보증금·월 생활비 비교

@@ -985,3 +985,32 @@ body.lb-open { overflow: hidden; }
 .faq-sec { margin-top: 40px; margin-bottom: 48px; }
 .faq-sec h2.h2-sub { font-size: 24px; margin: 0 0 16px; }
 .faq-item .faq-q { display: inline; margin: 0; font-size: inherit; font-weight: inherit; line-height: inherit; }
+
+/* ---------- 서비스로 찾기 (service.html) ---------- */
+.svc-field { border: 0; padding: 0; margin: 0; min-width: 0; }
+.svc-field legend { font-weight: 700; padding: 0; margin-bottom: 10px; }
+.svc-field legend small { font-weight: 400; color: var(--muted); margin-left: 6px; font-size: 15px; }
+.svc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+.svc-opt {
+  display: flex; align-items: flex-start; gap: 10px; padding: 14px; cursor: pointer; user-select: none;
+  border: 1.5px solid var(--border); border-radius: 12px; background: var(--card); transition: border-color .15s, background .15s;
+}
+.svc-opt:hover { border-color: var(--primary); }
+.svc-opt input { width: 22px; height: 22px; margin: 2px 0 0; flex: none; accent-color: var(--primary); }
+.svc-icon { font-size: 24px; line-height: 1.1; }
+.svc-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.svc-text b { font-size: 17px; }
+.svc-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+.svc-text small { color: var(--muted); font-size: 14px; line-height: 1.45; word-break: keep-all; }
+.svc-text .svc-n { color: var(--primary-dark); font-weight: 700; }
+.svc-opt.on { border-color: var(--primary); background: var(--primary-soft); }
+.svc-opt.empty:not(.on) { opacity: .55; }
+.svc-nursing { margin: 10px 0 0; }
+.svc-area { display: flex; flex-wrap: wrap; gap: 12px 16px; border-top: 1px dashed var(--border); padding-top: 14px; }
+.svc-area .sido-field { flex: 1 1 220px; }
+@media (max-width: 760px) {
+  .svc-grid { gap: 8px; }
+  .svc-opt { padding: 10px 12px; }
+  .svc-icon { font-size: 20px; }
+}
+.tag.tag-on { background: var(--primary); color: #fff; font-weight: 700; }

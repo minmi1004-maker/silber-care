@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>서비스로 센터 찾기 - 모쉼</title>
+  <meta name="description" content="받고 싶은 장기요양 서비스(방문요양·방문목욕·방문간호·주야간보호·단기보호·복지용구)를 먼저 고르고, 그 서비스를 하는 우리 동네 센터를 찾아보세요." />
+  <link rel="canonical" href="https://mosuim.co.kr/service" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="모쉼" />
+  <meta property="og:title" content="서비스로 센터 찾기 - 모쉼" />
+  <meta property="og:description" content="받고 싶은 장기요양 서비스(방문요양·방문목욕·방문간호·주야간보호·단기보호·복지용구)를 먼저 고르고, 그 서비스를 하는 우리 동네 센터를 찾아보세요." />
+  <meta property="og:url" content="https://mosuim.co.kr/service" />
+  <meta property="og:image" content="https://mosuim.co.kr/img/og.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:locale" content="ko_KR" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="img/logo.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="img/logo-180.png" />
+  <link rel="stylesheet" href="styles.css" />
+  <script type="application/ld+json">
+  {"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://mosuim.co.kr/#org", "name": "모쉼", "alternateName": ["모;쉼", "mosuim"], "url": "https://mosuim.co.kr/", "logo": "https://mosuim.co.kr/img/logo-180.png", "description": "전국 요양원·방문요양·주야간보호센터·실버타운 찾기와 비교, 장기요양등급·비용 안내, 간병인 연결 서비스", "parentOrganization": {"@type": "Organization", "name": "브레인메디"}}, {"@type": "WebSite", "@id": "https://mosuim.co.kr/#site", "name": "모쉼", "url": "https://mosuim.co.kr/", "inLanguage": "ko-KR", "publisher": {"@id": "https://mosuim.co.kr/#org"}}, {"@type": "WebPage", "@id": "https://mosuim.co.kr/service#webpage", "url": "https://mosuim.co.kr/service", "name": "서비스로 센터 찾기 - 모쉼", "description": "받고 싶은 장기요양 서비스(방문요양·방문목욕·방문간호·주야간보호·단기보호·복지용구)를 먼저 고르고, 그 서비스를 하는 우리 동네 센터를 찾아보세요.", "inLanguage": "ko-KR", "isPartOf": {"@id": "https://mosuim.co.kr/#site"}, "publisher": {"@id": "https://mosuim.co.kr/#org"}, "dateModified": "2026-12-18", "mainEntity": {"@id": "https://mosuim.co.kr/service#faq"}}, {"@type": "FAQPage", "@id": "https://mosuim.co.kr/service#faq", "mainEntity": [{"@type": "Question", "name": "방문요양센터마다 할 수 있는 서비스가 다른가요?", "acceptedAnswer": {"@type": "Answer", "text": "네. 방문요양센터 중에는 방문목욕·방문간호·주야간보호를 함께 하는 곳도 있고, 방문요양만 하는 곳도 있어요. 여러 서비스를 고르면 고른 서비스를 모두 하는 센터만 보여 드려요."}}, {"@type": "Question", "name": "방문목욕은 어떤 서비스인가요?", "acceptedAnswer": {"@type": "Answer", "text": "목욕 장비를 갖춘 요양보호사가 집으로 찾아와 목욕을 도와 드리는 장기요양 재가 서비스예요. 장기요양 1~5등급이면 등급별 한 달 한도액 안에서 이용할 수 있어요."}}, {"@type": "Question", "name": "여기에 나오지 않는 센터도 있나요?", "acceptedAnswer": {"@type": "Answer", "text": "지금은 방문요양센터와 주야간보호센터가 함께 하는 서비스만 찾을 수 있어요. 방문목욕·방문간호·복지용구만 따로 하는 전문 기관은 아직 목록에 없어요."}}]}]}
+  </script>
+</head>
+<body data-type="service">
+  <header id="site-header"></header>
+
+  <main>
+    <section class="page-head">
+      <div class="container">
+        <p class="crumb"><a href="index.html">홈</a> › <a href="care.html">노인돌봄</a> › 서비스로 찾기</p>
+        <h1>서비스로 센터 찾기</h1>
+        <p class="page-intro">받고 싶은 서비스를 고르면, 그 서비스를 하는 센터만 찾아 드려요.</p>
+        <p class="intro-note">여러 개를 고르면 <b>고른 서비스를 모두 하는 곳</b>만 보여요. 예: 방문요양 + 방문목욕</p>
+      </div>
+    </section>
+
+    <section class="container section">
+      <form class="region-search svc-search" id="svcForm" aria-label="서비스와 지역 고르기" onsubmit="return false">
+        <fieldset class="svc-field">
+          <legend>1. 받고 싶은 서비스 <small>여러 개 고를 수 있어요</small></legend>
+          <div class="svc-grid" id="svcGrid"></div>
+          <p class="muted small svc-nursing">시설에 들어가 생활하실 거라면 → <a href="nursinghome.html">요양원 찾기</a></p>
+        </fieldset>
+        <div class="svc-area">
+          <label class="sido-field"><span>2. 시·도</span><select id="sidoSel"><option value="">불러오는 중…</option></select></label>
+          <label class="sido-field"><span>시·군·구</span><select id="sggSel" disabled><option value="">시·도를 먼저 골라 주세요</option></select></label>
+        </div>
+      </form>
+
+      <div class="result-bar" id="resultBar" hidden>
+        <strong id="count"></strong>
+        <label class="sort">정렬
+          <select id="sortSel">
+            <option value="grade" selected>평가등급 높은 순</option>
+            <option value="name">이름순</option>
+            <option value="vacancy">빈자리 있는 곳 먼저</option>
+          </select>
+        </label>
+      </div>
+      <div id="results"></div>
+      <div class="more-wrap"><button class="btn btn-outline" id="moreBtn" type="button" hidden>더 보기</button></div>
+    </section>
+    <section class="container faq-sec">
+      <h2 class="h2-sub" id="faq">자주 묻는 질문</h2>
+      <div class="faq-list">
+          <details class="faq-item">
+            <summary><h3 class="faq-q">방문요양센터마다 할 수 있는 서비스가 다른가요?</h3></summary>
+            <p>네. 방문요양센터 중에는 방문목욕·방문간호·주야간보호를 함께 하는 곳도 있고, 방문요양만 하는 곳도 있어요. 여러 서비스를 고르면 고른 서비스를 모두 하는 센터만 보여 드려요.</p>
+          </details>
+          <details class="faq-item">
+            <summary><h3 class="faq-q">방문목욕은 어떤 서비스인가요?</h3></summary>
+            <p>목욕 장비를 갖춘 요양보호사가 집으로 찾아와 목욕을 도와 드리는 장기요양 재가 서비스예요. 장기요양 1~5등급이면 등급별 한 달 한도액 안에서 이용할 수 있어요.</p>
+          </details>
+          <details class="faq-item">
+            <summary><h3 class="faq-q">여기에 나오지 않는 센터도 있나요?</h3></summary>
+            <p>지금은 방문요양센터와 주야간보호센터가 함께 하는 서비스만 찾을 수 있어요. 방문목욕·방문간호·복지용구만 따로 하는 전문 기관은 아직 목록에 없어요.</p>
+          </details>
+      </div>
+      <p class="faq-updated muted">내용 확인: <time datetime="2026-12-18">2026년 12월 18일</time> · 모쉼 운영팀(브레인메디)</p>
+    </section>
+  </main>
+
+  <footer id="site-footer"></footer>
+  <script src="config.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/vacancy.js"></script>
+  <script src="js/service.js"></script>
+</body>
+</html>
