@@ -1,4 +1,4 @@
-// 부모님 맞춤 돌봄 찾기 (match.html): 질문 7개 → 규칙으로 추천 서비스 + 지역 시설 후보
+// 부모님 맞춤 돌봄 찾기 (match.html): 질문 7개 → 규칙으로 "받을 수 있는 서비스" 카드(추천 표시, 등급상 안 되는 건 관련 있을 때만 흐리게 + 이유) → 카드를 누르면 그 서비스를 하는 지역 업체
 // 답은 주소(?sido=&sgg=&grade=...)에 담겨서 새로 고침·공유해도 같은 결과가 나와요.
 // 추천 규칙은 recommend() 한 곳에 모여 있어요. 나중에 상담 데이터가 쌓이면 이 부분을 바꾸면 돼요.
 (async () => {
@@ -8,9 +8,26 @@
   const R = window.LTC_RATES;
   const AFTER_LOGIN = "sh-match-consult"; // 로그인하고 돌아오면 상담 신청 칸을 다시 열어요
 
-  const PAGE = { silver: "silvertown.html", homecare: "homecare.html", daycare: "daycare.html", nursing: "nursinghome.html" };
-  const NAME = { silver: "실버타운", homecare: "방문요양", daycare: "주야간보호센터", nursing: "요양원" };
-  const ICON = { silver: "🏡", homecare: "🏠", daycare: "🚐", nursing: "🛏️" };
+  const PAGE = { silver: "silvertown.html", homecare: "homecare.html", daycare: "daycare.html", nursing: "nursinghome.html", welfare: "welfare-search.html" };
+  const NAME = { silver: "실버타운", homecare: "방문요양", daycare: "주야간보호센터", nursing: "요양원", bath: "방문목욕", nurse: "방문간호", short: "단기보호", welfare: "복지용구" };
+  const ICON = { silver: "🏡", homecare: "🏠", daycare: "🚐", nursing: "🛏️", bath: "🛁", nurse: "🩺", short: "🛌", welfare: "🦯" };
+  const GUIDE = { silver: "silvertown.html", homecare: "guide-homecare.html", daycare: "guide-daycare.html", nursing: "guide-nursing.html", bath: "guide-bath.html", nurse: "guide-nurse.html", short: "guide-short.html", welfare: "welfare.html" };
+  const DESC = {
+    silver: "식사·생활 서비스가 있는 노인 주거 시설이에요.",
+    homecare: "요양보호사가 집으로 와서 식사·씻기·집안일을 도와요.",
+    daycare: "낮 동안 센터에서 식사·돌봄·프로그램을 받고 집으로 돌아와요.",
+    nursing: "시설에 입소해 24시간 돌봄을 받아요.",
+    bath: "요양보호사 2명이 집으로 와서 목욕을 도와요.",
+    nurse: "간호사 등이 집으로 와서 간호·건강관리를 해요.",
+    short: "며칠 동안 기관에 머물며 돌봄을 받아요.",
+    welfare: "지팡이·휠체어·침대 같은 용품을 15%만 내고 사거나 빌려요.",
+  };
+  // 방문목욕·방문간호·단기보호는 "서비스로 찾기"와 같은 방법으로: 그 서비스를 하는 기관(기관번호 11자리로 합침)
+  const TAG = { bath: "방문목욕", nurse: "방문간호", short: "단기보호" };
+  const PREF = { bath: ["bath", "homecare", "daycare", "short"], nurse: ["nurse", "homecare", "daycare", "short"], short: ["short", "daycare", "homecare", "bath", "nurse"] };
+  const CAN_COMPARE = ["silver", "homecare", "daycare", "nursing"];
+  // "어떤 도움이 필요하세요?" 답 → 함께 추천할 서비스
+  const NEED_SVC = { bath: "bath", nurse: "nurse", short: "short", equip: "welfare" };
 
   // ---------- 질문 ----------
   const Q = [
@@ -20,7 +37,9 @@
     { key: "mob", title: "평소에 어떻게 움직이세요?", opts: [
       ["walk", "혼자 걸어요", "독립 보행"], ["aid", "지팡이·보행기가 필요해요", "보행 보조"], ["wheel", "휠체어를 타요", ""], ["bed", "대부분 누워 지내요", "와상"]] },
     { key: "needs", title: "어떤 도움이 필요하세요?", sub: "해당하는 것을 모두 골라 주세요.", multi: true, opts: [
-      ["meal", "식사", "차리기·먹기"], ["move", "이동", "걷기·옮겨 앉기"], ["cog", "인지활동", "기억력·치매 돌봄"], ["daily", "일상생활", "씻기·옷 입기·화장실"], ["few", "아직 혼자 잘 지내요", ""]] },
+      ["meal", "식사", "차리기·먹기"], ["move", "이동", "걷기·옮겨 앉기"], ["cog", "인지활동", "기억력·치매 돌봄"], ["daily", "일상생활", "씻기·옷 입기·화장실"],
+      ["bath", "목욕", "집에서 목욕시켜 드리기 힘들어요"], ["nurse", "간호", "상처 소독·약·건강 관리"], ["short", "며칠 맡기기", "가족이 잠시 돌보기 어려워요"], ["equip", "용품", "휠체어·침대·보행기 등"],
+      ["few", "아직 혼자 잘 지내요", ""]] },
     { key: "budget", title: "한 달에 생각하는 비용은 얼마인가요?", sub: "식비 등을 포함해 가족이 내는 돈 기준이에요.", opts: [
       ["50", "50만 원 이하"], ["100", "100만 원 이하"], ["200", "200만 원 이하"], ["300", "300만 원 이하"], ["any", "상관없어요"]] },
     { key: "when", title: "언제부터 이용하고 싶으세요?", opts: [
@@ -152,13 +171,14 @@
     } else if (g === "cog") {
       main = "daycare";
       why.push("인지지원등급은 주야간보호센터의 인지활동 프로그램을 이용할 수 있어요.");
-      if (a.life === "facility" || a.life === "home") notes.push("인지지원등급은 요양원·방문요양은 이용할 수 없어요.");
+      if (a.life === "facility") alts.push("nursing");
+      if (a.life === "home") alts.push("homecare");
     } else {
       const high = g === "1" || g === "2";
       if (a.life === "facility") {
         main = "nursing";
         why.push("시설 입소를 원하셔서 24시간 돌봄을 받는 요양원을 추천해요.");
-        if (!high) { notes.push("3~5등급은 등급판정위원회에서 시설급여가 필요하다고 인정받아야 요양원에 들어갈 수 있어요."); alts.push("daycare", "homecare"); }
+        if (!high) alts.push("daycare", "homecare");
         else alts.push("homecare");
       } else if (a.life === "home") {
         main = "homecare";
@@ -176,7 +196,7 @@
           alts.push("homecare");
         }
       } else {
-        if (heavy) { main = "nursing"; why.push("돌봄이 많이 필요하신 상태라 24시간 돌봄을 받는 요양원을 추천해요."); alts.push("homecare"); if (!high) notes.push("3~5등급은 등급판정위원회에서 시설급여가 필요하다고 인정받아야 요양원에 들어갈 수 있어요."); }
+        if (heavy) { main = "nursing"; why.push("돌봄이 많이 필요하신 상태라 24시간 돌봄을 받는 요양원을 추천해요."); alts.push("homecare"); }
         else if (n.includes("cog") || mob === "walk" || mob === "aid") { main = "daycare"; why.push(n.includes("cog") ? "기억력·치매 돌봄이 필요하셔서 인지활동 프로그램이 있는 주야간보호센터를 추천해요." : "걸으실 수 있어 낮 동안 센터에서 돌봄과 프로그램을 받는 주야간보호센터를 추천해요."); alts.push("homecare"); }
         else { main = "homecare"; why.push("집에서 필요한 도움을 받는 방문요양을 추천해요."); alts.push("daycare"); }
       }
@@ -196,31 +216,98 @@
     return { main, alts, apply, why, notes, cost };
   }
 
+  // ---------- 받을 수 있는 서비스 목록 ----------
+  // 등급 때문에 이용할 수 없으면 이유(문자열), 이용할 수 있으면 "" (서비스별 이용 등급: 장기요양급여 제공기준 고시 제2조)
+  function blockReason(t, g) {
+    if (g !== "cog") return "";
+    if (t === "nursing") return "요양원은 1·2등급부터 들어갈 수 있어요. 3~5등급은 등급판정위원회에서 시설 돌봄이 필요하다고 인정받아야 하고, 인지지원등급은 입소할 수 없어요.";
+    if (t === "homecare") return "방문요양은 1~5등급부터 이용할 수 있어요(5등급은 치매 어르신의 인지활동형). 인지지원등급은 가족휴가제 종일 방문요양(1년 12일 안)만 이용할 수 있어요.";
+    if (t === "bath" || t === "nurse") return `${NAME[t]}은 장기요양 1~5등급부터 이용할 수 있어요.`;
+    return "";
+  }
+  // 이용할 수 있지만 알아 둘 점
+  function cardNote(t, g) {
+    if (t === "nursing" && /^[3-5]$/.test(g)) return "3~5등급은 등급판정위원회에서 시설 돌봄이 필요하다고 인정받아야 들어갈 수 있어요.";
+    if (t === "homecare" && g === "5") return "5등급은 치매가 있는 어르신의 인지활동형 방문요양 위주로 이용해요.";
+    if (t === "short" && g === "cog") return "인지지원등급은 가족휴가제(1년 12일 안)로 이용할 수 있어요.";
+    if (t === "nurse") return "의사의 방문간호지시서가 필요해요.";
+    if (g === "none" && t !== "silver") return "장기요양등급을 받은 뒤 이용할 수 있어요.";
+    return "";
+  }
+  function serviceList(r, a) {
+    const list = [];
+    const add = (t, why) => { if (!list.some((x) => x.t === t)) list.push({ t, why }); };
+    add(r.main, r.why[r.why.length - 1]);
+    const needWhy = {
+      bath: "목욕이 힘드시다고 하셔서, 요양보호사 2명이 집으로 와서 목욕을 돕는 방문목욕도 추천해요.",
+      nurse: "간호가 필요하시다고 하셔서, 간호사 등이 집으로 오는 방문간호도 추천해요.",
+      short: "며칠 맡길 곳이 필요하시다고 하셔서, 기관에 머무는 단기보호도 추천해요.",
+      equip: "필요한 용품은 복지용구로 1년 160만 원 한도 안에서 15%만 내고 사거나 빌릴 수 있어요.",
+    };
+    for (const n of a.needs) if (NEED_SVC[n]) add(NEED_SVC[n], needWhy[n]);
+    for (const t of r.alts) add(t, DESC[t]);
+    if (["aid", "wheel", "bed"].includes(a.mob) && r.main !== "silver") add("welfare", "지팡이·보행기·휠체어·침대 같은 용품은 복지용구로 15%만 내고 사거나 빌릴 수 있어요.");
+    return list.map((x) => ({ ...x, block: blockReason(x.t, a.grade), note: cardNote(x.t, a.grade) }));
+  }
+
   // ---------- 결과 ----------
-  async function candidates(type) {
-    let list = await SH.facilitiesFor(type, ans.sido);
+  async function itemsFor(t) {
+    if (!TAG[t]) return SH.facilitiesFor(t, ans.sido);
+    const lists = await Promise.all(["homecare", "daycare", "bath", "nurse", "short"].map((k) => SH.facilitiesFor(k, ans.sido)));
+    const map = new Map();
+    for (const f of lists.flat()) {
+      if (f.type !== t && !(f.tags || []).includes(TAG[t])) continue;
+      const code = f.id.slice(0, 11), cur = map.get(code);
+      if (!cur || PREF[t].indexOf(f.type) < PREF[t].indexOf(cur.type)) map.set(code, f);
+    }
+    return [...map.values()];
+  }
+
+  const vacCache = {};
+  const vacFor = (type) => {
+    if (!window.Vacancy || !Vacancy.KIND[type]) return Promise.resolve(new Map());
+    return (vacCache[type] ||= Vacancy.load(type).catch(() => new Map()));
+  };
+
+  const candCache = {};
+  function candidates(type) { return (candCache[type] ||= findCandidates(type)); }
+  async function findCandidates(type) {
+    let list = await itemsFor(type);
     let wide = false;
     if (ans.sgg) {
       const near = list.filter((f) => f.district === ans.sgg);
       if (near.length) list = near; else wide = true;
     }
-    const vac = window.Vacancy ? await Vacancy.load(type).catch(() => new Map()) : new Map();
+    const kinds = [...new Set(list.map((f) => f.type))];
+    const vac = new Map((await Promise.all(kinds.map(vacFor))).flatMap((m) => [...m]));
     const full = (f) => { const v = vac.get(f.id); return v && Vacancy.freshness(v) === "ok" && v.status === "full"; };
-    const open = (f) => Vacancy.isOpen(vac.get(f.id));
+    const open = (f) => (window.Vacancy ? Vacancy.isOpen(vac.get(f.id)) : false);
     const fit = list.filter((f) => !full(f));
     fit.sort((x, y) => (open(y) - open(x)) || (SH.gradeRank(x) - SH.gradeRank(y)) || ((y.plans ? 1 : 0) - (x.plans ? 1 : 0)) || x.name.localeCompare(y.name, "ko"));
     return { all: list.length, fit, openN: fit.filter(open).length, vac, wide };
   }
 
   const areaText = () => `${ans.sido}${ans.sgg ? ` ${ans.sgg}` : ""}`;
-  const listUrl = (type, wide) => `${PAGE[type]}?area=${encodeURIComponent(ans.sgg && !wide ? `${ans.sido} ${ans.sgg}` : ans.sido)}`;
+  function listUrl(type, wide) {
+    if (TAG[type]) return `service.html?svc=${type}&sido=${encodeURIComponent(ans.sido)}${ans.sgg && !wide ? `&sgg=${encodeURIComponent(ans.sgg)}` : ""}`;
+    return `${PAGE[type]}?area=${encodeURIComponent(ans.sgg && !wide ? `${ans.sido} ${ans.sgg}` : ans.sido)}`;
+  }
+  function costText(t, r) {
+    const g = ans.grade;
+    if (!R || !(/^[1-5]$/.test(g) || g === "cog")) return "";
+    if (t === "nursing" && /^[1-5]$/.test(g)) return `급여 본인부담(30일, 일반 20%) <b>약 ${Math.round(R.nursingDay[g] * 30 * R.copay.normal.facility / 10000).toLocaleString("ko-KR")}만 원</b> + 식비 등 비급여 · <a href="cost.html?kind=facility&grade=${g}">자세히 계산</a>`;
+    if (["homecare", "daycare", "bath", "nurse", "short"].includes(t)) return `재가 서비스를 합쳐 한 달 한도액 ${R.homeLimit[g].toLocaleString("ko-KR")}원 안에서 15%를 내요 (한도를 다 쓰면 <b>약 ${Math.round(R.homeLimit[g] * R.copay.normal.home / 10000).toLocaleString("ko-KR")}만 원</b>) · <a href="cost.html?kind=home&grade=${g}">자세히 계산</a>`;
+    if (t === "welfare") return `1년 160만 원 한도, 일반 본인부담 15% (한도를 다 쓰면 <b>24만 원</b>)`;
+    return "";
+  }
 
   async function result() {
-    box.innerHTML = `<p class="muted">부모님께 맞는 곳을 찾는 중…</p>`;
+    box.innerHTML = `<p class="muted">부모님께 맞는 서비스를 찾는 중…</p>`;
     const r = recommend(ans);
-    const c = await candidates(r.main);
-    const top = c.fit.slice(0, 6);
-    const altCounts = await Promise.all(r.alts.map(async (t) => [t, (await candidates(t)).fit.length]));
+    const svcs = serviceList(r, ans);
+    const ok = svcs.filter((x) => !x.block), blocked = svcs.filter((x) => x.block);
+    const counts = Object.fromEntries(await Promise.all(ok.map(async (x) => [x.t, (await candidates(x.t)).fit.length])));
+    let pick = ok.some((x) => x.t === p.get("pick")) ? p.get("pick") : ok[0]?.t;
     const summary = [
       ["지역", areaText()], ["등급", Q[1].opts.find((o) => o[0] === ans.grade)?.[1]], ["거동", Q[2].opts.find((o) => o[0] === ans.mob)?.[1]],
       ["필요한 도움", ans.needs.map((v) => Q[3].opts.find((o) => o[0] === v)?.[1]).join(", ")],
@@ -228,53 +315,83 @@
     ];
     box.innerHTML = `
       <div class="mr">
-        <p class="mr-lead">부모님께 적합한 돌봄 서비스를 확인해 보세요.</p>
+        <p class="mr-lead">부모님이 받을 수 있는 서비스예요.</p>
         ${r.apply ? `<div class="mr-apply"><b>📝 먼저 장기요양등급을 신청하세요</b><span>국민건강보험공단에 신청하면 방문조사 후 등급이 나와요(보통 30일 안).</span><a class="btn btn-primary" href="apply.html">신청 방법 보기</a></div>` : ""}
-        <div class="mr-card">
-          <dl class="mr-dl">
-            <div><dt>추천 서비스</dt><dd class="mr-main">${ICON[r.main]} ${NAME[r.main]}</dd></div>
-            <div><dt>희망 지역</dt><dd>${esc(areaText())}${c.wide ? ` <small class="muted">(${esc(ans.sgg)}에는 없어서 ${esc(ans.sido)} 전체)</small>` : ""}</dd></div>
-            <div><dt>이용 조건에 맞는 시설</dt><dd><b class="mr-n">${c.fit.length.toLocaleString("ko-KR")}곳</b>${c.openN ? ` <span class="vbadge vb-open">빈자리 확인 ${c.openN}곳</span>` : ""}</dd></div>
-            ${r.cost ? `<div><dt>예상 비용</dt><dd>${esc(r.cost.label)} <b>약 ${Math.round(r.cost.own / 10000).toLocaleString("ko-KR")}만 원</b><small class="muted"> + 식비 등 비급여 · <a href="cost.html?kind=${r.cost.kind}&grade=${ans.grade}">자세히 계산</a></small></dd></div>` : ""}
-          </dl>
-          <ul class="mr-why">${r.why.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>
-          <div class="mr-btns">
-            <button class="btn btn-primary btn-lg" type="button" id="mrCompare" ${top.length < 2 ? "disabled" : ""}>추천 시설 비교하기</button>
-            <button class="btn btn-outline btn-lg" type="button" id="mrConsult">💬 상담 신청하기</button>
-          </div>
-          <p class="mr-small"><a href="${listUrl(r.main, c.wide)}">${esc(NAME[r.main])} ${c.fit.length.toLocaleString("ko-KR")}곳 모두 보기 ›</a></p>
-        </div>
+        <p class="muted small">서비스를 누르면 ${esc(areaText())}에서 그 서비스를 하는 곳이 아래에 나와요.</p>
+        <div class="mr-svcs" role="tablist">${ok.map((x) => `
+          <button type="button" class="mr-svc" role="tab" data-t="${x.t}" aria-selected="${x.t === pick}">
+            <span class="mr-svc-head"><span class="mr-svc-icon" aria-hidden="true">${ICON[x.t]}</span><b>${NAME[x.t]}</b>${x.t === r.main ? `<span class="mr-best">추천</span>` : ""}</span>
+            <span class="mr-svc-why">${esc(x.why)}</span>
+            <span class="mr-svc-n">${esc(areaText())} ${(counts[x.t] || 0).toLocaleString("ko-KR")}곳 ›</span>
+          </button>`).join("")}</div>
+        <div id="mrPanel" class="mr-card" role="tabpanel"></div>
+        ${blocked.length ? `<h2 class="section-title">지금 등급으로는 이용할 수 없어요</h2>
+          <div class="mr-svcs">${blocked.map((x) => `
+            <div class="mr-svc mr-svc-off">
+              <span class="mr-svc-head"><span class="mr-svc-icon" aria-hidden="true">${ICON[x.t]}</span><b>${NAME[x.t]}</b><span class="mr-no">이용 불가</span></span>
+              <span class="mr-svc-why">${esc(x.block)}</span>
+              <span class="mr-svc-links"><a href="${GUIDE[x.t]}">자세히 알아보기 ›</a> <a href="apply.html">등급 신청·변경 안내 ›</a></span>
+              <span class="muted small">어르신 상태가 나빠지셨다면 등급을 다시 받을(변경 신청) 수 있어요.</span>
+            </div>`).join("")}</div>` : ""}
         ${r.notes.length ? `<div class="info-box"><strong>알아 두세요</strong><ul>${r.notes.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
+        <p class="muted small">여러 서비스를 함께 하는 곳을 찾으려면 <a href="service.html?sido=${encodeURIComponent(ans.sido)}${ans.sgg ? `&sgg=${encodeURIComponent(ans.sgg)}` : ""}">서비스로 찾기 ›</a></p>
         <div id="mrConsultBox" hidden></div>
-        <h2 class="section-title">추천 시설 후보</h2>
-        <p class="muted small">빈자리가 확인된 곳 → 공단 평가 등급이 좋은 곳 순서예요. "마감"으로 확인된 곳은 뺐어요.</p>
-        ${top.length ? `<div class="mr-list">${top.map((f) => `
-          <a class="mr-fac" href="${SH.detailUrl(f)}">
-            <b>${esc(f.name)}</b>
-            <span class="muted small">${esc(f.district || f.region)}${f.grade ? ` · 평가 ${esc(f.grade)}등급` : ""}</span>
-            ${window.Vacancy ? Vacancy.badge(c.vac.get(f.id), r.main) : ""}
-          </a>`).join("")}</div>` : `<p class="muted">이 지역에서 찾지 못했어요. 지역을 넓혀 다시 찾아보세요.</p>`}
-        ${altCounts.some(([, n]) => n) ? `<h2 class="section-title">이런 서비스도 함께 살펴보세요</h2>
-          <div class="mr-alts">${altCounts.filter(([, n]) => n).map(([t, n]) => `<a class="mr-alt" href="${listUrl(t)}">${ICON[t]} <b>${NAME[t]}</b> <span class="muted">${n.toLocaleString("ko-KR")}곳 ›</span></a>`).join("")}</div>` : ""}
         <details class="mr-sum"><summary>내가 고른 답</summary><dl>${summary.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v || "-")}</dd></div>`).join("")}</dl></details>
         <p class="mr-again"><button class="btn btn-outline" type="button" id="mrRestart">처음부터 다시</button>
           <button class="btn btn-ghost" type="button" id="mrEdit">답 고치기</button></p>
         <p class="muted small">이 추천은 고른 답을 바탕으로 한 참고 정보예요. 실제 이용 가능 여부와 비용은 시설·공단에 확인하세요.</p>
       </div>`;
 
-    $("#mrCompare").onclick = () => {
-      SH.setCompareItems(r.main, top.slice(0, SH.COMPARE_MAX));
-      location.href = `${listUrl(r.main, c.wide)}&compare=1`;
-    };
-    $("#mrConsult").onclick = () => consult(r);
-    if (sessionStorage.getItem(AFTER_LOGIN)) { sessionStorage.removeItem(AFTER_LOGIN); consult(r); }
+    async function showPanel(t) {
+      pick = t;
+      box.querySelectorAll(".mr-svc[data-t]").forEach((b) => b.setAttribute("aria-selected", b.dataset.t === t));
+      const q = new URLSearchParams(location.search); q.set("pick", t); history.replaceState(null, "", `${location.pathname}?${q}`);
+      const x = ok.find((s) => s.t === t);
+      const panel = $("#mrPanel");
+      panel.innerHTML = `<p class="muted">찾는 중…</p>`;
+      const c = await candidates(t);
+      if (pick !== t) return;
+      const top = c.fit.slice(0, 6);
+      const cost = costText(t, r);
+      const hasVac = Boolean(window.Vacancy && Vacancy.KIND[t]);
+      panel.innerHTML = `
+        <h2 class="mr-panel-title">${ICON[t]} ${NAME[t]} <a class="guide-link" href="${GUIDE[t]}">${t === "silver" ? "실버타운 보기" : "자세히 알아보기"} ›</a></h2>
+        <dl class="mr-dl">
+          <div><dt>지역</dt><dd>${esc(areaText())}${c.wide ? ` <small class="muted">(${esc(ans.sgg)}에는 없어서 ${esc(ans.sido)} 전체)</small>` : ""}</dd></div>
+          <div><dt>이용할 수 있는 곳</dt><dd><b class="mr-n">${c.fit.length.toLocaleString("ko-KR")}곳</b>${hasVac && c.openN ? ` <span class="vbadge vb-open">빈자리 확인 ${c.openN}곳</span>` : ""}</dd></div>
+          ${cost ? `<div><dt>예상 비용</dt><dd>${cost}</dd></div>` : ""}
+        </dl>
+        ${x.note ? `<p class="mr-note">ℹ️ ${esc(x.note)}</p>` : ""}
+        ${t === r.main && r.why.length > 1 ? `<ul class="mr-why">${r.why.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>` : ""}
+        <p class="muted small">${hasVac ? `빈자리가 확인된 곳 → 공단 평가 등급이 좋은 곳 순서예요. "마감"으로 확인된 곳은 뺐어요.` : "공단 평가 등급이 좋은 곳 순서예요."}</p>
+        ${top.length ? `<div class="mr-list">${top.map((f) => `
+          <a class="mr-fac" href="${SH.detailUrl(f)}">
+            <b>${esc(f.name)}</b>
+            <span class="muted small">${esc(f.district || f.region)}${f.grade ? ` · 평가 ${esc(f.grade)}등급` : ""}</span>
+            ${hasVac && f.type === t ? Vacancy.badge(c.vac.get(f.id), f.type) : ""}
+          </a>`).join("")}</div>` : `<p class="muted">이 지역에서 찾지 못했어요. 지역을 넓혀 다시 찾아보세요.</p>`}
+        <div class="mr-btns">
+          ${CAN_COMPARE.includes(t) ? `<button class="btn btn-primary btn-lg" type="button" id="mrCompare" ${top.length < 2 ? "disabled" : ""}>이 곳들 비교하기</button>` : `<a class="btn btn-primary btn-lg" href="${listUrl(t, c.wide)}">${c.fit.length.toLocaleString("ko-KR")}곳 모두 보기</a>`}
+          <button class="btn btn-outline btn-lg" type="button" id="mrConsult">💬 상담 신청하기</button>
+        </div>
+        ${CAN_COMPARE.includes(t) ? `<p class="mr-small"><a href="${listUrl(t, c.wide)}">${esc(NAME[t])} ${c.fit.length.toLocaleString("ko-KR")}곳 모두 보기 ›</a></p>` : ""}`;
+      $("#mrCompare")?.addEventListener("click", () => {
+        SH.setCompareItems(t, top.slice(0, SH.COMPARE_MAX));
+        location.href = `${listUrl(t, c.wide)}&compare=1`;
+      });
+      $("#mrConsult").onclick = () => consult(r, svcs);
+    }
+    box.querySelectorAll(".mr-svc[data-t]").forEach((b) => { b.onclick = async () => { await showPanel(b.dataset.t); $("#mrPanel").scrollIntoView({ behavior: "smooth", block: "start" }); }; });
+    if (pick) await showPanel(pick);
+    else $("#mrPanel").innerHTML = `<p class="muted">이 지역에서 이용할 수 있는 서비스를 찾지 못했어요.</p>`;
+    if (sessionStorage.getItem(AFTER_LOGIN)) { sessionStorage.removeItem(AFTER_LOGIN); consult(r, svcs); }
     $("#mrRestart").onclick = () => { for (const k of Object.keys(ans)) ans[k] = Array.isArray(ans[k]) ? [] : ""; step = 0; history.replaceState(null, "", location.pathname); ask(); };
     $("#mrEdit").onclick = () => { step = 0; ask(); };
     box.scrollIntoView({ block: "start" });
   }
 
   // ---------- 상담 신청: 모쉼 상담팀에게 문의로 보내요 (관리자가 답변) ----------
-  async function consult(r) {
+  async function consult(r, svcs = []) {
     const el = $("#mrConsultBox");
     el.hidden = false;
     el.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -284,7 +401,7 @@
       el.querySelectorAll("[data-oauth]").forEach((b) => b.addEventListener("click", () => sessionStorage.setItem(AFTER_LOGIN, "1"), { capture: true }));
       return;
     }
-    const memo = `[맞춤 찾기 상담] 추천: ${NAME[r.main]}${r.apply ? " (등급 신청 먼저)" : ""}\n` +
+    const memo = `[맞춤 찾기 상담] 추천: ${NAME[r.main]}${r.apply ? " (등급 신청 먼저)" : ""}${svcs.length > 1 ? ` · 함께 본 서비스: ${svcs.filter((x) => x.t !== r.main).map((x) => NAME[x.t] + (x.block ? "(이용 불가)" : "")).join(", ")}` : ""}\n` +
       `지역 ${areaText()} · 등급 ${Q[1].opts.find((o) => o[0] === ans.grade)?.[1]} · 거동 ${Q[2].opts.find((o) => o[0] === ans.mob)?.[1]}\n` +
       `필요한 도움 ${ans.needs.map((v) => Q[3].opts.find((o) => o[0] === v)?.[1]).join(", ")} · 비용 ${Q[4].opts.find((o) => o[0] === ans.budget)?.[1]} · 시기 ${Q[5].opts.find((o) => o[0] === ans.when)?.[1]} · 생활 ${Q[6].opts.find((o) => o[0] === ans.life)?.[1]}`;
     el.innerHTML = `

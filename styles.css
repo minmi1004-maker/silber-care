@@ -1042,3 +1042,24 @@ body.lb-open { overflow: hidden; }
 .guide-hub { margin-bottom: 8px; }
 .guide-table thead th { white-space: normal; word-break: keep-all; }
 @media (max-width: 600px) { .guide-table th, .guide-table td { padding: 9px 6px; font-size: 14px; } }
+/* 맞춤 찾기 결과: 받을 수 있는 서비스 카드 */
+.mr-svcs { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; margin: 10px 0 14px; }
+.mr-svc { font: inherit; text-align: left; display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; background: var(--card); color: var(--text);
+  border: 1.5px solid var(--border); border-radius: 12px; cursor: pointer; min-width: 0; }
+.mr-svc:hover { border-color: var(--primary); }
+.mr-svc[aria-selected="true"] { border: 2px solid var(--primary); background: var(--primary-soft); box-shadow: 0 4px 14px rgba(56,39,30,.08); }
+.mr-svc-head { display: flex; align-items: center; gap: 8px; font-size: 19px; }
+.mr-svc-icon { font-size: 24px; }
+.mr-best { margin-left: auto; background: var(--accent); color: #fff; font-size: 13px; font-weight: 800; padding: 3px 10px; border-radius: 99px; }
+.mr-no { margin-left: auto; background: var(--soft); color: var(--muted); font-size: 13px; font-weight: 700; padding: 3px 10px; border-radius: 99px; }
+.mr-svc-why { color: var(--muted); font-size: 15px; line-height: 1.45; }
+.mr-svc-n { color: var(--primary); font-weight: 700; font-size: 15px; margin-top: auto; }
+.mr-svc-off { cursor: default; background: var(--soft); border-style: dashed; }
+.mr-svc-off .mr-svc-head b { color: var(--muted); }
+.mr-svc-off:hover { border-color: var(--border); }
+.mr-svc-links { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 15px; }
+.mr-svc-links a { color: var(--primary); text-decoration: underline; text-underline-offset: 3px; }
+.mr-panel-title { font-size: 22px; margin: 0 0 6px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
+.mr-note { margin: 12px 0 0; padding: 10px 14px; background: var(--soft); border-radius: 10px; }
+#mrPanel .mr-list { margin-top: 10px; }
+@media (max-width: 600px) { .mr-svcs { grid-template-columns: 1fr; } }
