@@ -1,0 +1,13 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /mypage
+Disallow: /inquiries
+Disallow: /partner$
+Disallow: /partner.html
+Disallow: /care-request
+Disallow: /care-jobs
+Disallow: /unsubscribe
+Disallow: /api/
+
+Sitemap: https://mosuim.co.kr/sitemap.xml

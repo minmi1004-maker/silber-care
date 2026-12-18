@@ -29,6 +29,7 @@
   const programText = D?.programs?.length ? D.programs.slice(0, 12).join(", ") + (D.programs.length > 12 ? ` 외 ${D.programs.length - 12}개` : "") : null;
   const mealText = D?.meal ? `식사재료비 ${D.meal}` : null;
   document.title = `${f.name} - ${T.label} - 모쉼`;
+  setSeo(f, T, id, region);
   const listUrl = `${T.page}?area=${encodeURIComponent(f.district ? `${f.region} ${f.district}` : f.region)}`;
   const directions = `https://map.kakao.com/?eName=${encodeURIComponent(f.address || `${f.region} ${f.district} ${f.name}`)}`;
 
@@ -559,3 +560,35 @@
     }
   }
 })();
+
+// 검색엔진·공유 미리보기용: 시설마다 설명·대표 주소·구조화 정보(JSON-LD)를 넣어요
+function setSeo(f, T, id, region) {
+  const head = document.head;
+  const meta = (attr, key, content) => {
+    let m = head.querySelector(`meta[${attr}="${key}"]`);
+    if (!m) { m = document.createElement("meta"); m.setAttribute(attr, key); head.appendChild(m); }
+    m.setAttribute("content", content);
+  };
+  const where = [f.region, f.district].filter(Boolean).join(" ");
+  const desc = `${where} ${f.name}(${T.label}) — 위치${f.address ? `(${f.address})` : ""}, ${f.grade ? `평가등급 ${f.grade}, ` : ""}빈자리·비용·후기를 확인하고 모쉼에서 ${f.type === "homecare" ? "문의하세요" : "문의·견학을 신청하세요"}.`.trim();
+  const url = `https://mosuim.co.kr/facility?id=${encodeURIComponent(id || f.id)}${region ? `&r=${encodeURIComponent(region)}` : ""}`;
+  meta("name", "description", desc);
+  meta("property", "og:title", document.title);
+  meta("property", "og:description", desc);
+  meta("property", "og:url", url);
+  let c = head.querySelector('link[rel="canonical"]');
+  if (!c) { c = document.createElement("link"); c.rel = "canonical"; head.appendChild(c); }
+  c.href = url;
+  const ld = {
+    "@context": "https://schema.org",
+    "@type": f.type === "silver" ? "Residence" : "LocalBusiness",
+    name: f.name,
+    url,
+    description: desc,
+    ...(f.address ? { address: { "@type": "PostalAddress", streetAddress: f.address, addressRegion: f.region || undefined, addressLocality: f.district || undefined, addressCountry: "KR" } } : {}),
+    ...(f.lat && f.lng ? { geo: { "@type": "GeoCoordinates", latitude: f.lat, longitude: f.lng } } : {}),
+  };
+  let sc = document.getElementById("ld-facility");
+  if (!sc) { sc = document.createElement("script"); sc.type = "application/ld+json"; sc.id = "ld-facility"; head.appendChild(sc); }
+  sc.textContent = JSON.stringify(ld);
+}

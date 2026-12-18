@@ -48,6 +48,7 @@
 | `styles.css` | 전체 디자인 — Figma 「시니어 케어 \| 반응형 웹 디자인」 기준(베이지·갈색, 카드 둥글기 14px, 버튼 9px, Pretendard, 데스크톱 본문 폭 1216px / 760px 이하 모바일 ☰ 메뉴). 색은 맨 위 `:root` 변수로 관리 |
 | `img/hero.jpg`, `img/hero-900.jpg` | 홈 메인 사진·노인돌봄/간병 안내 배너 (Figma 「에셋 · 메인 영상 포스터」를 JPG로 줄임) |
 | `img/logo.svg`, `img/logo-180.png` | 로고 (2026-12-18 사용자 선택 "i;": 갈색 둥근 네모 + 곧게 선 베이지 = 자녀·모쉼, 자녀 쪽으로 살짝 기댄 주황 ; = 부모님). 머리말 로고(아이콘 + "모;쉼" 글자, ; 만 주황 `.logo-semi`), 브라우저 탭 아이콘, 휴대폰 홈 화면 아이콘(180px PNG) |
+| `robots.txt`, `sitemap.xml`, `llms.txt`, `img/og.jpg` | 검색 노출(SEO·AI 검색): 검색 막을 개인 화면 목록, 주요 페이지 목록, AI용 사이트 소개, 카톡·SNS 공유 미리보기 사진(1200×630). 공개 페이지마다 canonical·og 태그, 홈에 JSON-LD(Organization·WebSite), 시설 상세는 `setSeo`(js/facility.js)가 시설별 설명·canonical·JSON-LD를 넣음. 새 공개 페이지를 만들면 sitemap.xml·llms.txt에도 추가 |
 | `config.js` | Supabase URL·publishable 키 (공개 가능한 값만) |
 | `data-silver.js` | 실버타운 35곳 — **자동 생성, 직접 수정 금지** |
 | `data/silver-prices.js` | 실버타운 공식 가격표 (직접 입력, 출처·확인일 필수). `window.buildSilverPrice(d)`로 화면용 변환 — 관리자 입력 가격표(`format: "display"`, 문구 그대로)도 같은 함수 사용 |
@@ -255,6 +256,7 @@
   코드 밖에서 사용자가 바꿀 것: Supabase 인증 메일 양식·SMTP 보내는 이름, 카카오 앱 이름, 구글 OAuth 동의 화면 앱 이름. 상표 출원 전 키프리스 검색·변리사 검토 권장
 - 도메인 mosuim.co.kr (2026-12-18 사용자가 가비아에서 구매, Vercel 프로젝트에 mosuim.co.kr + www→mosuim.co.kr 308 연결 등록). 가비아 DNS: A @ 216.198.79.1 / A @ 64.29.17.1 / CNAME www da0088bd5fbdae4a.vercel-dns-017.com. — 2026-12-18 연결 확인(https 정상). 메일 링크(api/notify.js SITE)는 새 주소로 바꿈. DB notify_url(06 SQL)은 vercel.app 그대로 둠(옛 주소에서 /api 는 이동시키지 말 것 — pg_net 이 이동을 안 따라감).
   2026-12-18 사용자 설정 완료(Supabase Site URL·Redirect URLs, 브레인메디 JS SDK 도메인, 로그인 앱 이름 "모;쉼"·아이콘·Web 도메인) → 새 주소에서 지도·로그인 확인 완료. 옛 vercel.app 주소는 vercel.json redirects(host 조건)로 mosuim.co.kr 로 308 이동, **/api 는 제외**(DB 알림이 옛 주소 /api/notify 를 부름)
+- 검색 노출 기본 설정 (2026-12-18): 공개 페이지 설명 문구 보강, canonical·공유 미리보기(og) 태그, robots.txt·sitemap.xml·llms.txt, 홈 구조화 정보, 시설 상세 시설별 설명. 시설 홈페이지 제목에 "- 모쉼". 사용자 할 일: 네이버 서치어드바이저·구글 서치 콘솔에 사이트 등록 + sitemap 제출
 - 메뉴 순서 (2026-12-14 사용자 결정): 실버타운은 비교 정보가 아직 적어서 맨 앞에서 뺌 → 상단 메뉴 맞춤 찾기·노인돌봄·간병·실버타운, 홈 칸도 실버타운을 맨 뒤로
 - 로고 (2026-12-14): 시안 3개 중 C안 선택, 글자 아래 부제는 넣지 않음. 모든 페이지에 파비콘·홈 화면 아이콘 연결
 
