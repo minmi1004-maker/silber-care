@@ -32,10 +32,11 @@ const MAIN_TYPE = {
   // 방문목욕·방문간호 (2026-12-18 추가): 방문요양·주야간보호를 하지 않는 "전문 기관"만 따로 넣어요.
   // 방문요양센터가 함께 하는 방문목욕·방문간호는 지금처럼 태그(s)로만 있어요 → 서비스로 찾기(js/service.js)가 기관 번호로 합쳐서 보여 줘요
   B02: "bath", C02: "bath", B05: "nurse", C05: "nurse",
+  B04: "short", C04: "short", // 단기보호 (2026-12-18 추가, 위와 같은 방식)
 };
-const SOLO_ONLY = new Set(["bath", "nurse"]); // 방문요양·주야간보호가 있는 기관에서는 만들지 않는 유형
-const ID_SUFFIX = { daycare: "d", homecare: "h", nursing: "n", welfare: "w", bath: "b", nurse: "v" };
-const MAIN_SERVICE = { daycare: "주야간보호", homecare: "방문요양", nursing: null, welfare: "복지용구", bath: "방문목욕", nurse: "방문간호" };
+const SOLO_ONLY = new Set(["bath", "nurse", "short"]); // 방문요양·주야간보호가 있는 기관에서는 만들지 않는 유형
+const ID_SUFFIX = { daycare: "d", homecare: "h", nursing: "n", welfare: "w", bath: "b", nurse: "v", short: "s" };
+const MAIN_SERVICE = { daycare: "주야간보호", homecare: "방문요양", nursing: null, welfare: "복지용구", bath: "방문목욕", nurse: "방문간호", short: "단기보호" };
 const SERVICE_TAG = {
   B01: "방문요양", C01: "방문요양", B02: "방문목욕", C02: "방문목욕", B03: "주야간보호", C03: "주야간보호",
   B04: "단기보호", C04: "단기보호", B05: "방문간호", C05: "방문간호", C06: "복지용구",
@@ -44,10 +45,9 @@ const GRADE_KIND = {
   daycare: ["07.주야간보호"],
   homecare: ["04.방문요양"],
   nursing: ["01.입소시설30인이상", "02.입소시설10이상30인미만", "03.입소시설10인미만"],
-  welfare: [], // 복지용구는 평가등급을 연결하지 않아요
 };
 // 방문목욕·방문간호는 평가 자료의 급여종류 이름에 이 말이 들어 있으면 연결해요 (번호가 붙은 정확한 이름을 몰라서)
-const GRADE_MATCH = { bath: "방문목욕", nurse: "방문간호" };
+const GRADE_MATCH = { bath: "방문목욕", nurse: "방문간호", short: "단기보호", welfare: "복지용구" };
 const latestGrade = (code, type) => {
   const kinds = GRADE_MATCH[type] ? [...gradeKinds].filter((k) => k.includes(GRADE_MATCH[type])) : GRADE_KIND[type];
   return kinds.map((k) => grades.get(`${code}|${k}`)).filter(Boolean).sort((a, b) => b.date.localeCompare(a.date))[0];
@@ -166,6 +166,7 @@ for (const [key, { region, items }] of Object.entries(byRegion)) {
     welfare: items.filter((x) => x.t === "welfare").length,
     bath: items.filter((x) => x.t === "bath").length,
     nurse: items.filter((x) => x.t === "nurse").length,
+    short: items.filter((x) => x.t === "short").length,
   };
 }
 await writeFile(join(outDir, "index.json"), JSON.stringify(index, null, 2));

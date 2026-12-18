@@ -7,7 +7,7 @@ import { readFileSync, writeFileSync, appendFileSync, mkdirSync } from "node:fs"
 
 const sh = (cmd) => execSync(cmd, { encoding: "utf8", maxBuffer: 1 << 28 });
 const old = (path) => { try { return sh(`git show HEAD:${path}`); } catch { return ""; } };
-const ltcTotal = (idx) => Object.values(JSON.parse(idx || '{"regions":{}}').regions).reduce((s, r) => s + r.daycare + r.homecare + r.nursing + (r.welfare || 0) + (r.bath || 0) + (r.nurse || 0), 0);
+const ltcTotal = (idx) => Object.values(JSON.parse(idx || '{"regions":{}}').regions).reduce((s, r) => s + r.daycare + r.homecare + r.nursing + (r.welfare || 0) + (r.bath || 0) + (r.nurse || 0) + (r.short || 0), 0);
 const silverIds = (js) => [...js.matchAll(/"id": "([^"]+)"/g)].map((m) => m[1]);
 const DATE_LINE = /^[+-].*("updated":|수집일:|SILVER_DATA_UPDATED)/;
 
