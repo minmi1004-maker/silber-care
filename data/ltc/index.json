@@ -8,7 +8,8 @@
       "nursing": 481,
       "welfare": 140,
       "bath": 4,
-      "nurse": 24
+      "nurse": 24,
+      "short": 23
     },
     "경기": {
       "file": "gyeonggi.json",
@@ -17,7 +18,8 @@
       "nursing": 2227,
       "welfare": 164,
       "bath": 9,
-      "nurse": 37
+      "nurse": 37,
+      "short": 12
     },
     "강원": {
       "file": "gangwon.json",
@@ -26,7 +28,8 @@
       "nursing": 331,
       "welfare": 18,
       "bath": 0,
-      "nurse": 4
+      "nurse": 4,
+      "short": 0
     },
     "부산": {
       "file": "busan.json",
@@ -35,7 +38,8 @@
       "nursing": 133,
       "welfare": 54,
       "bath": 3,
-      "nurse": 5
+      "nurse": 5,
+      "short": 1
     },
     "대구": {
       "file": "daegu.json",
@@ -44,7 +48,8 @@
       "nursing": 260,
       "welfare": 48,
       "bath": 4,
-      "nurse": 5
+      "nurse": 5,
+      "short": 1
     },
     "인천": {
       "file": "incheon.json",
@@ -53,7 +58,8 @@
       "nursing": 524,
       "welfare": 55,
       "bath": 1,
-      "nurse": 9
+      "nurse": 9,
+      "short": 6
     },
     "광주": {
       "file": "gwangju.json",
@@ -62,7 +68,8 @@
       "nursing": 113,
       "welfare": 30,
       "bath": 2,
-      "nurse": 11
+      "nurse": 11,
+      "short": 0
     },
     "대전": {
       "file": "daejeon.json",
@@ -71,7 +78,8 @@
       "nursing": 163,
       "welfare": 34,
       "bath": 3,
-      "nurse": 6
+      "nurse": 6,
+      "short": 0
     },
     "울산": {
       "file": "ulsan.json",
@@ -80,7 +88,8 @@
       "nursing": 73,
       "welfare": 13,
       "bath": 1,
-      "nurse": 3
+      "nurse": 3,
+      "short": 0
     },
     "세종": {
       "file": "sejong.json",
@@ -89,7 +98,8 @@
       "nursing": 24,
       "welfare": 2,
       "bath": 0,
-      "nurse": 2
+      "nurse": 2,
+      "short": 0
     },
     "충북": {
       "file": "chungbuk.json",
@@ -98,7 +108,8 @@
       "nursing": 290,
       "welfare": 27,
       "bath": 2,
-      "nurse": 7
+      "nurse": 7,
+      "short": 1
     },
     "충남": {
       "file": "chungnam.json",
@@ -107,7 +118,8 @@
       "nursing": 364,
       "welfare": 50,
       "bath": 3,
-      "nurse": 14
+      "nurse": 14,
+      "short": 0
     },
     "전북": {
       "file": "jeonbuk.json",
@@ -116,7 +128,8 @@
       "nursing": 264,
       "welfare": 65,
       "bath": 1,
-      "nurse": 20
+      "nurse": 20,
+      "short": 0
     },
     "전남": {
       "file": "jeonnam.json",
@@ -125,7 +138,8 @@
       "nursing": 332,
       "welfare": 40,
       "bath": 4,
-      "nurse": 16
+      "nurse": 16,
+      "short": 0
     },
     "경북": {
       "file": "gyeongbuk.json",
@@ -134,7 +148,8 @@
       "nursing": 438,
       "welfare": 47,
       "bath": 4,
-      "nurse": 12
+      "nurse": 12,
+      "short": 1
     },
     "경남": {
       "file": "gyeongnam.json",
@@ -143,7 +158,8 @@
       "nursing": 285,
       "welfare": 50,
       "bath": 5,
-      "nurse": 6
+      "nurse": 6,
+      "short": 0
     },
     "제주": {
       "file": "jeju.json",
@@ -152,7 +168,8 @@
       "nursing": 73,
       "welfare": 13,
       "bath": 0,
-      "nurse": 1
+      "nurse": 1,
+      "short": 0
     }
   }
 }
