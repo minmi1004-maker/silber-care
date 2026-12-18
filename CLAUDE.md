@@ -265,7 +265,8 @@
 ### 다음 할 일 (우선순위 순)
 1. 실제 휴대폰 화면 점검 (상세조회 API 공단 정보는 2026-12-07 확인 완료)
 2. (보류, 사용자가 나중에) 도메인 메일로 스팸 해결 — 코드는 준비됨(2026-12-18, api/notify.js). 남은 일: resend.com 가입 → Domains에 mosuim.co.kr(Region Tokyo) → 나온 DNS 기록(TXT·MX)을 가비아에 추가 → Verify → API 키를 Vercel 환경변수 `RESEND_API_KEY`, `MAIL_FROM`=noreply@mosuim.co.kr → Redeploy. 무료 하루 100통(넘으면 Gmail로 자동 전환). 이후 Supabase 인증 메일 SMTP도 Resend로 옮길 수 있음
-3. (간병 다음 단계 후보) 간병인 정지 사유 신고, 간병 요청 마감일 자동 처리, 카카오 알림톡
+3. (보류, 사용자가 나중에) 검색 GEO 점수(지금 29점) 올리기 — 사용자에게 받을 것: 사업자 주소·대표 전화·상호·대표자·사업자등록번호(바닥글 + JSON-LD Organization address·telephone, 통신판매 사업자면 표시 의무), 공식 SNS·블로그 주소(sameAs), 내용 작성·검토 책임자 이름·직함(본문 "검토:" 표기 + WebPage reviewedBy Person). 네이버 서치어드바이저·구글 서치 콘솔 등록·sitemap 제출도 사용자 할 일
+4. (간병 다음 단계 후보) 간병인 정지 사유 신고, 간병 요청 마감일 자동 처리, 카카오 알림톡
 
 ### 정해 둔 방침
 - **확인하지 못한 공식 정보(실버타운 나머지 20곳 가격 등)는 지금 찾아서 넣지 않는다.**
