@@ -1,4 +1,4 @@
-// 국민건강보험공단 공공데이터 → 지역별 주야간보호·방문요양·요양원·복지용구 데이터 (data/ltc/*.json)
+// 국민건강보험공단 공공데이터 → 지역별 주야간보호·방문요양·요양원·복지용구·방문목욕·방문간호 데이터 (data/ltc/*.json)
 //
 // 원본(scripts/out/ltc-raw/, GitHub에 올라가지 않음):
 //   ltc-facilities.xlsx  「장기요양기관 시설별 현황」 (일반현황·입소인원 시트)
@@ -29,9 +29,13 @@ const MAIN_TYPE = {
   B03: "daycare", C03: "daycare", B01: "homecare", C01: "homecare",
   A01: "nursing", A02: "nursing", A03: "nursing", A04: "nursing", S41: "nursing",
   C06: "welfare", // 복지용구 사업소 (2026-12-18 추가: 복지용구 대여·구입 업체 찾기)
+  // 방문목욕·방문간호 (2026-12-18 추가): 방문요양·주야간보호를 하지 않는 "전문 기관"만 따로 넣어요.
+  // 방문요양센터가 함께 하는 방문목욕·방문간호는 지금처럼 태그(s)로만 있어요 → 서비스로 찾기(js/service.js)가 기관 번호로 합쳐서 보여 줘요
+  B02: "bath", C02: "bath", B05: "nurse", C05: "nurse",
 };
-const ID_SUFFIX = { daycare: "d", homecare: "h", nursing: "n", welfare: "w" };
-const MAIN_SERVICE = { daycare: "주야간보호", homecare: "방문요양", nursing: null, welfare: "복지용구" };
+const SOLO_ONLY = new Set(["bath", "nurse"]); // 방문요양·주야간보호가 있는 기관에서는 만들지 않는 유형
+const ID_SUFFIX = { daycare: "d", homecare: "h", nursing: "n", welfare: "w", bath: "b", nurse: "v" };
+const MAIN_SERVICE = { daycare: "주야간보호", homecare: "방문요양", nursing: null, welfare: "복지용구", bath: "방문목욕", nurse: "방문간호" };
 const SERVICE_TAG = {
   B01: "방문요양", C01: "방문요양", B02: "방문목욕", C02: "방문목욕", B03: "주야간보호", C03: "주야간보호",
   B04: "단기보호", C04: "단기보호", B05: "방문간호", C05: "방문간호", C06: "복지용구",
@@ -42,8 +46,12 @@ const GRADE_KIND = {
   nursing: ["01.입소시설30인이상", "02.입소시설10이상30인미만", "03.입소시설10인미만"],
   welfare: [], // 복지용구는 평가등급을 연결하지 않아요
 };
-const latestGrade = (code, type) =>
-  GRADE_KIND[type].map((k) => grades.get(`${code}|${k}`)).filter(Boolean).sort((a, b) => b.date.localeCompare(a.date))[0];
+// 방문목욕·방문간호는 평가 자료의 급여종류 이름에 이 말이 들어 있으면 연결해요 (번호가 붙은 정확한 이름을 몰라서)
+const GRADE_MATCH = { bath: "방문목욕", nurse: "방문간호" };
+const latestGrade = (code, type) => {
+  const kinds = GRADE_MATCH[type] ? [...gradeKinds].filter((k) => k.includes(GRADE_MATCH[type])) : GRADE_KIND[type];
+  return kinds.map((k) => grades.get(`${code}|${k}`)).filter(Boolean).sort((a, b) => b.date.localeCompare(a.date))[0];
+};
 
 // 따옴표를 지원하는 간단한 CSV 파서
 function parseCsv(text) {
@@ -71,16 +79,18 @@ const head = gradeRows[0];
 const col = (name) => head.indexOf(name);
 const [cSym, cKind, cDate, cGrade] = [col("장기요양기관기호"), col("급여종류"), col("평가일자"), col("평가등급")];
 const grades = new Map(); // key: code|kind
+const gradeKinds = new Set(); // 평가 자료에 나오는 급여종류 이름
 for (const r of gradeRows.slice(1)) {
   const grade = r[cGrade]?.trim();
   if (!/^[A-E]$/.test(grade || "")) continue;
   const code = (r[cSym] || "").replace(/-/g, "");
   const key = `${code}|${r[cKind]}`;
+  gradeKinds.add(r[cKind]);
   const date = r[cDate] || "";
   const prev = grades.get(key);
   if (!prev || date > prev.date) grades.set(key, { grade, date });
 }
-console.log(`평가등급 ${grades.size}건`);
+console.log(`평가등급 ${grades.size}건, 급여종류: ${[...gradeKinds].join(" / ")}`);
 
 // 2) 시설 일반현황 + 유형/정원
 const wb = new ExcelJS.Workbook();
@@ -110,7 +120,10 @@ wb.getWorksheet("일반현황").eachRow((r, i) => {
   const careDementia = list.some((t) => /^[GM]\d|^S41/.test(t.typeCd));
   const groupHome = list.some((t) => /^A04|^S41/.test(t.typeCd));
 
-  for (const type of new Set(list.map((t) => MAIN_TYPE[t.typeCd]).filter(Boolean))) {
+  const mainTypes = new Set(list.map((t) => MAIN_TYPE[t.typeCd]).filter(Boolean));
+  const hasCenter = mainTypes.has("homecare") || mainTypes.has("daycare");
+  for (const type of mainTypes) {
+    if (SOLO_ONLY.has(type) && hasCenter) continue;
     const cap = list.filter((t) => MAIN_TYPE[t.typeCd] === type).reduce((s, t) => s + t.cap, 0);
     const g = latestGrade(code, type);
     const tags = type === "nursing" ? [] : services.filter((s) => s !== MAIN_SERVICE[type]);
@@ -151,6 +164,8 @@ for (const [key, { region, items }] of Object.entries(byRegion)) {
     homecare: items.filter((x) => x.t === "homecare").length,
     nursing: items.filter((x) => x.t === "nursing").length,
     welfare: items.filter((x) => x.t === "welfare").length,
+    bath: items.filter((x) => x.t === "bath").length,
+    nurse: items.filter((x) => x.t === "nurse").length,
   };
 }
 await writeFile(join(outDir, "index.json"), JSON.stringify(index, null, 2));
