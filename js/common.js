@@ -50,26 +50,28 @@ const SH = (() => {
   const detailUrl = (f) => `facility.html?id=${encodeURIComponent(f.id)}&r=${encodeURIComponent(f.region)}`;
   const mapSearchUrl = (f) => `https://map.kakao.com/link/search/${encodeURIComponent(f.address || `${f.region} ${f.district} ${f.name}`)}`;
 
+  // 상단 메뉴 (2026-12-19 사용자 구성). href 가 없으면 "준비 중"
+  const MENU = [
+    { label: "장기요양", href: "grade.html", sub: [["grade.html", "장기요양등급 안내"], ["apply.html", "장기요양 신청 안내"], ["cost.html", "비용 계산기"]] },
+    { label: "요양 서비스", href: "care.html#learn", sub: [["guide-homecare.html", "방문요양"], ["guide-bath.html", "방문목욕"], ["guide-nurse.html", "방문간호"], ["guide-daycare.html", "주야간보호"], ["guide-short.html", "단기보호"], ["guide-nursing.html", "요양원"], ["welfare.html", "복지용구"]] },
+    { label: "요양 신청", href: "match.html", sub: [["match.html", "맞춤 찾기"], ["service.html", "서비스로 신청"], ["welfare-search.html", "복지용구"]] },
+    { label: "요양 시설 찾기", href: "care.html#find", sub: [["homecare.html", "방문요양"], ["daycare.html", "주야간보호센터"], ["nursinghome.html", "요양원"]] },
+    { label: "실버타운 찾기", href: "silvertown.html" },
+    { label: "간호·간병", href: "caregiving.html", sub: [["care-request.html", "간병 요청하기"], ["care-jobs.html", "간병인으로 일하기"]] },
+    { label: "동행서비스", sub: [[null, "병원동행"], [null, "개인동행"]] },
+    { label: "마이페이지", href: "mypage.html" },
+  ];
+  const pageFile = (h) => (h || "").split(/[?#]/)[0].split("/").pop();
+
   // ---------- 머리말·꼬리말 ----------
-  function renderChrome(active = "") {
-    const sub = [
-      ["grade.html", "장기요양등급 안내"],
-      ["apply.html", "장기요양 신청·대행 안내"],
-      ["cost.html", "비용 계산기"],
-      ["care.html#learn", "서비스 알아보기"],
-      ["service.html", "서비스로 찾기"],
-      ["homecare.html", "방문요양"],
-      ["daycare.html", "주야간보호센터"],
-      ["nursinghome.html", "요양원"],
-      ["welfare.html", "복지용구"],
-    ];
-    const main = [
-      ["match.html", "맞춤 찾기", "match"],
-      ["care.html", "노인돌봄", "care"],
-      ["caregiving.html", "간병", "caregiving"],
-      ["silvertown.html", "실버타운", "silver"],
-      ["mypage.html", "마이페이지", "mypage"],
-    ];
+  function renderChrome() {
+    let here = pageFile(location.pathname) || "index.html";
+    if (!here.includes(".")) here += ".html";
+    const activeGroup = MENU.find((g) => pageFile(g.href) === here && !(g.href || "").includes("#")) || MENU.find((g) => (g.sub || []).some(([h]) => h && pageFile(h) === here)) || MENU.find((g) => pageFile(g.href) === here);
+    const soon = `<small class="nav-soon">준비 중</small>`;
+    const subLink = ([h, l]) => h ? `<a href="${h}"${pageFile(h) === here ? ` aria-current="page"` : ""}>${l}</a>` : `<span class="nav-off">${l} ${soon}</span>`;
+    const head = (g, cls) => g.href ? `<a href="${g.href}" class="${cls} ${g === activeGroup ? "active" : ""}">${g.label}${g.sub && cls === "nav-link" ? ` <span aria-hidden="true">▾</span>` : ""}</a>`
+      : `<span class="${cls} nav-off-head">${g.label}${cls === "nav-link" ? ` <span aria-hidden="true">▾</span>` : ` ${soon}`}</span>`;
     const header = $("#site-header");
     if (header) {
       header.className = "site-header";
@@ -77,11 +79,11 @@ const SH = (() => {
         <div class="container header-inner">
           <a href="index.html" class="logo"><img src="img/logo.svg" alt="" width="40" height="40" /><span>모<i class="logo-semi">;</i>쉼</span></a>
           <nav class="nav" aria-label="주 메뉴">
-            ${main.map(([href, label, key]) => key === "care" ? `
-            <div class="nav-item">
-              <a href="${href}" class="nav-link ${active === key ? "active" : ""}">${label} <span aria-hidden="true">▾</span></a>
-              <div class="submenu">${sub.map(([h, l]) => `<a href="${h}">${l}</a>`).join("")}</div>
-            </div>` : `<a href="${href}" class="nav-link ${active === key ? "active" : ""}">${label}</a>`).join("")}
+            ${MENU.map((g) => g.sub ? `
+            <div class="nav-item" tabindex="-1">
+              ${head(g, "nav-link")}
+              <div class="submenu">${g.sub.map(subLink).join("")}</div>
+            </div>` : head(g, "nav-link")).join("")}
           </nav>
           <button type="button" class="menu-btn" aria-label="전체 메뉴 열기" aria-expanded="false" aria-controls="mobileMenu">☰</button>
         </div>
@@ -89,10 +91,10 @@ const SH = (() => {
           <div class="container">
             <h2>전체 메뉴</h2>
             <nav class="mobile-menu-list" aria-label="전체 메뉴">
-              ${main.map(([href, label, key]) => key === "care" ? `
-              <div class="mobile-menu-group"><a href="${href}" class="${active === key ? "active" : ""}">${label}</a>
-                <div class="sub">${sub.map(([h, l]) => `<a href="${h}">${l}</a>`).join("")}</div></div>`
-              : `<a href="${href}" class="${active === key ? "active" : ""}">${label}</a>`).join("")}
+              ${MENU.map((g) => g.sub ? `
+              <div class="mobile-menu-group">${head(g, "")}
+                <div class="sub">${g.sub.map(subLink).join("")}</div></div>`
+              : head(g, "")).join("")}
             </nav>
           </div>
         </div>`;
