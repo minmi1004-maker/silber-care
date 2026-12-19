@@ -41,6 +41,18 @@ const RATES = {
   nursingA: [93070, 86340, 81540], // 요양보호사 입소자 2.1명당 1명 이상
   nursingB: [88520, 82120, 77540], // 2.1명당 1명 미만
   group: [74590, 69210, 63800], // 노인요양공동생활가정
+  // 제74조① 주야간보호 내 치매전담실 1일 [2등급, 3, 4, 5, 인지지원]
+  demDay: [
+    ["3시간 이상 ~ 6시간 미만", [48700, 44960, 42910, 40850, 40850]],
+    ["6시간 이상 ~ 8시간 미만", [65320, 60290, 58260, 56170, 56170]],
+    ["8시간 이상 ~ 10시간 미만", [81270, 75010, 72980, 70890, 70890]],
+    ["10시간 이상 ~ 13시간 이하", [89530, 82700, 80600, 78550, 70890]],
+    ["13시간 초과", [95980, 88700, 86620, 84570, 70890]],
+  ],
+  // 제74조② 1일 [2등급, 3~5등급]
+  demRoomA: [96950, 89400], // 노인요양시설 내 치매전담실 가형
+  demRoomB: [90160, 83140], // 나형
+  demGroup: [85790, 79100], // 치매전담형 노인요양공동생활가정
 };
 const HOME_RATE = 0.15; // 재가급여 일반 본인부담 (노인장기요양보험법 제40조)
 const FAC_RATE = 0.2; // 시설급여 일반 본인부담
@@ -57,7 +69,7 @@ const SITE = { "@type": "WebSite", "@id": "https://mosuim.co.kr/#site", name: "�
 // 모든 안내 페이지 (아래 "다른 서비스 안내" 줄)
 const NAV = [
   ["guide-homecare", "🏠 방문요양"], ["guide-bath", "🛁 방문목욕"], ["guide-nurse", "🩺 방문간호"],
-  ["guide-daycare", "🚐 주야간보호"], ["guide-short", "🛌 단기보호"], ["guide-nursing", "🛏️ 요양원"], ["welfare", "🦯 복지용구"],
+  ["guide-daycare", "🚐 주야간보호"], ["guide-short", "🛌 단기보호"], ["guide-nursing", "🛏️ 요양원"], ["guide-dementia", "🧠 치매전담 보호"], ["welfare", "🦯 복지용구"],
 ];
 
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -623,7 +635,104 @@ ${facRows(RATES.nursingA)}
   ],
 };
 
-const PAGES = [homecare, bath, nurse, daycare, shortP, nursing];
+// ── 7. 치매전담 보호 ──
+const demDayRows = RATES.demDay.map(([n, vals]) => `            <tr><th>${n}</th>${vals.map((v) => `<td>${won(v)}</td>`).join("")}</tr>`).join("\n");
+const demFacRow = (name, arr) => `            <tr><th>${name}</th>${arr.map((v) => `<td>${won(v)}원<br><span class="muted small">본인 약 ${won(part(v, FAC_RATE))}원</span></td>`).join("")}</tr>`;
+const dementia = {
+  slug: "guide-dementia", name: "치매전담 보호", icon: "🧠",
+  title: "치매전담 보호란? 치매전담실·이용 대상·하루 비용 - 모쉼",
+  desc: `치매 어르신만 따로 모시는 치매전담 주야간보호·치매전담실(요양원)·치매전담형 공동생활가정. 누가 이용할 수 있는지, 전문 프로그램, ${YEAR}년 하루 비용과 한도 50% 추가까지 공식 고시 기준으로 정리했어요.`,
+  intro: "치매가 있는 어르신만 따로 모시는 <b>전담 공간</b>이에요. 치매 전문교육을 받은 요양보호사가 일반실과 나뉜 공간에서 인지·운동 프로그램을 매일 제공해요. 낮에만 다니는 <b>치매전담 주야간보호</b>와, 입소해 생활하는 <b>요양원 치매전담실·치매전담형 공동생활가정</b>이 있어요.",
+  chips: [["누가", "치매가 있는 2~5등급·인지지원등급"], ["종류", "주야간보호 치매전담실 / 요양원 치매전담실"], ...costChips("주야간 하루 3~6시간 (5등급·인지지원)", RATES.demDay[0][1][3])],
+  find: "service.html?svc=dementia", findLabel: "치매전담 주야간보호 찾기",
+  arts: "제13조, 제70조~제75조",
+  body: `      <h2 class="section-title">일반 시설과 무엇이 다른가요?</h2>
+      <div class="two-col">
+        <div class="info-box">
+          <strong>🚪 따로 나뉜 공간</strong>
+          <p>치매 어르신만 생활하는 전담실이에요. 프로그램도 일반실 어르신과 함께하지 않아요.</p>
+        </div>
+        <div class="info-box">
+          <strong>🎓 치매 전문 인력</strong>
+          <p>치매전문교육을 받은 시설장·프로그램관리자·치매전문요양보호사가 있어요. 전담실 요양보호사는 일반실과 함께 쓰지 않아요(밤 10시~아침 6시, 차량 운행 때 제외).</p>
+        </div>
+        <div class="info-box">
+          <strong>🧩 정해진 프로그램</strong>
+          <p>날짜·장소를 익히는 현실인식훈련과 운동, 인지자극·음악 같은 함께하는 활동을 어르신 상태에 맞춰 계획해서 해요.</p>
+        </div>
+        <div class="info-box">
+          <strong>👨‍👩‍👧 가족 교육·참여</strong>
+          <p>가족 교육·상담과 가족이 함께하는 프로그램도 꼭 해야 해요.</p>
+        </div>
+      </div>
+
+      <h2 class="section-title">누가 이용할 수 있나요?</h2>
+      <ul class="plain-list">
+        <li><b>2~4등급</b> 중 의사소견서에 치매가 적혀 있거나 <b>최근 2년 안에 치매 진료</b>를 받은 분 (2등급은 일부 제외)</li>
+        <li><b>5등급</b> (치매 특별등급)</li>
+        <li><b>인지지원등급</b> — 주야간보호 치매전담실만 이용할 수 있어요.</li>
+      </ul>
+      <p class="muted small">1등급은 이용 대상이 아니에요. 요양원 치매전담실·공동생활가정에서 지내다 1·2등급(이용 대상이 아닌 경우)으로 바뀌면 바뀐 날부터 90일까지는 계속 지낼 수 있어요.</p>
+
+      <h2 class="section-title" id="cost">치매전담 주야간보호 하루 비용 (${YEAR}년, 원)</h2>
+      <div class="table-wrap">
+        <table class="benefit-table guide-table guide-table-wide">
+          <thead><tr><th>머문 시간</th><th>2등급</th><th>3등급</th><th>4등급</th><th>5등급</th><th>인지지원</th></tr></thead>
+          <tbody>
+${demDayRows}
+          </tbody>
+        </table>
+      </div>
+      <p class="muted small">일반 본인부담은 15%예요. 예) 5등급이 하루 8~10시간씩 한 달 20일 다니면 ${won(RATES.demDay[2][1][3])}원 × 20일 = ${won(RATES.demDay[2][1][3] * 20)}원, 본인부담은 약 ${won(part(RATES.demDay[2][1][3] * 20, HOME_RATE))}원이에요. 식사재료비 등 비급여는 따로 내요.</p>
+
+      <h3 class="section-title">자주 다니면 한도가 많이 늘어나요</h3>
+      <ul class="plain-list">
+        <li>치매전담실에 한 달 <b>15일 이상(하루 8시간 이상)</b> 다니면 한 달 한도액이 <b>50%</b>까지 늘어나요. (일반 주야간보호는 10~20%)</li>
+        <li>인지지원등급은 한 달 <b>9일 이상(하루 8시간 이상)</b> 다니면 <b>30%</b>까지 늘어나요.</li>
+      </ul>
+      ${limitTable()}
+
+      <h2 class="section-title">요양원 치매전담실·공동생활가정 하루 비용 (${YEAR}년)</h2>
+      <p>입소해서 생활하는 곳이에요. 일반 본인부담은 <b>20%</b>예요. 치매전담실은 방 크기·인원 기준에 따라 가형·나형으로 나뉘어요.</p>
+      <div class="table-wrap">
+        <table class="benefit-table guide-table">
+          <thead><tr><th>구분</th><th>2등급</th><th>3~5등급</th></tr></thead>
+          <tbody>
+${demFacRow("요양원 치매전담실 가형", RATES.demRoomA)}
+${demFacRow("요양원 치매전담실 나형", RATES.demRoomB)}
+${demFacRow("치매전담형 노인요양공동생활가정", RATES.demGroup)}
+          </tbody>
+        </table>
+      </div>
+      <p class="muted small">30일이면 3~5등급 가형 본인부담은 약 ${won(part(RATES.demRoomA[1] * 30, FAC_RATE))}원이에요. 식재료비·상급침실료·이미용비 같은 비급여는 전액 본인이 내요. 감경 대상은 본인부담 12%·8%, 기초생활수급자는 0%예요.</p>
+
+      <h2 class="section-title">이용 순서</h2>
+      <ol class="plain-list">
+        <li><b>장기요양등급 받기</b> — 치매 진단이 있다면 의사소견서에 꼭 적어 달라고 하세요. <a href="apply.html">신청 안내 →</a></li>
+        <li><b>치매전담실이 있는 곳 찾기</b> — 주야간보호는 모쉼 "서비스로 찾기"에서 치매전담 주야간보호를 고르면 나와요. 요양원은 상담할 때 치매전담실이 있는지 물어보세요.</li>
+        <li><b>상담·견학</b> — 하루 일과, 프로그램, 비급여 금액을 확인해요.</li>
+        <li><b>계약하고 이용 시작</b></li>
+      </ol>
+
+      <div class="info-box">
+        <strong>고를 때 물어보세요</strong>
+        <ul>
+          <li>치매전담실 정원과 지금 빈자리</li>
+          <li>치매전문요양보호사가 몇 명인지, 프로그램 일과표</li>
+          <li>배회·낙상을 어떻게 막는지, 가족 교육은 언제 하는지</li>
+          <li>식사재료비 등 한 달 비급여 금액</li>
+        </ul>
+      </div>`,
+  faqs: [
+    ["치매전담 보호는 누가 이용할 수 있나요?", "치매 진단(의사소견서 치매 기재 또는 최근 2년 안 치매 진료)이 있는 2~4등급, 5등급, 그리고 인지지원등급이 이용할 수 있어요. 인지지원등급은 주야간보호 치매전담실만 이용할 수 있고, 1등급은 이용 대상이 아니에요."],
+    ["치매전담 주야간보호 하루 비용은 얼마인가요?", `${YEAR}년 하루 8~10시간 기준 2등급 ${won(RATES.demDay[2][1][0])}원, 3등급 ${won(RATES.demDay[2][1][1])}원, 5등급 ${won(RATES.demDay[2][1][3])}원이고 일반 본인부담은 15%예요. 식사재료비 등 비급여는 따로 내요.`],
+    ["치매전담실을 다니면 한도가 얼마나 늘어나나요?", "한 달 15일 이상(하루 8시간 이상) 다니면 등급별 한 달 한도액이 50%까지 늘어나요. 인지지원등급은 한 달 9일 이상 다니면 30%까지 늘어나요."],
+    ["요양원 치매전담실 비용은 얼마인가요?", `${YEAR}년 하루 비용은 가형 2등급 ${won(RATES.demRoomA[0])}원·3~5등급 ${won(RATES.demRoomA[1])}원, 나형 2등급 ${won(RATES.demRoomB[0])}원·3~5등급 ${won(RATES.demRoomB[1])}원이고 일반 본인부담은 20%예요. 비급여는 따로 내요.`],
+    ["일반 주야간보호와 무엇이 다른가요?", "치매 어르신만 따로 생활하는 공간에서, 치매전문교육을 받은 인력이 현실인식훈련·인지자극·음악 활동과 가족 교육 같은 정해진 프로그램을 제공해요. 비용은 조금 더 높지만 한도가 50%까지 늘어나요."],
+  ],
+};
+
+const PAGES = [homecare, bath, nurse, daycare, shortP, nursing, dementia];
 for (const p of PAGES) {
   writeFileSync(join(ROOT, `${p.slug}.html`), page(p));
   console.log("✔", `${p.slug}.html`);
