@@ -29,7 +29,7 @@ body {
   font-size: 17px;
 }
 a { color: inherit; text-decoration: none; }
-main a:not(.btn):not(.card):not(.entry-card):not(.service-card):not(.choice-card):not(.type-tab):not(.match-cta):not(.mr-fac):not(.mr-alt):not(.fh-logo):not(.fh-nav-a) { color: var(--primary-dark); text-decoration: underline; text-underline-offset: 3px; }
+main a:not(.btn):not(.card):not(.entry-card):not(.service-card):not(.hub-head):not(.hub-a):not(.hub-band):not(.choice-card):not(.type-tab):not(.match-cta):not(.mr-fac):not(.mr-alt):not(.fh-logo):not(.fh-nav-a) { color: var(--primary-dark); text-decoration: underline; text-underline-offset: 3px; }
 .container { max-width: 1264px; margin: 0 auto; padding: 0 24px; }
 .muted { color: var(--muted); }
 .small { font-size: 14px; }
@@ -1132,3 +1132,25 @@ body.lb-open { overflow: hidden; }
 /* 시간 고르기 (동행 신청): 시 + 10분 단위 분 */
 .time-pick { display: flex; gap: 6px; }
 .time-pick select { flex: 1 1 0; min-width: 0; }
+/* 홈: 메뉴 묶음 카드 (2026-12-19 A안) */
+.hub-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.hub-card { display: flex; flex-direction: column; gap: 14px; padding: 20px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); }
+.hub-head { display: flex; gap: 12px; align-items: flex-start; color: var(--text); text-decoration: none; }
+.hub-head:hover strong { text-decoration: underline; text-underline-offset: 3px; }
+.hub-icon { font-size: 28px; line-height: 1.1; }
+.hub-head strong { display: block; font-size: 20px; }
+.hub-head small { display: block; color: var(--muted); font-size: 15px; margin-top: 2px; word-break: keep-all; }
+.hub-links { list-style: none; margin: auto 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.hub-a { display: inline-block; padding: 7px 12px; border-radius: 999px; background: var(--soft); color: var(--primary-dark); font-size: 15px; font-weight: 600; text-decoration: none; }
+.hub-a:hover { background: var(--primary-soft); }
+.hub-band { display: flex; align-items: center; gap: 12px; margin-top: 14px; padding: 16px 20px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); color: var(--text); text-decoration: none; font-size: 24px; }
+.hub-band:hover { border-color: var(--primary); }
+.hub-band strong { display: block; font-size: 18px; }
+.hub-band small { display: block; color: var(--muted); font-size: 15px; }
+.hub-band .hub-go { margin-left: auto; color: var(--primary); }
+@media (max-width: 1000px) { .hub-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) {
+  .hub-grid { grid-template-columns: 1fr; gap: 10px; }
+  .hub-card { padding: 16px; gap: 12px; }
+  .hub-a { font-size: 14px; padding: 6px 11px; }
+}
