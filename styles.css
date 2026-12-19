@@ -1082,3 +1082,14 @@ body.lb-open { overflow: hidden; }
   .menu-btn { display: inline-flex; align-items: center; justify-content: center; margin-right: -8px; }
 }
 @media (min-width: 761px) and (max-width: 1180px) { .mobile-menu { inset: 76px 0 0; } }
+
+/* 동행 신청하기 (companion-apply.html) — 서비스 고르기 카드 */
+.cp-kinds { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 20px 0 28px; }
+.cp-kind { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 18px 16px; text-align: left; border: 2px solid var(--border); border-radius: 14px; background: var(--card); font: inherit; color: inherit; cursor: pointer; }
+.cp-kind b { font-size: 19px; }
+.cp-icon { font-size: 28px; line-height: 1; }
+.cp-kind:hover { border-color: var(--primary); }
+.cp-kind[aria-checked="true"] { border-color: var(--primary); background: var(--primary-soft); }
+.cp-kind[aria-checked="true"] b { color: var(--primary-dark); }
+.cp-kind:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+@media (max-width: 760px) { .cp-kinds { grid-template-columns: 1fr 1fr; gap: 8px; } .cp-kind { padding: 14px 12px; } .cp-kind b { font-size: 17px; } }

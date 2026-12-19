@@ -58,7 +58,7 @@ const SH = (() => {
     { label: "요양 시설 찾기", href: "care.html#find", sub: [["homecare.html", "방문요양"], ["daycare.html", "주야간보호센터"], ["nursinghome.html", "요양원"]] },
     { label: "실버타운 찾기", href: "silvertown.html" },
     { label: "간호·간병", href: "caregiving.html", sub: [["care-request.html", "간병 요청하기"], ["care-jobs.html", "간병인으로 일하기"]] },
-    { label: "동행서비스", sub: [[null, "병원동행"], [null, "개인동행"]] },
+    { label: "동행서비스", href: "companion-apply.html", sub: [["companion-hospital.html", "병원동행"], ["companion-personal.html", "개인동행"], ["companion-regular.html", "정기동행"], ["companion-travel.html", "여행동행"], ["companion-apply.html", "동행 신청하기"]] },
     { label: "마이페이지", href: "mypage.html" },
   ];
   const pageFile = (h) => (h || "").split(/[?#]/)[0].split("/").pop();

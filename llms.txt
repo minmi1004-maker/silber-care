@@ -22,6 +22,11 @@
 - [주야간보호센터 찾기](https://mosuim.co.kr/daycare): 낮 동안 센터에서 돌봄을 받고 집으로 돌아오는 서비스
 - [실버타운 찾기](https://mosuim.co.kr/silvertown): 노인복지주택, 1인·부부 보증금·월 생활비 비교
 - [간병인 찾기](https://mosuim.co.kr/caregiving): 간병 요청을 올리면 심사를 거친 간병인이 지원 (모쉼은 연결만 하며 계약 당사자가 아님)
+- [병원동행](https://mosuim.co.kr/companion-hospital): 집에서 병원까지 함께 가서 접수·수납, 진료 같이 듣기, 약 받기, 보호자에게 결과 전달 (비급여, 전액 본인 부담)
+- [개인동행](https://mosuim.co.kr/companion-personal): 관공서·은행·장보기·외출을 이동부터 함께 (비급여)
+- [정기동행](https://mosuim.co.kr/companion-regular): 매일·매주·매월 정해진 날 돌봄·신체지원·가사지원·정서지원 (비급여)
+- [여행동행](https://mosuim.co.kr/companion-travel): 여행 출발부터 이동·관광·식사·숙소까지 함께 (비급여)
+- [동행 신청하기](https://mosuim.co.kr/companion-apply): 서비스를 고르고 신청서를 보내면 모쉼 상담팀이 비용·일정 안내
 
 ## 안내
 - [노인돌봄 알아보기](https://mosuim.co.kr/care): 장기요양 서비스 종류와 이용 순서
