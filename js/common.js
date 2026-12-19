@@ -57,7 +57,7 @@ const SH = (() => {
   // 상단 메뉴 (2026-12-19 사용자 구성). href 가 없으면 "준비 중"
   const MENU = [
     { label: "장기요양", href: "grade.html", sub: [["grade.html", "장기요양등급 안내"], ["apply.html", "장기요양 신청 안내"], ["cost.html", "비용 계산기"]] },
-    { label: "요양 서비스", href: "care.html#learn", sub: [["guide-homecare.html", "방문요양"], ["guide-bath.html", "방문목욕"], ["guide-nurse.html", "방문간호"], ["guide-daycare.html", "주야간보호"], ["guide-short.html", "단기보호"], ["guide-nursing.html", "요양원"], ["welfare.html", "복지용구"]] },
+    { label: "모;쉼 서비스", href: "care.html#learn", sub: [["guide-homecare.html", "방문요양"], ["guide-bath.html", "방문목욕"], ["guide-nurse.html", "방문간호"], ["guide-daycare.html", "주야간보호"], ["guide-short.html", "단기보호"], ["guide-nursing.html", "요양원"], ["welfare.html", "복지용구"]] },
     { label: "요양 신청", href: "match.html", sub: [["match.html", "맞춤 찾기"], ["service.html", "서비스로 신청"], ["welfare-apply.html", "복지용구"]] },
     { label: "요양 시설 찾기", href: "care.html#find", sub: [["homecare.html", "방문요양"], ["daycare.html", "주야간보호센터"], ["nursinghome.html", "요양원"]] },
     { label: "실버타운 찾기", href: "silvertown.html" },
