@@ -6,7 +6,6 @@
   SH.renderChrome("match");
   const box = $("#match");
   const R = window.LTC_RATES;
-  const AFTER_LOGIN = "sh-match-consult"; // 로그인하고 돌아오면 상담 신청 칸을 다시 열어요
 
   const PAGE = { silver: "silvertown.html", homecare: "homecare.html", daycare: "daycare.html", nursing: "nursinghome.html", welfare: "welfare-search.html" };
   const NAME = { silver: "실버타운", homecare: "방문요양", daycare: "주야간보호", nursing: "요양원", bath: "방문목욕", nurse: "방문간호", short: "단기보호", welfare: "복지용구" };
@@ -362,7 +361,6 @@
             </div>`).join("")}</div>` : ""}
         ${r.notes.length ? `<div class="info-box"><strong>알아 두세요</strong><ul>${r.notes.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
         <p class="muted small">여러 서비스를 함께 하는 곳을 찾으려면 <a href="service.html?sido=${encodeURIComponent(ans.sido)}${ans.sgg ? `&sgg=${encodeURIComponent(ans.sgg)}` : ""}">서비스로 찾기 ›</a></p>
-        <div id="mrConsultBox" hidden></div>
         <details class="mr-sum"><summary>내가 고른 답</summary><dl>${summary.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v || "-")}</dd></div>`).join("")}</dl></details>
         <p class="mr-again"><button class="btn btn-outline" type="button" id="mrRestart">처음부터 다시</button>
           <button class="btn btn-ghost" type="button" id="mrEdit">답 고치기</button></p>
@@ -403,64 +401,19 @@
           </a>`).join("")}</div>` : `<p class="muted">이 지역에서 찾지 못했어요. 지역을 넓혀 다시 찾아보세요.</p>`}
         <div class="mr-btns">
           ${CAN_COMPARE.includes(t) ? `<button class="btn btn-primary btn-lg" type="button" id="mrCompare" ${top.length < 2 ? "disabled" : ""}>이 곳들 비교하기</button>` : `<a class="btn btn-primary btn-lg" href="${listUrl(t, c.wide)}">${c.fit.length.toLocaleString("ko-KR")}곳 모두 보기</a>`}
-          <button class="btn btn-outline btn-lg" type="button" id="mrConsult">💬 상담 신청하기</button>
         </div>
         ${CAN_COMPARE.includes(t) ? `<p class="mr-small"><a href="${listUrl(t, c.wide)}">${esc(NAME[t])} ${c.fit.length.toLocaleString("ko-KR")}곳 모두 보기 ›</a></p>` : ""}`;
       $("#mrCompare")?.addEventListener("click", () => {
         SH.setCompareItems(t, top.slice(0, SH.COMPARE_MAX));
         location.href = `${listUrl(t, c.wide)}&compare=1`;
       });
-      $("#mrConsult").onclick = () => consult(r, svcs);
     }
     box.querySelectorAll(".mr-svc[data-t]").forEach((b) => { b.onclick = async () => { await showPanel(b.dataset.t); (matchMedia("(max-width: 600px)").matches ? b : $("#mrPanel")).scrollIntoView({ behavior: "smooth", block: "start" }); }; });
     if (pick) await showPanel(pick);
     else $("#mrPanel").innerHTML = `<p class="muted">이 지역에서 이용할 수 있는 서비스를 찾지 못했어요.</p>`;
-    if (sessionStorage.getItem(AFTER_LOGIN)) { sessionStorage.removeItem(AFTER_LOGIN); consult(r, svcs); }
     $("#mrRestart").onclick = () => { for (const k of Object.keys(ans)) ans[k] = Array.isArray(ans[k]) ? [] : ""; step = 0; history.replaceState(null, "", location.pathname); ask(); };
     $("#mrEdit").onclick = () => { step = 0; ask(); };
     box.scrollIntoView({ block: "start" });
-  }
-
-  // ---------- 상담 신청: 모쉼 상담팀에게 문의로 보내요 (관리자가 답변) ----------
-  async function consult(r, svcs = []) {
-    const el = $("#mrConsultBox");
-    el.hidden = false;
-    el.scrollIntoView({ behavior: "smooth", block: "start" });
-    const me = SH.authEnabled() ? await SH.currentUser() : null;
-    if (!me) {
-      Inquiry.loginBox(el, "<b>상담을 신청하려면 로그인해 주세요.</b> 로그인한 뒤 이 화면으로 돌아와요.");
-      el.querySelectorAll("[data-oauth]").forEach((b) => b.addEventListener("click", () => sessionStorage.setItem(AFTER_LOGIN, "1"), { capture: true }));
-      return;
-    }
-    const memo = `[맞춤 찾기 상담] 추천: ${NAME[r.main]}${r.apply ? " (등급 신청 먼저)" : ""}${svcs.length > 1 ? ` · 함께 본 서비스: ${svcs.filter((x) => x.t !== r.main).map((x) => NAME[x.t] + (x.block ? "(이용 불가)" : "")).join(", ")}` : ""}\n` +
-      `지역 ${areaText()} · 등급 ${Q[1].opts.find((o) => o[0] === ans.grade)?.[1]} · 거동 ${Q[2].opts.find((o) => o[0] === ans.mob)?.[1]}\n` +
-      `필요한 도움 ${ans.needs.map((v) => Q[3].opts.find((o) => o[0] === v)?.[1]).join(", ")} · 비용 ${Q[4].opts.find((o) => o[0] === ans.budget)?.[1]} · 시기 ${Q[5].opts.find((o) => o[0] === ans.when)?.[1]} · 생활 ${Q[6].opts.find((o) => o[0] === ans.life)?.[1]}`;
-    el.innerHTML = `
-      <form class="review-form inquiry-form mr-consult" id="mrForm">
-        <h2 class="section-title">모쉼 상담 신청</h2>
-        <p class="muted small">상담팀이 고르신 답을 보고 알맞은 시설과 이용 방법을 안내해 드려요. 답변은 마이페이지와 메일로 알려 드려요.</p>
-        <label>작성자<input name="author" required maxlength="20" value="${esc(SH.userLabel(me).slice(0, 20))}" autocomplete="name" /></label>
-        <label>연락처<input name="phone" required maxlength="20" inputmode="tel" autocomplete="tel" placeholder="예: 010-1234-5678" /></label>
-        <label>이메일 <span class="muted small">(답변 알림, 선택)</span><input name="email" type="email" maxlength="200" value="${esc(me.email || "")}" /></label>
-        <label>더 알려 주실 내용 <span class="muted small">(선택)</span><textarea name="body" rows="3" maxlength="1500" placeholder="예) 어머니가 치매 초기이고, 주말에도 돌봄이 필요해요"></textarea></label>
-        <label class="check small"><input type="checkbox" name="agree" required /><span>작성자·연락처·이메일·상담 내용(고른 답 포함)이 <b>모쉼 상담팀</b>에 전달되는 것에 동의해요. (<a href="privacy.html" target="_blank">개인정보처리방침</a>)</span></label>
-        <label class="check small"><input type="checkbox" name="agree2" required /><span>(민감정보) 상담을 위해 부모님의 <b>장기요양등급·거동 상태·필요한 돌봄</b> 같은 건강 관련 정보를 처리하는 것에 따로 동의해요. 동의하지 않으면 상담 신청을 할 수 없어요.</span></label>
-        <p class="form-error" id="mrErr" hidden></p>
-        <button class="btn btn-primary btn-lg" type="submit">상담 신청 보내기</button>
-      </form>`;
-    $("#mrForm").onsubmit = async (e) => {
-      e.preventDefault();
-      const f = e.target, btn = f.querySelector("button[type=submit]");
-      btn.disabled = true; btn.textContent = "보내는 중…"; $("#mrErr").hidden = true;
-      try {
-        await Inquiry.create({ id: Inquiry.CONSULT_ID, name: "모쉼 상담", type: r.main, region: ans.sido },
-          { author: f.author.value.trim(), phone: f.phone.value.trim(), email: f.email.value.trim(), body: `${memo}${f.body.value.trim() ? `\n\n${f.body.value.trim()}` : ""}` });
-        el.innerHTML = `<p class="save-ok">✅ 상담 신청을 보냈어요. 답변이 오면 <a href="mypage.html#inquiries">마이페이지</a>와 메일로 알려 드려요.</p>`;
-      } catch (ex) {
-        $("#mrErr").textContent = ex.message; $("#mrErr").hidden = false;
-        btn.disabled = false; btn.textContent = "상담 신청 보내기";
-      }
-    };
   }
 
   if (done()) result(); else ask();
