@@ -1101,3 +1101,31 @@ body.lb-open { overflow: hidden; }
 .grade-list { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
 .grade-list .grade { font-size: 13px; padding: 2px 8px; }
 .grade.grade-none { color: var(--muted); border-color: var(--border); font-weight: 500; }
+/* 복지용구 신청 (welfare-apply.html) */
+.wa-tabs { display: flex; gap: 6px; margin: 0 0 12px; flex-wrap: wrap; }
+.wa-tabs button { font: inherit; font-size: 15px; padding: 7px 14px; border-radius: 999px; border: 1.5px solid var(--border); background: var(--card); color: var(--text); cursor: pointer; }
+.wa-tabs button[aria-selected="true"] { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 700; }
+.wa-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
+.wa-item { display: flex; align-items: center; gap: 8px; padding: 10px 12px; cursor: pointer; user-select: none; border: 1.5px solid var(--border); border-radius: 12px; background: var(--card); }
+.wa-item:hover { border-color: var(--primary); }
+.wa-item.on { border-color: var(--primary); background: var(--primary-soft); }
+.wa-item input { width: 20px; height: 20px; margin: 0; flex: none; accent-color: var(--primary); }
+.wa-icon { font-size: 20px; line-height: 1; }
+.wa-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.wa-text b { font-size: 16px; word-break: keep-all; overflow-wrap: anywhere; }
+.wa-text small { color: var(--muted); font-size: 13px; }
+.wa-mode { display: inline-block; font-size: 12px; font-weight: 700; padding: 0 6px; border-radius: 6px; margin-right: 2px; }
+.wa-mode-b { background: #eef3fb; color: #2d5a8c; }
+.wa-mode-r { background: #eef6ee; color: #2f6b3a; }
+.wa-sum { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: var(--soft); }
+.wa-sum p { margin: 0; word-break: keep-all; }
+.wa-sum p + p { margin-top: 4px; }
+.wa-sum .link-btn { margin-left: 6px; background: none; border: 0; padding: 0; font: inherit; font-size: 14px; color: var(--primary); text-decoration: underline; cursor: pointer; }
+.wa-note { margin: 14px 0 0; }
+@media (max-width: 760px) {
+  .wa-items { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .wa-item { padding: 8px 10px; gap: 6px; }
+  .wa-item input { width: 18px; height: 18px; }
+  .wa-icon { display: none; }
+  .wa-text b { font-size: 15px; }
+}

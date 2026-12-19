@@ -418,7 +418,8 @@
   // ---------- 문의하기 (js/inquiry.js) ----------
   const AFTER_LOGIN_INQ = "sh-open-inquiry";
   let inqLoaded = false;
-  let inqPrefill = ""; // [빈자리 문의하기]로 열면 문의내용을 미리 채워요
+  // [빈자리 문의하기]로 열거나, 다른 화면에서 ?ask=문구 로 오면(복지용구 신청 등) 문의내용을 미리 채워요
+  let inqPrefill = (SH.params().get("ask") || "").slice(0, 600);
   let inqMode = "ask"; // ask: 문의 / visit: 견학 신청
   const isoDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   const addDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return isoDay(d); };
