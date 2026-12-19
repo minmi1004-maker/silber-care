@@ -1053,6 +1053,9 @@ body.lb-open { overflow: hidden; }
 .mr-best { margin-left: auto; background: var(--accent); color: #fff; font-size: 13px; font-weight: 800; padding: 3px 10px; border-radius: 99px; }
 .mr-no { margin-left: auto; background: var(--soft); color: var(--muted); font-size: 13px; font-weight: 700; padding: 3px 10px; border-radius: 99px; }
 .mr-svc-why { color: var(--muted); font-size: 15px; line-height: 1.45; }
+.mr-picked { align-self: flex-start; background: #e8f1e4; color: #3d6b2f; font-size: 13px; font-weight: 700; padding: 2px 10px; border-radius: 99px; }
+.mr-svc-cost { font-size: 15px; font-weight: 700; }
+.mr-svc-cost .muted { font-weight: 500; }
 .mr-svc-n { color: var(--primary); font-weight: 700; font-size: 15px; margin-top: auto; }
 .mr-svc-off { cursor: default; background: var(--soft); border-style: dashed; }
 .mr-svc-off .mr-svc-head b { color: var(--muted); }
