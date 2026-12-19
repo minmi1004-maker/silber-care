@@ -1129,3 +1129,6 @@ body.lb-open { overflow: hidden; }
   .wa-icon { display: none; }
   .wa-text b { font-size: 15px; }
 }
+/* 시간 고르기 (동행 신청): 시 + 10분 단위 분 */
+.time-pick { display: flex; gap: 6px; }
+.time-pick select { flex: 1 1 0; min-width: 0; }

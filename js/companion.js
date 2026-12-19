@@ -16,7 +16,7 @@
   const MEM = [["ok", "괜찮아요"], ["some", "가끔 깜빡해요"], ["dementia", "치매 진단"]];
   const AGE = ["60대", "70대", "80대", "90대 이상"];
   const GRADE = [["none", "없음"], ["1", "1등급"], ["2", "2등급"], ["3", "3등급"], ["4", "4등급"], ["5", "5등급"], ["cog", "인지지원"], ["?", "모름"]];
-  const MOVE = [["taxi", "택시"], ["public", "대중교통"], ["family", "가족 차량"], ["calltaxi", "장애인 콜택시"], ["undecided", "상담 후 정할게요"]];
+  const MOVE = [["taxi", "택시"], ["public", "대중교통"], ["family", "가족 차량"], ["calltaxi", "장애인 콜택시"], ["none", "없음 (이동이 필요 없어요)"], ["undecided", "상담 후 정할게요"]];
   const PREF = [["any", "상관없어요"], ["f", "여성"], ["m", "남성"]];
   const label = (list, v) => (list.find((o) => (Array.isArray(o) ? o[0] : o) === v) || [v, v])[1] ?? v;
   const labels = (list, vs) => vs.map((v) => label(list, v)).join(", ");
@@ -39,19 +39,30 @@
   const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); // 한국 날짜
   const sidoSel = (name, ph = "시·도") => `<select name="${name}" required><option value="">${ph}</option>${Care.REGIONS.map((r) => `<option>${r}</option>`).join("")}</select>`;
 
+  // 시간 고르기: 시(5시~22시) + 분(10분 단위). 고른 값은 숨은 칸(name)에 "09:30" 모양으로 담아요
+  const HOURS = Array.from({ length: 18 }, (_, i) => i + 5);
+  const hourName = (h) => (h < 12 ? `오전 ${h}시` : `오후 ${h === 12 ? 12 : h - 12}시`);
+  const timeSel = (name) => `<span class="time-pick" data-time="${name}"><input type="hidden" name="${name}" />
+    <select data-part="h" aria-label="시"><option value="">시</option>${HOURS.map((h) => `<option value="${String(h).padStart(2, "0")}">${hourName(h)}</option>`).join("")}</select>
+    <select data-part="m" aria-label="분">${["00", "10", "20", "30", "40", "50"].map((m) => `<option value="${m}">${m}분</option>`).join("")}</select></span>`;
+  const syncTimes = (f) => f.querySelectorAll(".time-pick").forEach((w) => {
+    const h = w.querySelector("[data-part=h]").value, m = w.querySelector("[data-part=m]").value;
+    w.querySelector("input").value = h ? `${h}:${m}` : "";
+  });
+
   const FORMS = {
     hospital: () => `
       <fieldset><legend>1. 언제, 어느 병원에 가세요?</legend>
         <div class="date-pair">
           <label>병원 가는 날<input type="date" name="date" required min="${today}" /></label>
-          <label>집에서 출발할 시간<input type="time" name="start" required /></label>
+          <label>집에서 출발할 시간${timeSel("start")}</label>
         </div>
-        <label>진료 예약 시간 <span class="muted small">(알면)</span><input type="time" name="appt" /></label>
+        <label>진료 예약 시간 <span class="muted small">(알면)</span>${timeSel("appt")}</label>
         <div class="admin-search">${sidoSel("sido", "집 시·도")}<input name="sgg" maxlength="30" required placeholder="집 시·군·구 (예: 강남구)" /></div>
         <label>병원 이름<input name="hospital" required maxlength="60" placeholder="예: ○○대학교병원" /></label>
         <label>진료과 <span class="muted small">(선택)</span><input name="dept" maxlength="30" placeholder="예: 정형외과" /></label>
         <p class="pick-label">병원 안에서 필요한 일 <span class="muted small">(필요 없는 것은 빼 주세요)</span></p>${picks("tasks", H_TASKS, H_TASKS.map((x) => x[0]))}
-        <p class="pick-label">진료 결과는 어떻게 받으실래요?</p>${picks("report", H_REPORT, ["sms"], "radio")}
+        <p class="pick-label">진료 결과 전달 방식</p>${picks("report", H_REPORT, ["sms"], "radio")}
         <label>의사에게 여쭤 볼 것 <span class="muted small">(선택)</span><textarea name="ask" rows="2" maxlength="300" placeholder="예) 약을 바꾼 뒤 어지럽다고 하세요. 계속 먹어도 되는지 물어봐 주세요"></textarea></label>
       </fieldset>`,
     personal: () => `
@@ -59,7 +70,7 @@
         <p class="pick-label">할 일 <span class="muted small">(여러 개 고를 수 있어요)</span></p>${picks("tasks", P_TASKS)}
         <div class="date-pair">
           <label>날짜<input type="date" name="date" required min="${today}" /></label>
-          <label>시작 시간<input type="time" name="start" required /></label>
+          <label>시작 시간${timeSel("start")}</label>
         </div>
         <p class="pick-label">예상 시간</p>${picks("hours", P_HOURS, ["2~4시간"], "radio")}
         <div class="admin-search">${sidoSel("sido", "출발 시·도")}<input name="sgg" maxlength="30" required placeholder="출발 시·군·구 (예: 수원시)" /></div>
@@ -71,7 +82,7 @@
         <div id="dayRow"><p class="pick-label">요일 <span class="muted small">(여러 개 고를 수 있어요)</span></p>${picks("days", DAYS)}</div>
         <label id="monthRow" hidden>매월 언제? <input name="monthly" maxlength="40" placeholder="예: 매월 첫째 주 화요일, 매월 15일" /></label>
         <div class="date-pair">
-          <label>시작 시간<input type="time" name="start" required /></label>
+          <label>시작 시간${timeSel("start")}</label>
           <label>시작일<input type="date" name="date" required min="${today}" /></label>
         </div>
         <p class="pick-label">한 번에</p>${picks("hours", R_HOURS, ["2시간"], "radio")}
@@ -134,7 +145,7 @@
       add("집", `${v("sido")} ${v("sgg")}`);
       add("병원", `${v("hospital")}${v("dept") ? ` (${v("dept")})` : ""}`);
       add("병원 안에서", labels(H_TASKS, picked(f, "tasks")));
-      add("결과 받기", label(H_REPORT, f.report.value));
+      add("진료 결과 전달 방식", label(H_REPORT, f.report.value));
       add("의사에게 여쭤 볼 것", v("ask"));
     } else if (kind === "personal") {
       add("할 일", labels(P_TASKS, picked(f, "tasks")));
@@ -223,6 +234,7 @@
       </form>`;
     const f = $("#cpForm");
     const sync = () => {
+      syncTimes(f);
       if (f.cycle) { $("#dayRow").hidden = f.cycle.value !== "weekly"; $("#monthRow").hidden = f.cycle.value !== "monthly"; }
       if (f.stay) $("#endRow").hidden = f.stay.value === "day";
       $("#gradeTip").hidden = !["1", "2", "3", "4", "5"].includes(f.grade.value) || kind === "travel" || kind === "personal";
@@ -230,6 +242,7 @@
     f.addEventListener("change", sync); sync();
     f.onsubmit = async (e) => {
       e.preventDefault();
+      syncTimes(f);
       const err = $("#cpErr"), btn = $("#cpBtn");
       const bad = check(kind, f);
       if (bad) { err.textContent = bad; err.hidden = false; err.scrollIntoView({ block: "center" }); return; }
