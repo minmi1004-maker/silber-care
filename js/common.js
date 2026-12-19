@@ -47,6 +47,10 @@ const SH = (() => {
   const val = (v) => (v == null || v === "" ? `<span class="need-check">${CHECK}</span>` : esc(v));
   const gradeText = (f) => (f.grade ? `${f.grade}등급${f.gradeYear ? ` (${f.gradeYear}년 평가)` : ""}` : "");
   const gradeRank = (f) => (f.grade ? "ABCDE".indexOf(f.grade) : 9);
+  // 서비스별 평가 등급: 그 서비스가 주 업무면 f.grade, 같이 하는 서비스면 f.serviceGrades (예: 방문요양센터의 방문목욕)
+  const SERVICE_OF = { homecare: "방문요양", daycare: "주야간보호", bath: "방문목욕", nurse: "방문간호", short: "단기보호", welfare: "복지용구" };
+  const serviceGrade = (f, service) => (SERVICE_OF[f.type] === service ? f.grade : f.serviceGrades?.[service]) || null;
+  const letterRank = (g) => (g ? "ABCDE".indexOf(g) : 9);
   const detailUrl = (f) => `facility.html?id=${encodeURIComponent(f.id)}&r=${encodeURIComponent(f.region)}`;
   const mapSearchUrl = (f) => `https://map.kakao.com/link/search/${encodeURIComponent(f.address || `${f.region} ${f.district} ${f.name}`)}`;
 
@@ -173,7 +177,7 @@ const SH = (() => {
   const regionCache = new Map();
   const fromLtc = (x, region) => ({
     id: x.id, name: x.n, type: x.t, region, district: x.d, address: x.a,
-    phone: null, established: x.y, capacity: x.c, grade: x.g, gradeYear: x.gy,
+    phone: null, established: x.y, capacity: x.c, grade: x.g, gradeYear: x.gy, serviceGrades: x.sg || null,
     tags: x.s || [], source: "nhis",
     // 공단 상세조회용: 장기요양기관기호(11자리) + 기관유형코드
     ltcCode: x.id.slice(0, 11), pttn: x.p || null,
@@ -445,7 +449,7 @@ const SH = (() => {
 
   return {
     SITE_NAME, TYPES, CHECK, LTC_SOURCE, SCORE_LABELS,
-    $, esc, params, val, gradeText, gradeRank, detailUrl, mapSearchUrl,
+    $, esc, params, val, gradeText, gradeRank, serviceGrade, letterRank, SERVICE_OF, detailUrl, mapSearchUrl,
     renderChrome, silverList, loadSilverInfo, facilityInfo, safePhotos, ltcIndex, regionsFor, REGION_ORDER, regionCmp, facilitiesFor, findFacility,
     reviewsFor, saveReview, deleteReview, reportReview, REPORT_REASONS,
     sb, friendlyError, authEnabled, kakaoEnabled, googleEnabled, emailEnabled, currentUser, onAuthChange, userLabel, sendEmailCode, verifyEmailCode, oauthLogin, logout,

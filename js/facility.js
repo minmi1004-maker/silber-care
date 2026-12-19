@@ -147,7 +147,7 @@
     row("주소", val(f.address)),
     HOME_TYPES.includes(f.type) && f.type !== "homecare" ? "" : row("정원", f.capacity ? `${f.capacity}명` : val(null)),
     row(f.source === "nhis" ? "장기요양기관 지정" : "설립", f.established ? `${f.established}년` : val(null)),
-    f.type !== "silver" ? row("정기평가 등급", f.grade ? SH.gradeText(f) : "평가 전 또는 공개 등급 없음", "국민건강보험공단") : "",
+    f.type !== "silver" ? row("정기평가 등급", `${f.grade ? SH.gradeText(f) : "평가 전 또는 공개 등급 없음"}${f.serviceGrades ? ` · 같이 하는 서비스: ${Object.entries(f.serviceGrades).map(([k, g]) => `${k} ${g}등급`).join(", ")}` : ""}`, "국민건강보험공단") : "",
     f.operator ? row("운영", esc(f.operator)) : "",
   ];
 

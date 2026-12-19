@@ -1096,3 +1096,8 @@ body.lb-open { overflow: hidden; }
 .cp-kind[aria-checked="true"] b { color: var(--primary-dark); }
 .cp-kind:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
 @media (max-width: 760px) { .cp-kinds { grid-template-columns: 1fr 1fr; gap: 8px; } .cp-kind { padding: 14px 12px; } .cp-kind b { font-size: 17px; } }
+
+/* 서비스로 찾기: 서비스별 평가 등급 여러 개 */
+.grade-list { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
+.grade-list .grade { font-size: 13px; padding: 2px 8px; }
+.grade.grade-none { color: var(--muted); border-color: var(--border); font-weight: 500; }

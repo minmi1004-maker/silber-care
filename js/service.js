@@ -89,12 +89,29 @@
   // 상세 화면·평가등급·빈자리는 고른 서비스에 맞는 쪽(방문요양 또는 주야간보호) 기준
   // 고른 서비스 순서대로, 그 서비스가 주 업무인 항목이 있으면 그것 (예: 방문목욕만 고름 → 방문목욕 전문 기관은 방문목욕 상세)
   const SVC_TYPE = { visit: "homecare", day: "daycare", dementia: "daycare", equip: "welfare", bath: "bath", nurse: "nurse", short: "short" };
-  const mainItem = (c) => {
+  // 평가 등급은 서비스마다 따로 있어요 (예: 방문요양 B · 주야간보호 A). 고른 서비스 중 가장 좋은 등급으로 정렬하고,
+  // 상세 화면도 그 등급을 가진 쪽으로 열어요 (2026-12-19 사용자 선택 A안)
+  const gradeTag = (k) => (byKey[k].tag === "치매전담실" ? "주야간보호" : byKey[k].tag);
+  const pickedTags = () => [...new Set(state.svc.map(gradeTag))];
+  const gradeOf = (c, tag) => {
+    for (const t of KINDS) { const f = c.items[t]; const g = f && SH.serviceGrade(f, tag); if (g) return { g, f, tag }; }
+    return null;
+  };
+  const bestGrade = (c) => pickedTags().map((tag) => gradeOf(c, tag)).filter(Boolean).sort((a, b) => SH.letterRank(a.g) - SH.letterRank(b.g))[0] || null;
+  const firstPicked = (c) => {
     for (const k of state.svc) { const f = c.items[SVC_TYPE[k]]; if (f) return f; }
     return anyItem(c);
   };
+  const mainItem = (c) => bestGrade(c)?.f || firstPicked(c);
   const inArea = (c) => !state.sgg || anyItem(c).district === state.sgg;
   const hasAll = (c, keys) => keys.every((k) => c.services.has(byKey[k].tag));
+
+  // 고른 서비스별 평가 등급 (서비스를 하나만 고르면 예전처럼 "평가 A등급")
+  function gradeChips(c) {
+    const tags = pickedTags();
+    if (tags.length === 1) { const x = gradeOf(c, tags[0]); return x ? `<span class="grade grade-${x.g}" title="국민건강보험공단 장기요양기관 정기평가">평가 ${x.g}등급</span>` : ""; }
+    return `<span class="grade-list">${tags.map((tag) => { const x = gradeOf(c, tag); return x ? `<span class="grade grade-${x.g}" title="국민건강보험공단 장기요양기관 정기평가">${esc(tag)} ${x.g}등급</span>` : `<span class="grade grade-none">${esc(tag)} 평가 없음</span>`; }).join("")}</span>`;
+  }
 
   function cardHtml(c) {
     const f = mainItem(c), T = TYPES[f.type];
@@ -104,7 +121,7 @@
       <article class="card">
         <div class="card-top">
           <span class="badge badge-${f.type}">${T.icon} ${T.label}</span>
-          ${f.grade ? `<span class="grade grade-${f.grade}" title="국민건강보험공단 장기요양기관 정기평가">평가 ${f.grade}등급</span>` : ""}
+          ${gradeChips(c)}
         </div>
         <h3 class="card-title">${esc(f.name)}</h3>
         <p class="card-loc">📍 ${esc(f.region)} ${esc(f.district)}</p>
@@ -134,7 +151,9 @@
       return fr === "none" ? 4 : fr === "old" ? 3 : { open: 0, wait: 1, full: 2 }[v.status] ?? 3;
     };
     const byName = (a, b) => mainItem(a).name.localeCompare(mainItem(b).name, "ko");
-    const byGrade = (a, b) => SH.gradeRank(mainItem(a)) - SH.gradeRank(mainItem(b)) || byName(a, b);
+    // 가장 좋은 등급 → 등급 받은 서비스가 많은 곳 → 이름
+    const gradeN = (c) => pickedTags().filter((tag) => gradeOf(c, tag)).length;
+    const byGrade = (a, b) => SH.letterRank(bestGrade(a)?.g) - SH.letterRank(bestGrade(b)?.g) || gradeN(b) - gradeN(a) || byName(a, b);
     const sorter = { name: byName, grade: byGrade, vacancy: (a, b) => vacRank(a) - vacRank(b) || byGrade(a, b) }[state.sort];
     const list = area.filter((c) => hasAll(c, state.svc)).sort(sorter);
     $("#resultBar").hidden = false;

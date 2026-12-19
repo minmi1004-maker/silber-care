@@ -292,6 +292,8 @@
     return (vacCache[type] ||= Vacancy.load(type).catch(() => new Map()));
   };
 
+  // 그 서비스의 평가 등급 (방문목욕·방문간호·단기보호는 방문요양센터 등이 같이 하는 경우가 많아 서비스별 등급을 봐요)
+  const gradeFor = (f, t) => (TAG[t] ? SH.serviceGrade(f, TAG[t]) : f.grade);
   const candCache = {};
   function candidates(type) { return (candCache[type] ||= findCandidates(type)); }
   async function findCandidates(type) {
@@ -306,7 +308,7 @@
     const full = (f) => { const v = vac.get(f.id); return v && Vacancy.freshness(v) === "ok" && v.status === "full"; };
     const open = (f) => (window.Vacancy ? Vacancy.isOpen(vac.get(f.id)) : false);
     const fit = list.filter((f) => !full(f));
-    fit.sort((x, y) => (open(y) - open(x)) || (SH.gradeRank(x) - SH.gradeRank(y)) || ((y.plans ? 1 : 0) - (x.plans ? 1 : 0)) || x.name.localeCompare(y.name, "ko"));
+    fit.sort((x, y) => (open(y) - open(x)) || (SH.letterRank(gradeFor(x, type)) - SH.letterRank(gradeFor(y, type))) || ((y.plans ? 1 : 0) - (x.plans ? 1 : 0)) || x.name.localeCompare(y.name, "ko"));
     return { all: list.length, fit, openN: fit.filter(open).length, vac, wide };
   }
 
@@ -396,7 +398,7 @@
         ${top.length ? `<div class="mr-list">${top.map((f) => `
           <a class="mr-fac" href="${SH.detailUrl(f)}">
             <b>${esc(f.name)}</b>
-            <span class="muted small">${esc(f.district || f.region)}${f.grade ? ` · 평가 ${esc(f.grade)}등급` : ""}</span>
+            <span class="muted small">${esc(f.district || f.region)}${gradeFor(f, t) ? ` · ${TAG[t] ? `${esc(TAG[t])} ` : ""}평가 ${esc(gradeFor(f, t))}등급` : ""}</span>
             ${hasVac && f.type === t ? Vacancy.badge(c.vac.get(f.id), f.type) : ""}
           </a>`).join("")}</div>` : `<p class="muted">이 지역에서 찾지 못했어요. 지역을 넓혀 다시 찾아보세요.</p>`}
         <div class="mr-btns">

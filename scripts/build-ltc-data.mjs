@@ -48,6 +48,7 @@ const GRADE_KIND = {
 };
 // 방문목욕·방문간호는 평가 자료의 급여종류 이름에 이 말이 들어 있으면 연결해요 (번호가 붙은 정확한 이름을 몰라서)
 const GRADE_MATCH = { bath: "방문목욕", nurse: "방문간호", short: "단기보호", welfare: "복지용구" };
+const TAG_TYPE = { 방문요양: "homecare", 주야간보호: "daycare", 방문목욕: "bath", 방문간호: "nurse", 단기보호: "short", 복지용구: "welfare" };
 const latestGrade = (code, type) => {
   const kinds = GRADE_MATCH[type] ? [...gradeKinds].filter((k) => k.includes(GRADE_MATCH[type])) : GRADE_KIND[type];
   return kinds.map((k) => grades.get(`${code}|${k}`)).filter(Boolean).sort((a, b) => b.date.localeCompare(a.date))[0];
@@ -143,6 +144,12 @@ wb.getWorksheet("일반현황").eachRow((r, i) => {
       g: g?.grade || null,
       gy: g ? Number(g.date.slice(0, 4)) : null,
       s: tags,
+      // 같이 하는 서비스의 평가 등급 (예: 방문요양센터의 방문목욕 A) — 있을 때만
+      ...(() => {
+        const sg = {};
+        for (const t of tags) { const tg = TAG_TYPE[t] && latestGrade(code, TAG_TYPE[t]); if (tg) sg[t] = tg.grade; }
+        return Object.keys(sg).length ? { sg } : {};
+      })(),
       // 기관유형코드 (상세조회 API 호출에 필요): 해당 유형의 첫 코드
       p: list.find((t) => MAIN_TYPE[t.typeCd] === type)?.typeCd || null,
     });
