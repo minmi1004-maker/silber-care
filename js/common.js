@@ -72,58 +72,71 @@ const SH = (() => {
     let here = pageFile(location.pathname) || "index.html";
     if (!here.includes(".")) here += ".html";
     const activeGroup = MENU.find((g) => pageFile(g.href) === here && !(g.href || "").includes("#")) || MENU.find((g) => (g.sub || []).some(([h]) => h && pageFile(h) === here)) || MENU.find((g) => pageFile(g.href) === here);
-    const soon = `<small class="nav-soon">준비 중</small>`;
-    const subLink = ([h, l]) => h ? `<a href="${h}"${pageFile(h) === here ? ` aria-current="page"` : ""}>${l}</a>` : `<span class="nav-off">${l} ${soon}</span>`;
-    const head = (g, cls) => g.href ? `<a href="${g.href}" class="${cls} ${g === activeGroup ? "active" : ""}">${g.label}${g.sub && cls === "nav-link" ? ` <span aria-hidden="true">▾</span>` : ""}</a>`
-      : `<span class="${cls} nav-off-head">${g.label}${cls === "nav-link" ? ` <span aria-hidden="true">▾</span>` : ` ${soon}`}</span>`;
+    // 시안 A (2026-12-20): 머리 메뉴 + 한 판으로 펼치는 하위 메뉴(메가메뉴), 1180px 이하는 ☰ 전체 메뉴
+    const label = (t) => `<span class="nm">${t.replace(";", '<span class="semi">;</span>')}</span>`;
+    const cur = (h) => (h && pageFile(h) === here ? ` aria-current="page"` : "");
+    const chev = `<svg class="chev" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>`;
+    const NOTE = { "요양 신청": "서비스를 잘 모르면<br>맞춤 찾기부터", "실버타운 찾기": "지역과 1인·부부 입주 비용을 비교해 보세요" };
+    const groups = MENU.filter((g) => g.label !== "마이페이지");
     const header = $("#site-header");
     if (header) {
-      header.className = "site-header";
+      header.className = "site-hd";
       header.innerHTML = `
-        <div class="container header-inner">
-          <a href="index.html" class="logo"><img src="img/logo.svg" alt="" width="40" height="40" /><span>모<i class="logo-semi">;</i>쉼</span></a>
-          <nav class="nav" aria-label="주 메뉴">
-            ${MENU.map((g) => g.sub ? `
-            <div class="nav-item" tabindex="-1">
-              ${head(g, "nav-link")}
-              <div class="submenu">${g.sub.map(subLink).join("")}</div>
-            </div>` : head(g, "nav-link")).join("")}
+        <a class="skip" href="#main-start">본문 바로가기</a>
+        <div class="wrap hd">
+          <a class="logo" href="index.html" aria-label="모쉼 첫 화면"><img src="img/logo.svg" alt="" width="44" height="44" /><b>모<i>;</i>쉼</b></a>
+          <nav class="gnb" aria-label="주 메뉴">
+            <ul>
+              ${groups.map((g, i) => `<li class="${g.sub ? "has-sub" : ""}${g === activeGroup ? " on" : ""}" data-col="${i}"><a href="${g.href}"${g === activeGroup ? ` aria-current="true"` : ""}>${label(g.label)}${g.sub ? chev : ""}</a></li>`).join("")}
+              <li class="my"><a href="mypage.html"${cur("mypage.html")}>마이페이지</a></li>
+            </ul>
+            <div class="mega" role="region" aria-label="하위 메뉴 전체">
+              <div class="wrap">
+                <div class="mega-in">
+                  ${groups.map((g) => `<div class="mcol"><h3><a href="${g.href}">${label(g.label)}</a></h3>${g.sub ? `<ul>${g.sub.map(([h, l]) => `<li><a href="${h}"${cur(h)}>${l}</a></li>`).join("")}</ul>` : ""}${NOTE[g.label] ? `<p class="sub-note">${NOTE[g.label]}</p>` : ""}</div>`).join("")}
+                </div>
+                <div class="mega-foot">내 문의·견학·간병·빈자리 알림은 <a href="mypage.html">마이페이지</a>에서 볼 수 있어요.</div>
+              </div>
+            </div>
           </nav>
-          <button type="button" class="menu-btn" aria-label="전체 메뉴 열기" aria-expanded="false" aria-controls="mobileMenu">☰</button>
+          <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="mnav" aria-label="전체 메뉴 열기">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>전체 메뉴
+          </button>
         </div>
-        <div class="mobile-menu" id="mobileMenu" hidden>
-          <div class="container">
-            <h2>전체 메뉴</h2>
-            <nav class="mobile-menu-list" aria-label="전체 메뉴">
-              ${MENU.map((g) => g.sub ? `
-              <div class="mobile-menu-group">${head(g, "")}
-                <div class="sub">${g.sub.map(subLink).join("")}</div></div>`
-              : head(g, "")).join("")}
-            </nav>
+        <div class="mnav" id="mnav" role="dialog" aria-label="전체 메뉴">
+          <div class="mnav-hd"><b>모;쉼 전체 메뉴</b><button class="mnav-close" type="button">닫기 ✕</button></div>
+          <div class="mnav-body">
+            ${groups.map((g) => g.sub ? `<details${g === activeGroup ? " open" : ""}><summary>${label(g.label)}</summary><ul>${g.sub.map(([h, l]) => `<li><a href="${h}"${cur(h)}>${l}</a></li>`).join("")}${pageFile(g.href) && !g.sub.some(([h]) => h === g.href) ? `<li class="all"><a href="${g.href}">${label(g.label)} 전체 보기</a></li>` : ""}</ul></details>`
+              : `<div class="solo"><a href="${g.href}"${cur(g.href)}>${label(g.label)}</a></div>`).join("")}
+            <div class="solo"><a href="mypage.html"${cur("mypage.html")}>마이페이지</a></div>
           </div>
         </div>`;
-      const btn = header.querySelector(".menu-btn"), menu = header.querySelector(".mobile-menu");
+      const main = $("main");
+      if (main && !main.id) main.id = "main-start";
+      const tg = header.querySelector(".nav-toggle");
       const setOpen = (open) => {
-        menu.hidden = !open;
-        btn.textContent = open ? "✕" : "☰";
-        btn.setAttribute("aria-expanded", String(open));
-        btn.setAttribute("aria-label", open ? "전체 메뉴 닫기" : "전체 메뉴 열기");
-        document.body.classList.toggle("menu-open", open);
+        document.body.classList.toggle("mnav-open", open);
+        tg.setAttribute("aria-expanded", String(open));
+        tg.setAttribute("aria-label", open ? "전체 메뉴 닫기" : "전체 메뉴 열기");
+        if (open) header.querySelector(".mnav-close").focus(); else tg.focus();
       };
-      btn.onclick = () => setOpen(menu.hidden);
-      document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !menu.hidden) setOpen(false); });
-      const onScroll = () => header.classList.toggle("scrolled", window.scrollY > 4);
-      window.addEventListener("scroll", onScroll, { passive: true });
-      onScroll();
+      tg.onclick = () => setOpen(true);
+      header.querySelector(".mnav-close").onclick = () => setOpen(false);
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape" && document.body.classList.contains("mnav-open")) setOpen(false); });
+      const cols = header.querySelectorAll(".mcol");
+      header.querySelectorAll(".gnb li[data-col]").forEach((li) => {
+        const on = () => cols.forEach((c, i) => c.classList.toggle("on", String(i) === li.dataset.col));
+        li.addEventListener("mouseenter", on); li.addEventListener("focusin", on);
+      });
     }
     const footer = $("#site-footer");
     if (footer) {
-      footer.className = "site-footer";
+      footer.className = "site-ft";
       footer.innerHTML = `
-        <div class="container">
-          <p class="footer-name">${SITE_NAME}</p>
+        <div class="wrap">
+          <p class="fname">모<i>;</i>쉼</p>
           <p class="footer-links"><a href="privacy.html"><b>개인정보처리방침</b></a> · <a href="mypage.html#partner">시설 담당자</a> · <a href="care-jobs.html">간병인 등록</a> · 운영 브레인메디 · 문의 <a href="mailto:brainmedi1@gmail.com">brainmedi1@gmail.com</a></p>
-          <p class="footer-note">시설 정보 출처: 공공데이터포털(한국사회보장정보원 「사회복지시설정보」, ${LTC_SOURCE}).
+          <p class="note">시설 정보 출처: 공공데이터포털(한국사회보장정보원 「사회복지시설정보」, ${LTC_SOURCE}).
           비용·입소 가능 여부 등 최신 정보는 시설에 직접 확인해 주세요. 장기요양 문의: 국민건강보험공단 <a href="tel:1577-1000">1577-1000</a> (평일 09~18시, 유료)</p>
         </div>`;
     }

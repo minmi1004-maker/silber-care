@@ -1,1 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#61412d"/><circle cx="23" cy="15.5" r="6.8" fill="#f3e7da"/><rect x="18.8" y="25.5" width="8.4" height="27.5" rx="4.2" fill="#f3e7da"/><g transform="translate(1 0) rotate(-10 36 53)"><circle cx="41" cy="27" r="5.6" fill="#e0a35c"/><path d="M37.6 37A3.4 3.4 0 0 1 44.4 37L44.4 42C44.4 47.5 39 51.6 33 53.3 32.2 53.5 31.8 52.6 32.4 52.1 35.6 49.6 37.6 46.6 37.6 43Z" fill="#e0a35c"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- 시안A(2차) 로고 · '쉼표 지붕' : 집 지붕 아래 세미콜론(;) — 위 점은 해(주황), 아래 쉼표는 기대어 쉬는 사람 -->
+  <rect width="64" height="64" rx="16" fill="#5a3b28"/>
+  <path d="M14 30 L32 15 L50 30" fill="none" stroke="#f3e7da" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="32" cy="31" r="5.2" fill="#e9a55b"/>
+  <path d="M27.6 43.2a4.4 4.4 0 1 1 8.8 0c0 5.6-3.8 9.6-8.4 11.2-1 .35-1.6-.8-.8-1.4 2.4-1.9 3.6-4 3.6-6.2a4.4 4.4 0 0 1-3.2-3.6z" fill="#f3e7da"/>
+</svg>
