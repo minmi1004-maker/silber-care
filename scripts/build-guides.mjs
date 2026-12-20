@@ -145,7 +145,7 @@ function page(p) {
   const ld = {
     "@context": "https://schema.org",
     "@graph": [ORG, SITE,
-      { "@type": "WebPage", "@id": `${url}#webpage`, url, name: p.title, description: p.desc, inLanguage: "ko-KR", isPartOf: { "@id": "https://mosuim.co.kr/#site" }, publisher: { "@id": "https://mosuim.co.kr/#org" }, dateModified: CHECKED, mainEntity: { "@id": `${url}#faq` } },
+      { "@type": "WebPage", reviewedBy: {"@type": "Person", "name": "이영섭", "jobTitle": "대표", "worksFor": {"@id": "https://mosuim.co.kr/#org"}}, "@id": `${url}#webpage`, url, name: p.title, description: p.desc, inLanguage: "ko-KR", isPartOf: { "@id": "https://mosuim.co.kr/#site" }, publisher: { "@id": "https://mosuim.co.kr/#org" }, dateModified: CHECKED, mainEntity: { "@id": `${url}#faq` } },
       { "@type": "FAQPage", "@id": `${url}#faq`, mainEntity: p.faqs.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: strip(a) } })) },
     ],
   };
@@ -218,7 +218,7 @@ ${p.faqs.map(([q, a]) => `          <details class="faq-item">
             <p>${a}</p>
           </details>`).join("\n")}
         </div>
-        <p class="faq-updated muted">내용 확인: <time datetime="${CHECKED}">${CHECKED_KO}</time> · 모쉼 운영팀(브레인메디)</p>
+        <p class="faq-updated muted">내용 확인: <time datetime="${CHECKED}">${CHECKED_KO}</time> · 검토: 이영섭(주식회사 브레인메디 대표)</p>
       </section>
 
       ${sourceBox(p.arts)}

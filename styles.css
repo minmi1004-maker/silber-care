@@ -1234,6 +1234,7 @@ body.mnav-open { overflow: hidden; }
 .home-a .faq-grid{display:grid;grid-template-columns:.8fr 1.6fr;gap:56px;align-items:start}
 .home-a .faq-side h2{margin:0 0 14px;font-family:var(--serif);font-size:40px;color:var(--ink)}
 .home-a .faq-side p{margin:0 0 24px;font-size:18px;color:var(--muted)}
+.home-a .faq-side p.faq-rev{margin:16px 0 0;font-size:13px}
 .home-a .callbox{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:22px}
 .home-a .callbox b{display:block;font-size:17px;color:var(--brown)}
 .home-a .callbox a{display:block;font-family:var(--serif);font-size:30px;font-weight:700;color:var(--ink);text-decoration:none;margin:4px 0}
