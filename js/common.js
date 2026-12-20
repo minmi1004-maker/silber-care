@@ -84,7 +84,7 @@ const SH = (() => {
       header.innerHTML = `
         <a class="skip" href="#main-start">본문 바로가기</a>
         <div class="wrap hd">
-          <a class="logo" href="index.html" aria-label="모쉼 첫 화면"><img src="img/logo.svg" alt="" width="44" height="44" /><b>모<i>;</i>쉼</b></a>
+          <a class="logo" href="index.html" aria-label="모쉼 첫 화면"><img src="img/logo.svg?v=20261220" alt="" width="44" height="44" /><b>모<i>;</i>쉼</b></a>
           <nav class="gnb" aria-label="주 메뉴">
             <ul>
               ${groups.map((g, i) => `<li class="${g.sub ? "has-sub" : ""}${g === activeGroup ? " on" : ""}" data-col="${i}"><a href="${g.href}"${g === activeGroup ? ` aria-current="true"` : ""}>${label(g.label)}${g.sub ? chev : ""}</a></li>`).join("")}

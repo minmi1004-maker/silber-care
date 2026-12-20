@@ -54,7 +54,7 @@
 | `js/facility.js` | 상세 화면 |
 | `styles.css` | 전체 디자인 — Figma 「시니어 케어 \| 반응형 웹 디자인」 기준(베이지·갈색, 카드 둥글기 14px, 버튼 9px, Pretendard, 데스크톱 본문 폭 1216px / 760px 이하 모바일 ☰ 메뉴). 색은 맨 위 `:root` 변수로 관리 |
 | `img/hero.jpg`, `img/hero-900.jpg` | 홈 메인 사진·노인돌봄/간병 안내 배너 (Figma 「에셋 · 메인 영상 포스터」를 JPG로 줄임) |
-| `img/logo.svg`, `img/logo-180.png` | 로고 (2026-12-20 시안 A "쉼표 지붕"으로 바꿈: 갈색 둥근 네모 + 집 지붕 아래 ; — 위 점은 해(주황), 아래 쉼표는 기대어 쉬는 사람. 공유 사진 `img/og.jpg`의 로고도 바꿈. 옛 "i;" 로고는 2026-12-18 선택분). 머리말 로고(아이콘 + "모;쉼" 글자, ; 만 주황 `.logo-semi`), 브라우저 탭 아이콘, 휴대폰 홈 화면 아이콘(180px PNG) |
+| `img/logo.svg`, `img/logo-180.png`, `img/favicon-32.png`, `favicon.ico` | 로고 (아이콘 주소 끝 `?v=날짜` — 로고를 바꾸면 날짜도 바꿔야 브라우저가 새 아이콘을 받음) (2026-12-20 시안 A "쉼표 지붕"으로 바꿈: 갈색 둥근 네모 + 집 지붕 아래 ; — 위 점은 해(주황), 아래 쉼표는 기대어 쉬는 사람. 공유 사진 `img/og.jpg`의 로고도 바꿈. 옛 "i;" 로고는 2026-12-18 선택분). 머리말 로고(아이콘 + "모;쉼" 글자, ; 만 주황 `.logo-semi`), 브라우저 탭 아이콘, 휴대폰 홈 화면 아이콘(180px PNG) |
 | `robots.txt`, `sitemap.xml`, `llms.txt`, `img/og.jpg` | 검색 노출(SEO·AI 검색): 검색 막을 개인 화면 목록, 주요 페이지 목록, AI용 사이트 소개, 카톡·SNS 공유 미리보기 사진(1200×630). 공개 페이지마다 canonical·og 태그, 홈에 JSON-LD(Organization·WebSite), 시설 상세는 `setSeo`(js/facility.js)가 시설별 설명·canonical·JSON-LD를 넣음. 새 공개 페이지를 만들면 sitemap.xml·llms.txt에도 추가 |
 | `docs/seo-meta.md` | 페이지별 제목·설명 목록(검색 노출용). 제목·설명을 바꾸면 이 목록도 고칠 것 |
 | `config.js` | Supabase URL·publishable 키 (공개 가능한 값만) |

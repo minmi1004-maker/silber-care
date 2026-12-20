@@ -167,8 +167,9 @@ function page(p) {
   <meta property="og:image:height" content="630" />
   <meta property="og:locale" content="ko_KR" />
   <meta name="twitter:card" content="summary_large_image" />
-  <link rel="icon" href="img/logo.svg" type="image/svg+xml" />
-  <link rel="apple-touch-icon" href="img/logo-180.png" />
+  <link rel="icon" href="img/logo.svg?v=20261220" type="image/svg+xml" />
+  <link rel="icon" href="img/favicon-32.png?v=20261220" type="image/png" sizes="32x32" />
+  <link rel="apple-touch-icon" href="img/logo-180.png?v=20261220" />
   <link rel="stylesheet" href="styles.css" />
   <script type="application/ld+json">
   ${JSON.stringify(ld)}
