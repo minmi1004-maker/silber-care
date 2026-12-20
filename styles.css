@@ -1786,3 +1786,21 @@ main .hub-cards a:hover { border-color: var(--pt); }
 .side-band .btn { text-decoration: none !important; }
 .check-list li { display: block; position: relative; padding-left: 56px; }
 .check-list li::before { position: absolute; left: 18px; top: 50%; transform: translateY(-50%); }
+/* 동행서비스 안내 4개 */
+.cmp-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; }
+main .cmp-tabs a { padding: 6px 16px; border-radius: 999px; background: #fff; border: 1px solid var(--line); font-weight: 700; font-size: 16px; color: var(--ink) !important; text-decoration: none !important; }
+main .cmp-tabs a[aria-current="page"] { background: var(--pt); border-color: var(--pt); color: #fff !important; }
+.kick-tag { display: inline-block; margin-left: 6px; padding: 1px 10px; border: 1px solid var(--orange-t); border-radius: 8px; font-size: 14px; }
+.cmp-page .pmain .two-col { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.cmp-page .pmain .two-col .info-box { margin: 0; padding: 20px; }
+.cmp-page .pmain .two-col .info-box strong { font-size: 19px; }
+.cmp-page .pmain .two-col + p { margin-top: 12px; padding: 12px 16px; border-radius: 12px; background: var(--pt-soft); color: var(--brown); font-size: 16px; }
+.cmp-page .pmain ul.plain-list { list-style: none; padding: 0; display: grid; gap: 10px; }
+.cmp-page .pmain ul.plain-list li { margin: 0; padding: 16px 20px; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); }
+.cmp-page .pmain ul.plain-list li:first-child { background: var(--pt); border-color: var(--pt); color: #f3e7da; }
+.cmp-page .pmain ul.plain-list li:first-child b { color: #fff; }
+.cmp-page .pmain > .info-box { background: #fffaf4; border-color: var(--pt-line); }
+.cta-band > p small { display: block; font-family: var(--sans, inherit); font-family: Pretendard, system-ui, sans-serif; font-size: 16px; opacity: .85; }
+.cmp-page .svc-nav { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+@media (max-width: 1180px) { .cmp-page .pmain .two-col { grid-template-columns: 1fr 1fr; } .cmp-page .svc-nav { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 720px) { .cmp-page .pmain .two-col { grid-template-columns: 1fr; } }
