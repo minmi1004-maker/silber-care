@@ -10,7 +10,7 @@
   try { f = id ? await SH.findFacility(id, region) : null; } catch (e) { console.error(e); }
   SH.renderChrome(f?.type === "silver" ? "silver" : "care");
   if (!f) {
-    main.innerHTML = `<div class="empty-box"><p>시설 정보를 찾을 수 없어요.</p><a class="btn btn-outline" href="index.html">홈으로</a></div>`;
+    main.innerHTML = `<div class="container section"><div class="empty-box"><p>시설 정보를 찾을 수 없어요.</p><a class="btn btn-outline" href="index.html">홈으로</a></div></div>`;
     return;
   }
   const T = TYPES[f.type];
@@ -19,7 +19,7 @@
   const CAN_COMPARE = ["silver", "homecare", "daycare", "nursing"].includes(f.type);
   const HAS_VAC = Boolean(window.Vacancy?.KIND?.[f.type]); // 빈자리는 복지용구 사업소에는 없어요
   // 공단 상세조회 (전화·현원·인력·방 구성 등). 실패해도 기본 정보로 화면을 그려요
-  if (f.source === "nhis") main.innerHTML = `<p class="muted">시설 정보를 불러오는 중…</p>`;
+  if (f.source === "nhis") main.innerHTML = `<div class="container section"><p class="muted">시설 정보를 불러오는 중…</p></div>`;
   const D = await SH.ltcDetail(f);
   if (D) {
     f.phone = f.phone || D.phone;
@@ -161,21 +161,28 @@
   const introSection = FacX.intro(f) + FacX.news(f);
 
   main.innerHTML = `
-    <p class="crumb"><a href="index.html">홈</a> › ${f.type === "silver" ? "" : `<a href="care.html">노인돌봄</a> › `}<a href="${listUrl}">${T.label}</a> › 상세</p>
-    <div class="detail-head">
-      <span class="badge badge-${f.type}">${T.icon} ${T.label}</span>
-      ${f.grade ? `<span class="grade grade-${f.grade}">평가 ${f.grade}등급</span>` : ""}
-      <h1>${esc(f.name)}</h1>
-      <p class="detail-addr">📍 ${esc(f.address || `${f.region} ${f.district}`)}</p>
-      <div class="action-row">
-        ${SH.authEnabled() ? `<button class="btn btn-primary btn-lg" id="askBtn" type="button">💬 문의하기</button>` : ""}
-        ${SH.authEnabled() && CAN_VISIT ? `<button class="btn btn-outline btn-lg" id="visitBtn" type="button">🏠 견학 신청</button>` : ""}
-        <a class="btn btn-outline btn-lg" href="${SH.mapSearchUrl(f)}" target="_blank" rel="noopener">🗺️ 지도에서 보기</a>
-        <a class="btn btn-outline btn-lg" href="${directions}" target="_blank" rel="noopener">🧭 길찾기</a>
-        ${CAN_COMPARE ? `<button class="btn btn-outline btn-lg" id="addCompare" type="button"></button>` : ""}
-        ${f.info ? `<a class="btn btn-outline btn-lg" href="${FacX.homeUrl(f.id)}" target="_blank" rel="noopener">🌐 시설 홈페이지</a>` : ""}
+    <section class="page-head fac-head">
+      <div class="container">
+        <p class="crumb"><a href="index.html">홈</a> › ${f.type === "silver" ? "" : `<a href="care.html#find">요양 시설 찾기</a> › `}<a href="${listUrl}">${T.label}</a> › 상세</p>
+        <div class="fac-badges">
+          <span class="fac-type">${T.icon} ${T.label}</span>
+          ${f.grade ? `<span class="fac-grade">평가 ${f.grade}등급</span>` : ""}
+        </div>
+        <h1>${esc(f.name)}</h1>
+        <p class="detail-addr">📍 ${esc(f.address || `${f.region} ${f.district}`)}</p>
+        <div class="action-row">
+          ${SH.authEnabled() ? `<button class="btn btn-primary btn-lg" id="askBtn" type="button">💬 문의하기</button>` : ""}
+          ${SH.authEnabled() && CAN_VISIT ? `<button class="btn btn-outline btn-lg" id="visitBtn" type="button">🏠 견학 신청</button>` : ""}
+        </div>
+        <div class="fac-subacts">
+          <a class="fac-chip" href="${SH.mapSearchUrl(f)}" target="_blank" rel="noopener">🗺️ 지도에서 보기</a>
+          <a class="fac-chip" href="${directions}" target="_blank" rel="noopener">🧭 길찾기</a>
+          ${CAN_COMPARE ? `<button class="fac-chip" id="addCompare" type="button"></button>` : ""}
+          ${f.info ? `<a class="fac-chip" href="${FacX.homeUrl(f.id)}" target="_blank" rel="noopener">🌐 시설 홈페이지</a>` : ""}
+        </div>
       </div>
-    </div>
+    </section>
+    <div class="container fac-body">
     ${HAS_VAC ? `<div id="vacBox" class="vac-box" aria-live="polite"></div><div id="vacAlert" class="vac-alert" hidden></div>` : ""}
     ${f.address ? `<div class="map-box map-detail" id="detailMap" aria-label="${esc(f.name)} 위치 지도"><p class="map-msg">지도를 불러오는 중…</p></div>` : ""}
 

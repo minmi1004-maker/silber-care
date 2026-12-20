@@ -29,14 +29,18 @@
   <main>
     <section class="page-head">
       <div class="container">
-        <p class="crumb"><a href="index.html">홈</a> › <a href="care.html">노인돌봄</a> › 요양원</p>
-        <h1>요양원</h1>
-        <p class="page-intro">시설에 입소해 생활하며 식사·이동 등 일상적인 돌봄을 받습니다. <a class="guide-link" href="guide-nursing.html">요양원 자세히 알아보기 →</a></p>
+        <p class="crumb"><a href="index.html">홈</a> › <a href="care.html#find">요양 시설 찾기</a> › 요양원</p>
+        <p class="kick">요양 시설 찾기</p>
+        <h1>요양원 찾기</h1>
+        <p class="page-intro">시설에 입소해 생활하며 식사·이동 등 일상적인 돌봄을 받습니다.</p>
         <p class="intro-note">시설급여는 비용의 20%를 본인이 부담하고, 식사재료비·상급침실 등 비급여는 별도예요. 입소 가능한 등급은 <a href="grade.html">등급 안내</a>를 확인해 주세요. 마음에 드는 곳은 <b>비교 담기</b>로 최대 3곳까지 골라 비교해 보세요.</p>
+        <div class="cta-row"><a class="btn btn-outline" href="guide-nursing.html">요양원 자세히 알아보기 →</a><a class="btn btn-outline" href="grade.html">등급 안내 보기</a></div>
       </div>
     </section>
 
     <section class="container section">
+      <nav class="type-tabs" id="typeTabs" hidden aria-label="돌봄 유형"></nav>
+      <h2 class="section-title sr-h2">어느 지역에서 찾을까요?</h2>
       <form class="region-search" id="searchForm" aria-label="지역 검색">
         <label class="kw-field"><span>시설 이름·주소로 찾기 <small>(선택)</small></span><input id="kwInput" type="search" maxlength="40" enterkeyhint="search" autocomplete="off" placeholder="예: 행복, 효사랑, 해운대구" /></label>
         <label class="sido-field"><span>시·도</span><select id="sidoSel"><option value="">불러오는 중…</option></select></label>
@@ -51,7 +55,6 @@
       </form>
       <p class="form-error" id="formError" hidden>시·도를 먼저 고르거나, 찾을 시설 이름을 적어 주세요.</p>
 
-      <nav class="type-tabs" id="typeTabs" hidden aria-label="같은 지역의 돌봄 유형별 결과"></nav>
       <div class="result-bar" id="resultBar" hidden>
         <strong id="count"></strong>
         <label class="sort">정렬
@@ -67,7 +70,7 @@
         <span class="muted small" id="mapInfo"></span>
       </div>
       <div class="map-box map-list" id="mapBox" hidden></div>
-      <div id="results"></div>
+      <div id="results" class="sr-grid"></div>
       <div class="more-wrap"><button class="btn btn-outline" id="moreBtn" hidden>더 보기</button></div>
     </section>
     <section class="container faq-sec">

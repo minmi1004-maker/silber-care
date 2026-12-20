@@ -147,18 +147,20 @@
     if (type === "silver") return f.operator ? [`운영 ${f.operator}`] : ["노인복지주택"];
     return f.tags.length ? f.tags : [T.label];
   };
+  // 시안 A 결과 카드: 왼쪽 정보 + 오른쪽 평가 등급, 아래 비교 담기·상세 보기
   function cardHtml(f) {
     const inCompare = SH.compareList(type).includes(f.id);
+    const g = f.grade;
     return `
-      <article class="card">
-        <div class="card-top">
-          <span class="badge badge-${f.type}">${T.icon} ${T.label}</span>
-          ${f.grade ? `<span class="grade grade-${f.grade}" title="국민건강보험공단 장기요양기관 정기평가">평가 ${f.grade}등급</span>` : ""}
+      <article class="card sr-card">
+        <div class="sr-main">
+          <p class="sr-type"><span aria-hidden="true">${T.icon}</span> ${T.label}</p>
+          <h3 class="card-title"><a href="${SH.detailUrl(f)}">${esc(f.name)}</a></h3>
+          <p class="card-loc">📍 ${esc(f.region)} ${esc(f.district)}</p>
+          ${VAC ? Vacancy.badge(state.vac.get(f.id), type) : ""}
+          <div class="tags">${services(f).map((s) => `<span class="tag">${esc(s)}</span>`).join("")}</div>
         </div>
-        <h3 class="card-title">${esc(f.name)}</h3>
-        <p class="card-loc">📍 ${esc(f.region)} ${esc(f.district)}</p>
-        ${VAC ? Vacancy.badge(state.vac.get(f.id), type) : ""}
-        <div class="tags">${services(f).map((s) => `<span class="tag">${esc(s)}</span>`).join("")}</div>
+        ${SILVER ? "" : `<div class="sr-side" title="국민건강보험공단 장기요양기관 정기평가">${g ? `<span class="grade-b">${g}</span><span class="sr-glb">평가 ${g}등급</span>` : `<span class="grade-b sr-nog">–</span><span class="sr-glb">평가 전 또는<br>공개 등급 없음</span>`}</div>`}
         <div class="card-actions">
           ${CMP ? `<label class="compare-check"><input type="checkbox" data-compare="${esc(f.id)}" ${inCompare ? "checked" : ""}/> 비교 담기</label>` : "<span></span>"}
           <a class="btn btn-outline" href="${SH.detailUrl(f)}">상세 보기</a>
@@ -177,13 +179,14 @@
   function paintTabs() {
     const nav = $("#typeTabs");
     if (!nav || !TABS) return;
-    const q = areaQuery(state.searched);
+    const q = areaQuery(state.searched || []);
+    const SUB = { homecare: "요양보호사가 집으로 방문", daycare: "낮 동안 센터에서 돌봄", nursinghome: "시설에 입소해 생활" };
     nav.hidden = false;
     nav.innerHTML = CARE.map((t) => {
-      const X = TYPES[t], n = state.counts[t] ?? 0;
+      const X = TYPES[t], n = state.counts?.[t];
       const cur = t === type;
-      return `<a class="type-tab ${cur ? "active" : ""}" href="${X.page}${q ? `?${q}` : ""}#typeTabs"${cur ? ` aria-current="page"` : ""}>
-        <span aria-hidden="true">${X.icon}</span> ${esc(X.label)} <b>${n.toLocaleString()}곳</b></a>`;
+      return `<a class="type-tab ${cur ? "active" : ""}" href="${X.page}${q ? `?${q}#results` : ""}"${cur ? ` aria-current="page"` : ""}>
+        <span class="ic" aria-hidden="true">${X.icon}</span><span><b>${esc(X.label)}${n != null && state.searched?.length ? ` <em>${n.toLocaleString()}곳</em>` : ""}</b><small>${SUB[t] || ""}</small></span></a>`;
     }).join("");
   }
 
@@ -347,7 +350,7 @@
     const q = areaQuery(picks);
     history.replaceState(null, "", `${location.pathname}${q ? `?${q}` : ""}`);
     render();
-    const target = TABS ? $("#typeTabs") : $("#resultBar");
+    const target = $("#resultBar");
     if (scroll) target.scrollIntoView({ behavior: instant ? "auto" : "smooth", block: "start" });
   }
 
@@ -394,6 +397,7 @@
   paintPicked();
   // 유형 탭을 눌러 들어온 경우(#typeTabs) 결과 위치로 바로 이동
   if (kwInput && p.get("q")) kwInput.value = p.get("q").slice(0, 40);
-  const fromTab = location.hash === "#typeTabs";
+  const fromTab = location.hash === "#typeTabs" || location.hash === "#results";
+  paintTabs();
   if (state.picks.length || SILVER || (kwInput && kwInput.value.trim())) await search({ scroll: fromTab, instant: true });
 })();
