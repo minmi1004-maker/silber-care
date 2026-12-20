@@ -83,12 +83,13 @@
   const hero = photos[0];
   root.innerHTML = `
     <header class="fh-top"><div class="fh-wrap fh-top-in">
-      <a class="fh-logo" href="${FacX.homeUrl(f.id)}">${esc(f.name)}</a>
+      <a class="fh-logo" href="${FacX.homeUrl(f.id)}"><span class="fh-mark" aria-hidden="true">${esc(f.name.replace(/^\([^)]*\)\s*/, "").charAt(0))}</span><span class="fh-logo-t">${esc(f.name)}</span></a>
       <nav class="fh-nav" aria-label="홈페이지 메뉴">${sections.map(([k, t]) => `<a class="fh-nav-a" href="${FacX.homeUrl(f.id)}#${k}">${t}</a>`).join("")}</nav>
+      <a class="btn btn-primary fh-top-cta" href="${platformLink("#inquiry")}">상담 문의</a>
     </div></header>
     <section class="fh-hero${hero ? "" : " no-photo"}"${hero ? ` style="--fh-bg:url('${esc(hero)}')"` : ""}>
       <div class="fh-wrap">
-        <p class="fh-kind">${esc(T.label)} · ${esc(f.region || "")} ${esc(f.district || "")}${f.grade ? ` · 공단 평가 ${esc(f.grade)}등급` : ""}</p>
+        <p class="fh-kind"><span>${esc(T.label)}</span><span>${esc(f.region || "")} ${esc(f.district || "")}</span>${f.grade ? `<span class="fh-grade">공단 평가 ${esc(f.grade)}등급</span>` : ""}</p>
         <h1>${esc(f.name)}</h1>
         ${headline ? `<p class="fh-lead">${esc(headline)}</p>` : ""}
         <div class="fh-cta">
@@ -97,11 +98,12 @@
         </div>
       </div>
     </section>
-    ${sections.map(([k, t, h]) => `<section id="${k}" class="fh-sec"><div class="fh-wrap"><h2>${t}</h2>${h}</div></section>`).join("")}
+    ${sections.map(([k, t, h], i) => `<section id="${k}" class="fh-sec"><div class="fh-wrap"><p class="fh-no">${String(i + 1).padStart(2, "0")}</p><h2>${t}</h2>${h}</div></section>`).join("")}
     <footer class="fh-foot"><div class="fh-wrap">
-      <p><b>${esc(f.name)}</b> · ${esc(f.address || "")}</p>
+      <p class="fh-foot-name">${esc(f.name)}</p>
+      <p>${esc(f.address || "")}</p>
       <p class="muted small">이 홈페이지의 내용은 시설에서 직접 제공했어요. 문의·견학 신청은 <a href="${platformLink()}">${SITE}</a>를 통해 시설로 전달돼요.</p>
-      <p class="muted small">Made with <a href="index.html">${SITE}</a> · <a href="${platformLink()}">${SITE}에서 이 시설 보기</a> · <a href="privacy.html">개인정보처리방침</a></p>
+      <p class="muted small fh-made">Made with <a href="index.html">모<span class="logo-semi">;</span>쉼</a> · <a href="${platformLink()}">${SITE}에서 이 시설 보기</a> · <a href="privacy.html">개인정보처리방침</a></p>
     </div></footer>`;
 
   const gal = root.querySelector(".fi");

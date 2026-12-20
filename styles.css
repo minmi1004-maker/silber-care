@@ -1790,3 +1790,60 @@ main .cmp-tabs a[aria-current="page"] { background: var(--pt); border-color: var
 .num-form .pick-label { color: var(--ink); font-weight: 700; margin-top: 12px; }
 .num-form fieldset > * + * { margin-top: 12px; }
 .num-form label.check + label.check { margin-top: 10px; }
+
+/* ===== 시안 A 시설 홈페이지 (/h/시설번호) ===== */
+.fh-body { background: #fbf7f1; }
+.fh-wrap { max-width: 1120px; }
+.fh-top { background: rgba(251, 247, 241, .96); border-bottom: 1px solid var(--line); }
+.fh-top-in { min-height: 72px; gap: 18px; }
+.fh .fh-logo { display: flex; align-items: center; gap: 10px; max-width: 38%; font-family: var(--serif); font-weight: 700; font-size: 21px; color: var(--ink); }
+.fh-mark { flex: none; width: 38px; height: 38px; border-radius: 10px; background: var(--pt); color: #fff; display: grid; place-items: center; font-size: 18px; }
+.fh-logo-t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fh .fh-nav-a { color: var(--ink); font-weight: 600; border-radius: 999px; padding: 8px 12px; }
+.fh .fh-nav-a:hover { background: var(--pt-soft); }
+.fh-top-cta { flex: none; border-radius: 999px; padding: 9px 18px; min-height: 0; }
+.fh-hero { padding: 150px 0 84px; background: linear-gradient(180deg, rgba(40, 26, 16, .2), rgba(40, 26, 16, .78)), var(--fh-bg) center / cover no-repeat, var(--pt); }
+.fh .fh-hero h1 { color: #fff; font-family: var(--serif); font-size: clamp(32px, 5vw, 54px); margin: 14px 0 12px; }
+.fh-kind { display: flex; flex-wrap: wrap; gap: 8px; opacity: 1; }
+.fh-kind span { padding: 5px 12px; border-radius: 999px; background: rgba(255, 255, 255, .16); border: 1px solid rgba(255, 255, 255, .35); font-size: 14px; font-weight: 600; }
+.fh-kind .fh-grade { background: var(--orange); border-color: var(--orange); color: #3b2414; }
+.fh-lead { font-family: var(--serif); }
+.fh-cta .btn { border-radius: 999px; }
+.fh .fh-cta .btn-primary { background: var(--orange); border-color: var(--orange); color: #3b2414; }
+.fh-btn-light { background: #fff; color: var(--pt) !important; }
+.fh-hero.no-photo { background: #f3e6d8; color: var(--ink); padding: 96px 0 64px; }
+.fh .fh-hero.no-photo h1 { color: var(--ink); }
+.fh-hero.no-photo .fh-kind span { background: #fff; border-color: var(--line); color: var(--ink); }
+.fh-hero.no-photo .fh-kind .fh-grade { background: var(--orange); border-color: var(--orange); }
+.fh-hero.no-photo .fh-cta .btn-primary { background: var(--pt); border-color: var(--pt); color: #fff; }
+.fh-hero.no-photo .fh-btn-light { border-color: var(--pt); }
+.fh-sec { padding: 64px 0; background: #fbf7f1; }
+.fh-sec:nth-of-type(even) { background: #fff; }
+.fh-no { margin: 0 0 4px; font-family: var(--serif); font-size: 15px; font-weight: 700; color: var(--orange-t); letter-spacing: .08em; }
+.fh .fh-sec h2 { font-family: var(--serif); font-size: 32px; color: var(--ink); margin: 0 0 24px; }
+.fh .info-table { background: #fff; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; border-collapse: separate; border-spacing: 0; }
+.fh .fh-cost { max-width: 640px; }
+.fh .fx-week { max-width: 760px; }
+.fh .fx-week th { width: 110px; color: var(--pt-text); }
+.fh-note { border: 0; border-left: 4px solid var(--orange); background: #fdf6ee; border-radius: 12px; padding: 14px 18px; }
+.fh-sec:nth-of-type(odd) .fh-note { background: #fff; }
+.fh .fh-sec .btn { border-radius: 999px; }
+.fh .fx-menu-text, .fh .fx-notice { border-radius: 16px; }
+.fh-addr { font-size: 19px; }
+.fh-map { border-radius: 18px; }
+.fh-foot { background: #45291c; color: #e9dccd; padding: 40px 0 48px; }
+.fh-foot .fh-foot-name { font-family: var(--serif); font-size: 22px; color: #fff; margin-bottom: 6px; }
+.fh-foot .muted { color: #c9b6a3; }
+.fh .fh-foot a { color: #fff !important; }
+.fh-made .logo-semi { color: var(--orange); }
+.fh-empty h1 { font-family: var(--serif); }
+@media (max-width: 760px) {
+  .fh-top-in { flex-direction: row; flex-wrap: wrap; align-items: center; padding: 8px 20px 0; min-height: 0; gap: 8px 10px; }
+  .fh .fh-logo { max-width: none; flex: 1; min-width: 0; font-size: 18px; }
+  .fh-mark { width: 32px; height: 32px; font-size: 15px; }
+  .fh-top-cta { padding: 7px 14px; font-size: 14px; }
+  .fh-nav { order: 3; width: 100%; margin: 0 -10px; }
+  .fh-hero { padding: 96px 0 44px; }
+  .fh-sec { padding: 44px 0; }
+  .fh .fh-sec h2 { font-size: 25px; margin-bottom: 18px; }
+}
