@@ -1425,7 +1425,15 @@ main .sr-card .card-title a:hover { color: var(--pt) !important; text-decoration
 .sr-glb { max-width: 96px; font-size: 14px; font-weight: 700; color: var(--muted); line-height: 1.35; }
 .sr-card .card-actions { grid-column: 1 / -1; padding-top: 14px; border-top: 1px solid #efe4d6; margin-top: 4px; }
 .sr-card .tags .tag { background: var(--beige); color: var(--brown); border: 0; border-radius: 999px; font-weight: 700; font-size: 14px; padding: 2px 10px; }
-@media (max-width: 900px) { #results.sr-grid .grid { grid-template-columns: 1fr; } }
+/* 결과 3개씩 (2026-12-20 사용자 요청) — 1100px 이하 2개, 700px 이하 1개 */
+@media (min-width: 1101px) {
+  #results.sr-grid .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .sr-card { padding: 20px; gap: 8px 12px; }
+  .sr-card .card-title { font-size: 19px; }
+  .sr-card .grade-b { min-width: 40px; height: 40px; font-size: 17px; }
+  .sr-card .sr-glb { font-size: 13px; }
+}
+@media (max-width: 700px) { #results.sr-grid .grid { grid-template-columns: 1fr; } }
 @media (max-width: 760px) {
   .type-tabs { gap: 8px; }
   main a.type-tab { flex-direction: column; align-items: flex-start; gap: 6px; padding: 10px 12px; min-height: 0; }
