@@ -135,8 +135,8 @@ const SH = (() => {
       footer.innerHTML = `
         <div class="wrap">
           <p class="fname">모<i>;</i>쉼</p>
-          <p class="footer-links"><a href="privacy.html"><b>개인정보처리방침</b></a> · <a href="mypage.html#partner">시설 담당자</a> · <a href="care-jobs.html">간병인 등록</a> · 문의 <a href="mailto:brainmedi1@gmail.com">brainmedi1@gmail.com</a></p>
-          <p class="biz">주식회사 브레인메디 · 대표 이영섭 · <span class="nw">사업자등록번호 369-81-02342</span><br>경기도 용인시 수지구 신수로 767, 에이동 15층 1504·1505호 (동천동, 분당수지 U-TOWER)</p>
+          <p class="footer-links"><a href="privacy.html"><b>개인정보처리방침</b></a> · <a href="mypage.html#partner">시설 담당자</a> · <a href="care-jobs.html">간병인 등록</a></p>
+          <p class="biz">주식회사 브레인메디 · 대표 이영섭 · 경기 용인시 수지구 신수로 767, A동 1504, 1505호<br><span class="nw">사업자등록번호 369-81-02342</span> · <span class="nw">TEL <a href="tel:1544-0437">1544-0437</a></span> · <span class="nw">EMAIL <a href="mailto:brainmedi1@gmail.com">brainmedi1@gmail.com</a></span></p>
           <p class="note">시설 정보 출처: 공공데이터포털(한국사회보장정보원 「사회복지시설정보」, ${LTC_SOURCE}).
           비용·입소 가능 여부 등 최신 정보는 시설에 직접 확인해 주세요. 장기요양 문의: 국민건강보험공단 <a href="tel:1577-1000">1577-1000</a> (평일 09~18시, 유료)</p>
         </div>`;
