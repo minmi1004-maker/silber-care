@@ -203,14 +203,26 @@
   const main = $("#page");
   const params = new URLSearchParams(location.search);
   let kind = KINDS[params.get("type")] ? params.get("type") : "";
-  main.innerHTML = `<p class="crumb"><a href="index.html">홈</a> › 동행서비스 › 동행 신청하기</p>
-    <h1>동행 신청하기</h1>
-    <p class="muted">필요한 서비스를 고르면 그에 맞는 신청서가 나와요. 신청서를 보내면 <b>모쉼 상담팀</b>이 비용과 일정을 안내해 드려요. 동행서비스는 장기요양보험이 적용되지 않아 비용을 모두 이용자가 내요.</p>
+  main.innerHTML = `<section class="page-head">
+      <div class="container">
+        <p class="crumb"><a href="index.html">홈</a> › 동행서비스 › 동행 신청하기</p>
+        <p class="kick">동행서비스 <span class="kick-tag">비급여 · 전액 본인 부담</span></p>
+        <h1>동행 신청하기</h1>
+        <p class="page-intro">필요한 서비스를 고르면 그에 맞는 신청서가 나와요. 신청서를 보내면 <b>모쉼 상담팀</b>이 비용과 일정을 안내해 드려요. 동행서비스는 장기요양보험이 적용되지 않아 비용을 모두 이용자가 내요.</p>
+        <ol class="mt-flow" aria-label="신청 순서"><li><b>1</b>서비스 고르기</li><li><b>2</b>신청서 보내기</li><li><b>3</b>상담팀이 비용·일정 안내</li><li><b>4</b>동행인 배정</li></ol>
+      </div>
+    </section>
+    <section class="container section cp-wrap">
+    <h2 class="section-title">어떤 동행이 필요하세요?</h2>
+    <p class="sec-sub">하나를 고르면 그 서비스에 맞는 신청서가 아래에 나와요.</p>
     <div class="cp-kinds" role="radiogroup" aria-label="동행서비스 고르기">
       ${Object.entries(KINDS).map(([k, x]) => `<button type="button" class="cp-kind" role="radio" data-k="${k}" aria-checked="${k === kind}">
         <span class="cp-icon" aria-hidden="true">${x.icon}</span><b>${x.name}</b><span class="muted small">${x.desc}</span></button>`).join("")}
     </div>
-    <div id="box"></div>`;
+    <div id="box"></div>
+    <div class="info-box warn cp-note"><p><b>동행인은 운전·의료 행위·돈 관리를 하지 않아요.</b> 이동은 택시·대중교통·가족 차량·장애인 콜택시로 하고 동행인이 함께 타고 가며 도와 드려요. 교통비는 이용자가 내요.</p></div>
+    <p class="cp-guides">서비스 안내 보기 ${Object.values(KINDS).map((x) => `<a class="btn btn-outline" href="${x.guide}">${x.name}</a>`).join("")}</p>
+    </section>`;
   const box = $("#box");
   let me = null;
   if (SH.authEnabled()) {
