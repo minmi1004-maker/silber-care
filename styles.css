@@ -1866,3 +1866,13 @@ main .cmp-tabs a[aria-current="page"] { background: var(--pt); border-color: var
   .fac-vac-sec .vac-none-btns { width: 100%; }
   .fac-vac-sec .vac-none-btns .btn { flex: 1 1 100%; }
 }
+
+/* 시설 상세 왼쪽 메뉴 (컴퓨터) */
+.fac-layout { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 0 40px; align-items: start; }
+.fac-toc { margin-top: 28px; }
+.fac-toc a { display: block; padding: 8px; border-radius: 8px; color: var(--ink) !important; text-decoration: none !important; font-weight: 600; font-size: 15px; }
+.fac-toc a:hover { background: var(--pt-soft); }
+.fac-main > .fac-vac-sec:first-child { margin-top: 28px; }
+.fac-main h2.section-title { scroll-margin-top: 100px; }
+.fac-main #vacancy, .fac-main .tabs { scroll-margin-top: 100px; }
+@media (max-width: 1000px) { .fac-layout { display: block; } .fac-toc { display: none; } .fac-main > .fac-vac-sec:first-child { margin-top: 0; } }

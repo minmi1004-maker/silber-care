@@ -181,7 +181,9 @@
         </div>
       </div>
     </section>
-    <div class="container fac-body">
+    <div class="container fac-body fac-layout">
+    <nav class="ptoc fac-toc" id="facToc" aria-label="이 페이지에서"></nav>
+    <div class="fac-main">
     ${HAS_VAC ? `<section class="fac-vac-sec" id="vacancy">
       <h2 class="section-title">빈자리</h2>
       <p class="sec-sub">시설 담당자가 직접 알려 준 정보예요. 확인 날짜를 꼭 함께 봐 주세요.</p>
@@ -232,7 +234,8 @@
         <button class="btn btn-primary btn-lg" type="submit">후기 등록</button>
       </form>
       <p class="muted small review-rules">후기 규칙: 한 시설에 1개, 하루 5개까지 남길 수 있어요. 인터넷 주소·전화번호·광고는 넣을 수 없고, 신고가 3건 쌓인 후기는 자동으로 숨겨져요.</p>
-    </section>`;
+    </section>
+    </div></div>`;
 
   // ---------- 탭 ----------
   const showTab = (name) => {
@@ -245,6 +248,30 @@
     const b = e.target.closest("[data-tab]");
     if (b) { showTab(b.dataset.tab); history.replaceState(null, "", `${location.pathname}${location.search}${b.dataset.tab === "info" ? "" : `#${b.dataset.tab}`}`); }
   });
+
+  // ---------- 왼쪽 메뉴 (컴퓨터 화면): 빈자리 + 시설 정보 탭의 큰 제목 + 후기·문의하기 탭 ----------
+  const toc = $("#facToc");
+  if (toc) {
+    const items = [];
+    if ($("#vacancy")) items.push(["vacancy", "빈자리", "info"]);
+    main.querySelectorAll('[data-panel="info"] h2.section-title').forEach((h, i) => {
+      if (!h.id) h.id = `fs${i + 1}`;
+      items.push([h.id, h.textContent.trim(), "info"]);
+    });
+    items.push(["", "후기", "reviews"]);
+    if (main.querySelector('[data-tab="inquiry"]')) items.push(["", "문의하기", "inquiry"]);
+    toc.innerHTML = `<b>이 페이지에서</b>${items.map(([id, t, tab]) => `<a href="#${id || tab}" data-toc-tab="${tab}"${id ? ` data-toc-id="${id}"` : ""}>${esc(t)}</a>`).join("")}`;
+    toc.addEventListener("click", (e) => {
+      const a = e.target.closest("a[data-toc-tab]");
+      if (!a) return;
+      e.preventDefault();
+      const tab = a.dataset.tocTab;
+      showTab(tab);
+      history.replaceState(null, "", `${location.pathname}${location.search}${tab === "info" ? "" : `#${tab}`}`);
+      const target = a.dataset.tocId ? document.getElementById(a.dataset.tocId) : main.querySelector(".tabs");
+      target?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  }
 
   // ---------- 로그인 ----------
   let me = null;
