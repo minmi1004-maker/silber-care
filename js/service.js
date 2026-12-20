@@ -109,27 +109,26 @@
   // 고른 서비스별 평가 등급 (서비스를 하나만 고르면 예전처럼 "평가 A등급")
   function gradeChips(c) {
     const tags = pickedTags();
-    if (tags.length === 1) { const x = gradeOf(c, tags[0]); return x ? `<span class="grade grade-${x.g}" title="국민건강보험공단 장기요양기관 정기평가">평가 ${x.g}등급</span>` : ""; }
-    return `<span class="grade-list">${tags.map((tag) => { const x = gradeOf(c, tag); return x ? `<span class="grade grade-${x.g}" title="국민건강보험공단 장기요양기관 정기평가">${esc(tag)} ${x.g}등급</span>` : `<span class="grade grade-none">${esc(tag)} 평가 없음</span>`; }).join("")}</span>`;
+    const T = "국민건강보험공단 장기요양기관 정기평가";
+    return `<span class="gchips">${tags.map((tag) => { const x = gradeOf(c, tag); const nm = tags.length === 1 ? "평가" : esc(tag); return x ? `<span class="gchip" title="${T}"><i>${esc(x.g)}</i>${nm} ${esc(x.g)}등급</span>` : `<span class="gchip none"><i>–</i>${nm} 등급 없음</span>`; }).join("")}</span>`;
   }
+
 
   function cardHtml(c) {
     const f = mainItem(c), T = TYPES[f.type];
     const picked = new Set(state.svc.map((k) => byKey[k].tag));
     const tags = SERVICES.filter((s) => c.services.has(s.tag));
     return `
-      <article class="card">
-        <div class="card-top">
-          <span class="badge badge-${f.type}">${T.icon} ${T.label}</span>
+      <article class="card lr-card">
+        <div class="lr-main">
+          <h3 class="card-title"><a href="${SH.detailUrl(f)}">${esc(f.name)}</a></h3>
+          <p class="card-loc">${esc(f.region)} ${esc(f.district)} · ${esc(T.label)}</p>
           ${gradeChips(c)}
+          <div class="tags" aria-label="하는 서비스">${tags.map((s) => `<span class="tag ${picked.has(s.tag) ? "tag-on" : ""}">${picked.has(s.tag) ? "✔ " : ""}${esc(nameOf(s))}</span>`).join("")}</div>
         </div>
-        <h3 class="card-title">${esc(f.name)}</h3>
-        <p class="card-loc">📍 ${esc(f.region)} ${esc(f.district)}</p>
-        ${window.Vacancy?.KIND?.[f.type] ? Vacancy.badge(state.vac.get(f.id), f.type) : ""}
-        <div class="tags" aria-label="하는 서비스">${tags.map((s) => `<span class="tag ${picked.has(s.tag) ? "tag-on" : ""}">${picked.has(s.tag) ? "✔ " : ""}${esc(nameOf(s))}</span>`).join("")}</div>
-        <div class="card-actions">
-          <span></span>
-          <a class="btn btn-outline" href="${SH.detailUrl(f)}">상세 보기</a>
+        <div class="lr-side">
+          ${window.Vacancy?.KIND?.[f.type] ? Vacancy.badge(state.vac.get(f.id), f.type) : ""}
+          <a class="lr-more" href="${SH.detailUrl(f)}">상세 보기 ›</a>
         </div>
       </article>`;
   }
@@ -163,7 +162,7 @@
       $("#moreBtn").hidden = true;
       return;
     }
-    box.innerHTML = `<div class="grid">${list.slice(0, state.shown).map(cardHtml).join("")}</div>`;
+    box.innerHTML = `<div class="grid lr-list">${list.slice(0, state.shown).map(cardHtml).join("")}</div>`;
     const rest = list.length - Math.min(list.length, state.shown);
     $("#moreBtn").hidden = rest <= 0;
     $("#moreBtn").textContent = `더 보기 (${rest.toLocaleString()}곳 남음)`;

@@ -141,16 +141,15 @@
     const ask = askText();
     const askUrl = `${SH.detailUrl(f)}${ask ? `&ask=${encodeURIComponent(ask)}` : ""}#inquiry`;
     return `
-      <article class="card">
-        <div class="card-top">
-          <span class="badge badge-welfare">🦯 복지용구</span>
-          ${f.grade ? `<span class="grade grade-${f.grade}" title="국민건강보험공단 장기요양기관 정기평가">평가 ${f.grade}등급</span>` : ""}
+      <article class="card lr-card">
+        <div class="lr-main">
+          <h3 class="card-title"><a href="${SH.detailUrl(f)}">${esc(f.name)}</a></h3>
+          <p class="card-loc">${esc(f.region)} ${esc(f.district)} · 복지용구사업소</p>
         </div>
-        <h3 class="card-title">${esc(f.name)}</h3>
-        <p class="card-loc">📍 ${esc(f.region)} ${esc(f.district)}</p>
-        <div class="card-actions">
-          <a class="btn btn-outline" href="${SH.detailUrl(f)}">상세 보기</a>
+        <div class="lr-side lr-row">
+          ${f.grade ? `<span class="lr-grade" title="국민건강보험공단 장기요양기관 정기평가"><b class="grade-b">${esc(f.grade)}</b>평가등급</span>` : `<span class="lr-grade lr-nog"><b class="grade-b">–</b>평가 없음</span>`}
           <a class="btn btn-primary" href="${askUrl}">${state.items.length ? "이 품목으로 문의" : "문의하기"}</a>
+          <a class="lr-more" href="${SH.detailUrl(f)}">상세 보기 ›</a>
         </div>
       </article>`;
   }
@@ -173,7 +172,7 @@
       $("#moreBtn").hidden = true;
       return;
     }
-    box.innerHTML = `<div class="grid">${list.slice(0, state.shown).map(cardHtml).join("")}</div>`;
+    box.innerHTML = `<div class="grid lr-list">${list.slice(0, state.shown).map(cardHtml).join("")}</div>`;
     const rest = list.length - Math.min(list.length, state.shown);
     $("#moreBtn").hidden = rest <= 0;
     $("#moreBtn").textContent = `더 보기 (${rest.toLocaleString()}곳 남음)`;
