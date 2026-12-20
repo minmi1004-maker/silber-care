@@ -520,23 +520,23 @@ body.lb-open { overflow: hidden; }
 .mgr-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--border); }
 .btn-link.danger { color: #b3261e; }
 /* 동의 체크: 눌러서 고르는 부드러운 카드 (문의·견학·맞춤 찾기 상담) */
-#inquiryForm label.check, .inquiry-form label.check {
+#inquiryForm label.check, .inquiry-form label.check, .num-form label.check {
   display: flex; gap: 12px; align-items: flex-start; font-weight: 400; font-size: 15px; line-height: 1.6;
   padding: 12px 14px; background: var(--card); border: 1.5px solid var(--border); border-radius: 12px;
   cursor: pointer; transition: border-color .15s, background-color .15s;
 }
-#inquiryForm label.check:hover, .inquiry-form label.check:hover { border-color: var(--accent); }
-#inquiryForm label.check:has(input:checked), .inquiry-form label.check:has(input:checked) { background: var(--primary-soft); border-color: var(--primary); }
-#inquiryForm label.check input, .inquiry-form label.check input {
+#inquiryForm label.check:hover, .inquiry-form label.check:hover, .num-form label.check:hover { border-color: var(--accent); }
+#inquiryForm label.check:has(input:checked), .inquiry-form label.check:has(input:checked), .num-form label.check:has(input:checked) { background: var(--primary-soft); border-color: var(--primary); }
+#inquiryForm label.check input, .inquiry-form label.check input, .num-form label.check input {
   appearance: none; -webkit-appearance: none; width: 22px; height: 22px; min-height: 0; flex: none; margin: 1px 0 0; padding: 0;
   border: 2px solid var(--border); border-radius: 6px; background: #fff center / 14px no-repeat; cursor: pointer;
   transition: background-color .15s, border-color .15s;
 }
-#inquiryForm label.check input:checked, .inquiry-form label.check input:checked {
+#inquiryForm label.check input:checked, .inquiry-form label.check input:checked, .num-form label.check input:checked {
   background-color: var(--primary); border-color: var(--primary);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3.2 3L13 4.5' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
-#inquiryForm label.check input:focus-visible, .inquiry-form label.check input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+#inquiryForm label.check input:focus-visible, .inquiry-form label.check input:focus-visible, .num-form label.check input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .inquiry-form > label:not(.check) { display: grid; gap: 4px; font-weight: 600; }
 .inquiry-form input, .inquiry-form textarea { font-weight: 400; }
 .inq-contact { background: #fff8e6; border-radius: 8px; padding: 6px 10px; }
@@ -1757,3 +1757,36 @@ main .cmp-tabs a[aria-current="page"] { background: var(--pt); border-color: var
 .mypage .login-box, .mypage > #box > .card { border-radius: 18px; }
 .side-band span { display: block; }
 .pmain .login-box { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 22px 24px; }
+
+/* ===== 시안 A 약관·개인정보처리방침 ===== */
+.policy-layout .pmain.policy { max-width: none; background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 32px 36px; }
+.policy-layout .policy h2 { font-family: var(--serif); font-size: 23px; font-weight: 700; padding-top: 22px; margin: 30px 0 12px; border-top: 1px solid var(--line); scroll-margin-top: 90px; }
+.policy-layout .policy h2:first-child { border-top: 0; padding-top: 0; margin-top: 0; }
+.policy-layout .policy p, .policy-layout .policy li { line-height: 1.75; }
+.policy-layout .ptoc { max-height: calc(100vh - 120px); overflow-y: auto; }
+.policy-layout .ptoc a { font-size: 14px; padding-top: 7px; padding-bottom: 7px; }
+.policy-layout .ptoc a span { color: var(--pt-text); font-weight: 700; margin-right: 6px; }
+@media (max-width: 760px) { .policy-layout .pmain.policy { padding: 22px 18px; } .policy-layout .policy h2 { font-size: 20px; } }
+
+/* ===== 시안 A 간병 요청서 ===== */
+.cr-wrap { max-width: 900px; }
+.cr-wrap > #box > .login-box { background: #fff; border-radius: 18px; }
+.cr-note { background: #fdf6ee; border-left: 4px solid var(--orange); border-radius: 12px; padding: 14px 18px; margin: 0 0 18px; }
+.num-form { counter-reset: cq; }
+.num-form fieldset { counter-increment: cq; background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 22px 22px 20px; margin: 0 0 14px; }
+.num-form fieldset[hidden] { display: none; }
+.num-form legend { float: left; width: 100%; display: flex; align-items: center; gap: 10px; padding: 0; margin: 0 0 14px; font-family: var(--serif); font-size: 21px; font-weight: 700; color: var(--ink); }
+.num-form legend::before { content: counter(cq); display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--pt); color: #fff; font-family: inherit; font-size: 15px; font-weight: 800; }
+.num-form legend + * { clear: both; }
+.num-form input:not([type=checkbox]):not([type=radio]), .num-form select, .num-form textarea { border-radius: 12px; border-color: var(--line); min-height: 50px; }
+.num-form textarea { min-height: 110px; }
+.num-form > button[type=submit], .num-form .btn-primary[type=submit] { border-radius: 999px; min-height: 54px; padding: 0 34px; font-size: 17px; }
+@media (max-width: 760px) { .num-form fieldset { padding: 18px 14px; } .num-form legend { font-size: 19px; } }
+.num-form .pick input:checked + span { background: var(--pt); border-color: var(--pt); color: #fff; }
+.num-form .pick span { border-width: 1.5px; border-color: #d9c6b1; }
+.num-form label:not(.check):not(.pick) { color: var(--ink); font-size: 15px; font-weight: 700; display: block; }
+.num-form label:not(.check):not(.pick) > input, .num-form label:not(.check):not(.pick) > textarea, .num-form label:not(.check):not(.pick) > select { display: block; width: 100%; margin-top: 6px; }
+.num-form label .muted.small { font-weight: 500; }
+.num-form .pick-label { color: var(--ink); font-weight: 700; margin-top: 12px; }
+.num-form fieldset > * + * { margin-top: 12px; }
+.num-form label.check + label.check { margin-top: 10px; }

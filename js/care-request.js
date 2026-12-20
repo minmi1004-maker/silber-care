@@ -5,8 +5,13 @@
   const { L, picks, picked } = Care;
   SH.renderChrome("caregiving");
   const main = $("#page");
-  main.innerHTML = `<p class="crumb"><a href="index.html">홈</a> › <a href="caregiving.html">간병</a> › 간병 요청하기</p>
-    <h1>간병 요청하기</h1><div id="box"></div>`;
+  main.innerHTML = `<section class="page-head"><div class="container">
+      <p class="crumb"><a href="index.html">홈</a> › <a href="caregiving.html">간호·간병</a> › 간병 요청하기</p>
+      <p class="kick">간호·간병</p>
+      <h1>간병 요청하기</h1>
+      <p class="page-intro">간병 장소·기간·환자 상태를 적어 주시면, 관리자가 확인한 간병인들이 금액을 제시하며 지원해요.<br>지원한 간병인을 비교해 한 명을 고르면 서로 연락처가 보여요.</p>
+    </div></section>
+    <div class="container section cr-wrap"><div id="box"></div></div>`;
   const box = $("#box");
   if (!SH.authEnabled()) { box.innerHTML = `<p class="form-error">지금은 간병 요청을 할 수 없어요.</p>`; return; }
   const me = await SH.currentUser();
@@ -31,10 +36,10 @@
   const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); // 한국 날짜
   const opts = (obj) => Object.entries(obj).map(([v, l]) => [v, l]);
   box.innerHTML = `
-    <p class="muted">환자 이름은 받지 않아요. 보호자 이름·연락처와 병원 이름은 <b>선택한 간병인에게만</b> 보여요.</p>
-    <form class="fac-form care-form" id="reqForm" novalidate>
+    <p class="note-box cr-note">환자 이름은 받지 않아요. 보호자 이름·연락처와 병원 이름은 <b>선택한 간병인에게만</b> 보여요.</p>
+    <form class="fac-form care-form num-form" id="reqForm" novalidate>
       <fieldset>
-        <legend>1. 어디서 간병하나요?</legend>
+        <legend>어디서 간병하나요?</legend>
         ${picks("place_type", opts(L.place), ["hospital"], "radio")}
         <div class="admin-search">
           <select name="region" required><option value="">시·도 선택</option>${Care.REGIONS.map((r) => `<option>${r}</option>`).join("")}</select>
@@ -44,7 +49,7 @@
       </fieldset>
 
       <fieldset>
-        <legend>2. 언제, 어떻게?</legend>
+        <legend>언제, 어떻게?</legend>
         ${picks("care_type", opts(L.care), ["24h"], "radio")}
         <label id="hoursRow" hidden>시간 <input name="hours" maxlength="60" placeholder="예: 평일 오전 9시 ~ 오후 6시" /></label>
         <div class="date-pair">
@@ -54,7 +59,7 @@
       </fieldset>
 
       <fieldset>
-        <legend>3. 환자 상태</legend>
+        <legend>환자 상태</legend>
         <div class="admin-search">
           <select name="patient_gender" required><option value="">환자 성별</option><option value="여">여성</option><option value="남">남성</option></select>
           <input name="patient_age" type="number" inputmode="numeric" min="0" max="120" required placeholder="나이 (예: 82)" />
@@ -66,21 +71,21 @@
       </fieldset>
 
       <fieldset>
-        <legend>4. 원하는 간병인</legend>
+        <legend>원하는 간병인</legend>
         <p class="pick-label">간병인 성별</p>${picks("pref_gender", opts(L.pref), ["any"], "radio")}
         <label>희망 금액 <span class="muted small">(선택 · 24시간은 하루, 시간제는 시간당 · 원)</span><input name="budget" type="number" inputmode="numeric" min="0" step="1000" placeholder="예: 150000" /></label>
         <label>요청 사항 <span class="muted small">(선택)</span><textarea name="message" rows="3" maxlength="1000" placeholder="예: 식사 때 꼭 도와주세요. 교대 없이 일주일 가능한 분"></textarea></label>
       </fieldset>
 
       <fieldset>
-        <legend>5. 보호자 연락처</legend>
+        <legend>보호자 연락처</legend>
         <label>보호자 이름<input name="contact_name" required maxlength="20" autocomplete="name" value="${esc(SH.userLabel(me) === me.email ? "" : SH.userLabel(me))}" /></label>
         <label>연락처<input name="contact_phone" required maxlength="20" inputmode="tel" autocomplete="tel" placeholder="예: 010-1234-5678" /></label>
         <p class="muted small">간병인이 지원하면 로그인한 이메일(${esc(me.email || "없음")})로 알려 드려요.</p>
       </fieldset>
 
       <fieldset${old ? " hidden" : ""}>
-        <legend>6. 동의 (모두 필수)</legend>
+        <legend>동의 (모두 필수)</legend>
         <label class="check"><input type="checkbox" name="agreeTerms" /><span><b>[필수] <a href="care-terms.html" target="_blank" rel="noopener">간병 서비스 이용약관</a> 동의</b><br>
           모쉼은 보호자와 간병인을 연결하는 곳이며, 간병 계약·금액 지급은 보호자와 간병인이 직접 한다는 내용을 포함합니다.</span></label>
         <label class="check"><input type="checkbox" name="agreeSensitive" /><span><b>[필수] 건강 정보(민감정보) 처리 동의</b><br>
