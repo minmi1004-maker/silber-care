@@ -30,13 +30,23 @@
     <section class="page-head">
       <div class="container">
         <p class="crumb"><a href="index.html">홈</a> › 노인돌봄</p>
+        <p class="kick">모;쉼 서비스 모아보기</p>
         <h1>노인돌봄 알아보기</h1>
         <img class="page-banner" src="img/hero-900.jpg" srcset="img/hero-900.jpg 900w, img/hero.jpg 1792w" sizes="(max-width: 1264px) 100vw, 1216px" alt="" />
         <p>지금 상황에 맞는 것을 골라 주세요.</p>
       </div>
     </section>
 
-    <section class="container section">
+    <div class="container section guide-layout info-layout">
+      <nav class="ptoc" aria-label="이 페이지 목차"><b>이 페이지에서</b>
+        <a href="#situation">상황별로 고르기</a>
+        <a href="#learn">서비스 알아보기</a>
+        <a href="#find">이용할 곳 찾기</a>
+        <a href="#more">더 많은 서비스</a>
+        <a href="#faq">자주 묻는 질문</a>
+      </nav>
+      <div class="pmain">
+      <h2 class="section-title" id="situation">지금 어떤 상황이세요?</h2>
       <div class="choice-grid">
         <a class="choice-card" href="grade.html">
           <span class="choice-icon" aria-hidden="true">❓</span>
@@ -62,14 +72,15 @@
 
       <h2 id="learn" class="section-title">서비스 알아보기</h2>
       <p>서비스마다 무엇을 받는지, 누가 이용하는지, 비용이 얼마인지 공식 기준으로 정리했어요.</p>
-      <div class="guide-nav-list guide-hub">
-        <a href="guide-homecare.html">🏠 방문요양</a>
-        <a href="guide-bath.html">🛁 방문목욕</a>
-        <a href="guide-nurse.html">🩺 방문간호</a>
-        <a href="guide-daycare.html">🚐 주야간보호</a>
-        <a href="guide-short.html">🛌 단기보호</a>
-        <a href="guide-nursing.html">🛏️ 요양원</a>
-        <a href="welfare.html">🦯 복지용구</a>
+      <div class="hub-cards">
+        <a href="guide-homecare.html"><span class="hc-ic" aria-hidden="true">🏠</span><b>방문요양</b><small>요양보호사가 집으로 와서 일상생활과 집안일을 도와요</small></a>
+        <a href="guide-bath.html"><span class="hc-ic" aria-hidden="true">🛁</span><b>방문목욕</b><small>요양보호사 2명 이상이 집으로 와서 몸을 씻겨 드려요</small></a>
+        <a href="guide-nurse.html"><span class="hc-ic" aria-hidden="true">🩺</span><b>방문간호</b><small>방문간호지시서에 따라 집에서 간호·건강관리</small></a>
+        <a href="guide-daycare.html"><span class="hc-ic" aria-hidden="true">🚐</span><b>주야간보호</b><small>낮(또는 밤) 동안 센터에서 식사·돌봄·프로그램</small></a>
+        <a href="guide-short.html"><span class="hc-ic" aria-hidden="true">🛌</span><b>단기보호</b><small>가족이 잠시 돌보기 어려울 때 며칠 동안 기관에서</small></a>
+        <a href="guide-dementia.html"><span class="hc-ic" aria-hidden="true">🧠</span><b>치매전담 보호</b><small>치매가 있는 어르신만 따로 모시는 전담 공간</small></a>
+        <a href="guide-nursing.html"><span class="hc-ic" aria-hidden="true">🛏️</span><b>요양원</b><small>시설에 입소해 24시간 돌봄과 건강관리</small></a>
+        <a href="welfare.html"><span class="hc-ic" aria-hidden="true">🦯</span><b>복지용구</b><small>휠체어·전동침대·보행기 등을 사거나 빌려요</small></a>
       </div>
       <h2 id="find" class="section-title">이용할 곳 찾기</h2>
       <div class="service-grid">
@@ -78,6 +89,7 @@
         <a class="service-card" href="nursinghome.html"><span>🛏️</span><strong>요양원</strong><small>시설에 입소해 생활하며 돌봄</small></a>
         <a class="service-card" href="welfare.html"><span>🦯</span><strong>복지용구</strong><small>휠체어·전동침대 등 구입·대여 안내와 대여 업체 찾기</small></a>
         <a class="service-card" href="service.html"><span>🔎</span><strong>서비스로 찾기</strong><small>방문목욕·방문간호·단기보호·복지용구 등 원하는 서비스를 하는 센터</small></a>
+        <a class="service-card service-card-dark" href="match.html"><span>🧭</span><strong>부모님 맞춤 찾기</strong><small>간단한 질문 7개에 답하면 알맞은 돌봄 서비스와 시설 후보를 찾아 드려요</small></a>
       </div>
 
       <div class="info-box">
@@ -88,8 +100,13 @@
           <li>어떤 급여를 받을 수 있는지는 <a href="grade.html">장기요양등급</a>에 따라 달라져요.</li>
         </ul>
       </div>
-    </section>
-    <section class="container faq-sec">
+      <h2 class="section-title" id="more">더 많은 서비스</h2>
+      <div class="more-grid">
+        <div class="more-card"><b>🏡 실버타운</b><p>독립적으로 거주하면서 식사·생활 편의·여가 서비스를 이용하는 주거시설이에요.</p><div class="btn-row"><a class="btn btn-outline" href="silvertown.html">실버타운 찾기</a></div></div>
+        <div class="more-card"><b>🤝 간호·간병</b><p>병원·요양병원·집에서 간병이 필요할 때 간병 요청을 올리면, 확인된 간병인들이 금액을 제시하며 지원해요.</p><div class="btn-row"><a class="btn btn-outline" href="caregiving.html">간병 요청하기</a><a class="btn btn-outline" href="care-jobs.html">간병인으로 일하기</a></div></div>
+        <div class="more-card more-wide"><b>🚶 동행서비스</b><p>동행서비스는 장기요양보험이 적용되지 않는 서비스(비급여)예요.</p><div class="btn-row"><a class="btn btn-outline" href="companion-hospital.html">병원동행</a><a class="btn btn-outline" href="companion-personal.html">개인동행</a><a class="btn btn-outline" href="companion-regular.html">정기동행</a><a class="btn btn-outline" href="companion-travel.html">여행동행</a><a class="btn btn-primary" href="companion-apply.html">동행 신청하기</a></div></div>
+      </div>
+      <section class="faq-sec">
       <h2 class="h2-sub" id="faq">자주 묻는 질문</h2>
       <div class="faq-list">
           <details class="faq-item">
@@ -107,7 +124,9 @@
           </details>
       </div>
       <p class="faq-updated muted">내용 확인: <time datetime="2026-12-18">2026년 12월 18일</time> · 모쉼 운영팀(브레인메디)</p>
-    </section>
+      </section>
+      </div>
+    </div>
   </main>
 
   <footer id="site-footer"></footer>

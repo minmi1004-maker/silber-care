@@ -1690,3 +1690,84 @@ main .fac-chip:hover { border-color: var(--pt); }
   .wa-items { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 420px) { .wa-items { grid-template-columns: 1fr; } }
+
+/* ===== 시안 A 장기요양·복지용구·노인돌봄 안내 (grade·apply·welfare·care·cost) ===== */
+.info-layout .pmain > .faq-sec { margin: 56px 0 0; }
+.info-layout .faq-sec h2.h2-sub { font-size: 32px; margin: 0 0 16px; }
+.pmain .info-table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.pmain .info-table th, .pmain .info-table td { padding: 13px 16px; border-bottom: 1px solid #efe4d6; text-align: left; vertical-align: top; }
+.pmain .info-table th { color: var(--ink); }
+.pmain .info-table thead th { background: #f7eee3; color: var(--brown); font-size: 16px; }
+.pmain ol.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.pmain ol.steps > li { margin: 0; padding: 22px 24px; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); }
+.pmain ol.steps > li > h2 { font-family: var(--sans, inherit); font-family: inherit; font-size: 21px; margin: 0 0 8px; color: var(--ink); }
+.pmain ol.steps ul { margin: 0; padding-left: 20px; }
+.pmain ol.steps li li { margin: 4px 0; }
+.pmain .muted-box { background: #fff; border: 1px solid var(--line); }
+/* 노인돌봄 모아보기 */
+.pmain .choice-grid { grid-template-columns: 1fr 1fr; gap: 12px; }
+.pmain .choice-card { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 20px 22px; text-decoration: none !important; }
+.pmain .choice-card:hover { border-color: var(--pt); }
+.pmain .choice-card strong { font-family: var(--serif); font-size: 21px; color: var(--ink); }
+.pmain .choice-card span:not(.choice-icon) { color: var(--muted); }
+.pmain .choice-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--pt-soft); }
+.hub-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+main .hub-cards a { display: flex; flex-direction: column; gap: 6px; padding: 18px; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); text-decoration: none !important; color: var(--text) !important; }
+main .hub-cards a:hover { border-color: var(--pt); }
+.hc-ic { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--pt-soft); font-size: 22px; margin-bottom: 4px; }
+.hub-cards b { font-size: 18px; color: var(--ink); }
+.hub-cards small { font-size: 15px; color: var(--muted); line-height: 1.5; }
+.pmain .service-grid { grid-template-columns: 1fr 1fr; gap: 12px; }
+.pmain .service-card { text-decoration: none !important; background: #fff; border: 1px solid var(--line); }
+.pmain .service-card:hover { border-color: var(--pt); }
+.pmain .service-card:last-child { grid-column: 1 / -1; }
+.pmain .service-card-dark { background: var(--pt); border-color: var(--pt); color: #fff !important; }
+.pmain .service-card-dark strong, .pmain .service-card-dark small { color: #fff !important; }
+.more-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.more-card { padding: 22px 24px; background: #fffaf4; border: 1px solid var(--pt-line); border-radius: var(--radius); }
+.more-card > b { font-family: var(--serif); font-size: 21px; color: var(--ink); }
+.more-card p { margin: 8px 0 14px; color: var(--text); }
+.more-card .btn-row { gap: 8px; }
+.more-card .btn { text-decoration: none !important; }
+.more-wide { grid-column: 1 / -1; }
+@media (max-width: 1180px) { .hub-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 720px) {
+  .pmain .choice-grid, .pmain .service-grid, .more-grid { grid-template-columns: 1fr; }
+  .info-layout .faq-sec h2.h2-sub { font-size: 26px; }
+  .pmain ol.steps > li { padding: 18px 16px; }
+}
+.pmain .service-card > span:first-child { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--pt-soft); font-size: 22px; }
+.pmain .service-card-dark > span:first-child { background: rgba(255,255,255,.16); }
+.pmain .service-card:nth-last-child(2) { grid-column: 1 / -1; }
+/* 비용 계산기 */
+.cost-num { counter-reset: cq; }
+.cost-num fieldset { counter-increment: cq; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 22px 22px 20px; margin-bottom: 14px; }
+.cost-num fieldset[hidden] { display: none; }
+.cost-num legend { float: left; width: 100%; display: flex; align-items: center; gap: 10px; padding: 0; margin: 0 0 14px; font-size: 19px; color: var(--ink); }
+.cost-num legend::before { content: counter(cq); display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--pt); color: #fff; font-size: 15px; font-weight: 800; }
+.cost-num legend a { margin-left: auto; font-size: 15px; color: var(--pt-text) !important; font-weight: 700; }
+.cost-num legend + * { clear: both; }
+.cost-num .cost-seg span { border-radius: 999px; border: 1.5px solid #d9c6b1; min-height: 48px; }
+.cost-num #costKind span { border-radius: 14px; border-width: 2px; min-height: 64px; font-size: 18px; }
+.cost-num .cost-seg input:checked + span { background: var(--pt); border-color: var(--pt); }
+.cost-num #costKind input:checked + span { background: #fdf6ee; color: var(--ink); box-shadow: inset 0 0 0 1px var(--pt); }
+.cost-num #costKind input:checked + span small { color: var(--muted); opacity: 1; }
+.cost-num fieldset[data-for] { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+.cost-num fieldset[data-for][hidden] { display: none; }
+.cost-num fieldset[data-for] > legend, .cost-num fieldset[data-for] > p { grid-column: 1 / -1; }
+.cost-num select, .cost-num .cost-won input { max-width: none; width: 100%; border-radius: 12px; border-color: var(--line); min-height: 52px; }
+.cost-num #gradeNote:not(:empty) { margin: 12px 0 0; padding: 10px 14px; border-radius: 10px; background: #fdf6ee; }
+.cost-result { border: 2px solid var(--pt); border-radius: 18px; padding: 0 0 18px; overflow: hidden; }
+.cost-result > * { margin-left: 20px; margin-right: 20px; }
+.cost-result .cost-head { margin: 0; padding: 18px 20px; background: var(--pt); color: #fff; font-family: var(--serif); font-size: 20px; }
+.cost-result .cost-total-label { margin-top: 16px; font-weight: 700; color: var(--brown); }
+.cost-result .cost-total { font-family: var(--serif); font-size: 38px; font-weight: 700; color: var(--ink); }
+.cost-result .cost-table { width: calc(100% - 40px); }
+.cost-result .cost-gov { padding: 12px 14px; border-radius: 12px; background: #f3eee8; }
+.cost-h2 { margin-top: 48px; }
+.cost-links { margin-top: 20px; }
+@media (max-width: 720px) {
+  .cost-num fieldset[data-for] { grid-template-columns: 1fr; }
+  .cost-num fieldset { padding: 18px 14px; }
+}
+.cost-h2 { font-family: var(--serif); font-size: 30px; }

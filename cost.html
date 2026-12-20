@@ -29,7 +29,8 @@
   <main>
     <section class="page-head">
       <div class="container">
-        <p class="crumb"><a href="index.html">홈</a> › <a href="care.html">노인돌봄</a> › 비용 계산기</p>
+        <p class="crumb"><a href="index.html">홈</a> › 장기요양 › 비용 계산기</p>
+        <p class="kick">장기요양</p>
         <h1>장기요양 비용 계산기</h1>
         <p class="page-intro">장기요양등급과 본인부담 구분을 고르면, 한 달에 공단이 내 주는 돈과 우리 가족이 내는 돈을 계산해 드려요.</p>
       </div>
@@ -37,7 +38,7 @@
 
     <section class="container section">
       <div class="cost-wrap">
-        <form class="cost-form" id="costForm" onsubmit="return false">
+        <form class="cost-form cost-num" id="costForm" onsubmit="return false">
           <fieldset>
             <legend>어떤 서비스를 이용하나요?</legend>
             <div class="cost-seg" id="costKind">
@@ -75,8 +76,8 @@
         <aside class="cost-result" id="costResult" aria-live="polite"></aside>
       </div>
 
+      <h2 class="section-title cost-h2">본인부담 구분은 이렇게 정해져요</h2>
       <div class="info-box" id="copayHelp">
-        <strong>본인부담 구분은 이렇게 정해져요</strong>
         <ul>
           <li><b>일반</b>: 요양원 20%, 방문요양·주야간보호 15%를 내요.</li>
           <li><b>40%·60% 감경</b>: 소득·재산이 일정 기준 이하이거나 의료급여 수급권자이면 본인부담이 줄어요(요양원 12%·8%, 재가 9%·6%). 감경 여부는 국민건강보험공단이 정해서 <b>장기요양인정서</b>에 적어 보내 줘요.</li>
