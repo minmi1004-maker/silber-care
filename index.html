@@ -20,102 +20,169 @@
   <link rel="apple-touch-icon" href="img/logo-180.png" />
   <link rel="stylesheet" href="styles.css" />
   <script type="application/ld+json">
-  {"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://mosuim.co.kr/#org", "name": "모쉼", "alternateName": ["모;쉼", "mosuim"], "url": "https://mosuim.co.kr/", "logo": "https://mosuim.co.kr/img/logo-180.png", "description": "전국 요양원·방문요양·주야간보호센터·실버타운 찾기와 비교, 장기요양등급·비용 안내, 간병인 연결 서비스", "parentOrganization": {"@type": "Organization", "name": "브레인메디"}}, {"@type": "WebSite", "@id": "https://mosuim.co.kr/#site", "name": "모쉼", "url": "https://mosuim.co.kr/", "inLanguage": "ko-KR", "publisher": {"@id": "https://mosuim.co.kr/#org"}}, {"@type": "WebPage", "@id": "https://mosuim.co.kr/#webpage", "url": "https://mosuim.co.kr/", "name": "모쉼 - 노인돌봄·간병·실버타운 찾기", "description": "부모님 돌봄, 어디서부터 알아봐야 할지 막막할 때. 전국 요양원·방문요양·주야간보호센터를 지역별로 찾고 평가등급·빈자리·비용을 비교하세요. 장기요양등급 안내, 비용 계산기, 간병인 찾기, 실버타운까지 모쉼에서.", "inLanguage": "ko-KR", "isPartOf": {"@id": "https://mosuim.co.kr/#site"}, "publisher": {"@id": "https://mosuim.co.kr/#org"}, "dateModified": "2026-12-18", "mainEntity": {"@id": "https://mosuim.co.kr/#faq"}}, {"@type": "FAQPage", "@id": "https://mosuim.co.kr/#faq", "mainEntity": [{"@type": "Question", "name": "장기요양등급은 어떻게 받나요?", "acceptedAnswer": {"@type": "Answer", "text": "65세 이상이거나, 65세 미만이면서 치매·뇌혈관성질환 등 노인성 질병이 있어 6개월 이상 혼자 일상생활을 하기 어려운 분이 국민건강보험공단에 신청해요. 공단 직원이 집으로 방문조사를 하고, 등급판정위원회가 1~5등급 또는 인지지원등급을 판정해요."}}, {"@type": "Question", "name": "방문요양, 주야간보호, 요양원은 어떻게 다른가요?", "acceptedAnswer": {"@type": "Answer", "text": "방문요양은 요양보호사가 집으로 찾아와 식사·목욕·이동 등을 돕는 서비스, 주야간보호는 낮 동안 센터에서 식사·돌봄·프로그램을 받고 저녁에 집으로 돌아오는 서비스, 요양원은 시설에 입소해 생활하며 돌봄을 받는 곳이에요. 집에서 지내실 수 있는지, 가족이 낮에 돌볼 수 있는지에 따라 고르면 돼요."}}, {"@type": "Question", "name": "요양원 비용은 한 달에 얼마나 드나요?", "acceptedAnswer": {"@type": "Answer", "text": "2026년 기준 요양원 하루 수가는 1등급 93,070원, 2등급 86,340원, 3~5등급 81,540원이에요. 일반 본인부담은 20%라서 1등급이 30일 이용하면 약 55만 8천 원이고, 식재료비·상급침실료 같은 비급여는 따로 내요. 감경 대상이면 더 적게 내요."}}, {"@type": "Question", "name": "방문요양·주야간보호 비용은 어떻게 계산하나요?", "acceptedAnswer": {"@type": "Answer", "text": "집에서 받는 서비스는 등급별 한 달 한도액 안에서 이용하고, 일반 본인부담은 15%예요. 예를 들어 2026년 3등급 한도액은 1,528,200원이라 한도까지 쓰면 본인부담은 약 22만 9천 원이에요. 한도를 넘는 부분은 전액 본인이 내요."}}, {"@type": "Question", "name": "모쉼은 이용 요금이 있나요?", "acceptedAnswer": {"@type": "Answer", "text": "없어요. 시설 찾기·비교, 시설 문의·견학 신청, 빈자리 알림, 간병 요청은 모두 무료예요. 간병비는 보호자와 간병인이 직접 정해서 주고받고, 모쉼은 연결만 해요."}}, {"@type": "Question", "name": "시설 정보는 어디서 가져오나요?", "acceptedAnswer": {"@type": "Answer", "text": "공공기관 자료를 바탕으로 하고, 시설이 직접 알려 준 정보는 따로 표시해요. 요양원·방문요양·주야간보호센터는 국민건강보험공단 장기요양기관 현황·평가 결과(매달 확인해 갱신), 실버타운은 한국사회보장정보원 사회복지시설 정보와 시설 공식 가격표, 빈자리·사진·소개는 시설 담당자가 직접 입력한 정보예요."}}]}]}
+  {"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://mosuim.co.kr/#org", "name": "모쉼", "alternateName": ["모;쉼", "mosuim"], "url": "https://mosuim.co.kr/", "logo": "https://mosuim.co.kr/img/logo-180.png", "description": "전국 요양원·방문요양·주야간보호센터·실버타운 찾기와 비교, 장기요양등급·비용 안내, 간병인 연결 서비스", "parentOrganization": {"@type": "Organization", "name": "브레인메디"}}, {"@type": "WebSite", "@id": "https://mosuim.co.kr/#site", "name": "모쉼", "url": "https://mosuim.co.kr/", "inLanguage": "ko-KR", "publisher": {"@id": "https://mosuim.co.kr/#org"}}, {"@type": "WebPage", "@id": "https://mosuim.co.kr/#webpage", "url": "https://mosuim.co.kr/", "name": "모쉼 - 노인돌봄·간병·실버타운 찾기", "description": "부모님 돌봄, 어디서부터 알아봐야 할지 막막할 때. 전국 요양원·방문요양·주야간보호센터를 지역별로 찾고 평가등급·빈자리·비용을 비교하세요. 장기요양등급 안내, 비용 계산기, 간병인 찾기, 실버타운까지 모쉼에서.", "inLanguage": "ko-KR", "isPartOf": {"@id": "https://mosuim.co.kr/#site"}, "publisher": {"@id": "https://mosuim.co.kr/#org"}, "dateModified": "2026-12-20", "mainEntity": {"@id": "https://mosuim.co.kr/#faq"}}, {"@type": "FAQPage", "@id": "https://mosuim.co.kr/#faq", "mainEntity": [{"@type": "Question", "name": "장기요양등급은 어떻게 받나요?", "acceptedAnswer": {"@type": "Answer", "text": "65세 이상이거나, 65세 미만이면서 치매·뇌혈관성질환 등 노인성 질병이 있어 6개월 이상 혼자 일상생활을 하기 어려운 분이 국민건강보험공단에 신청해요. 공단 직원이 집으로 방문조사를 하고, 등급판정위원회가 1~5등급 또는 인지지원등급을 판정해요."}}, {"@type": "Question", "name": "방문요양, 주야간보호, 요양원은 어떻게 다른가요?", "acceptedAnswer": {"@type": "Answer", "text": "방문요양은 요양보호사가 집으로 찾아와 식사·목욕·이동 등을 돕는 서비스, 주야간보호는 낮 동안 센터에서 식사·돌봄·프로그램을 받고 저녁에 집으로 돌아오는 서비스, 요양원은 시설에 입소해 생활하며 돌봄을 받는 곳이에요. 집에서 지내실 수 있는지, 가족이 낮에 돌볼 수 있는지에 따라 고르면 돼요."}}, {"@type": "Question", "name": "요양원 비용은 한 달에 얼마나 드나요?", "acceptedAnswer": {"@type": "Answer", "text": "2026년 기준 요양원 하루 수가는 1등급 93,070원, 2등급 86,340원, 3~5등급 81,540원이에요. 일반 본인부담은 20%라서 1등급이 30일 이용하면 약 55만 8천 원이고, 식재료비·상급침실료 같은 비급여는 따로 내요. 감경 대상이면 더 적게 내요."}}, {"@type": "Question", "name": "방문요양·주야간보호 비용은 어떻게 계산하나요?", "acceptedAnswer": {"@type": "Answer", "text": "집에서 받는 서비스는 등급별 한 달 한도액 안에서 이용하고, 일반 본인부담은 15%예요. 예를 들어 2026년 3등급 한도액은 1,528,200원이라 한도까지 쓰면 본인부담은 약 22만 9천 원이에요. 한도를 넘는 부분은 전액 본인이 내요."}}, {"@type": "Question", "name": "모쉼은 이용 요금이 있나요?", "acceptedAnswer": {"@type": "Answer", "text": "없어요. 시설 찾기·비교, 시설 문의·견학 신청, 빈자리 알림, 간병 요청은 모두 무료예요. 간병비는 보호자와 간병인이 직접 정해서 주고받고, 모쉼은 연결만 해요."}}, {"@type": "Question", "name": "시설 정보는 어디서 가져오나요?", "acceptedAnswer": {"@type": "Answer", "text": "공공기관 자료를 바탕으로 하고, 시설이 직접 알려 준 정보는 따로 표시해요. 요양원·방문요양·주야간보호센터는 국민건강보험공단 장기요양기관 현황·평가 결과(매달 확인해 갱신), 실버타운은 한국사회보장정보원 사회복지시설 정보와 시설 공식 가격표, 빈자리·사진·소개는 시설 담당자가 직접 입력한 정보예요."}}]}]}
   </script>
 </head>
 <body>
   <header id="site-header"></header>
 
-  <main>
-    <section class="hero-home">
-      <img class="hero-media" src="img/hero.jpg" srcset="img/hero-900.jpg 900w, img/hero.jpg 1792w" sizes="100vw" alt="" fetchpriority="high" />
-      <div class="container hero-text">
-        <p class="hero-tag">부모님을 편안하게<i>;</i> 나도 쉴 수 있게<i>;</i></p>
-        <h1>나에게 맞는 돌봄을<br />찾아보세요</h1>
-        <p>방문요양·요양원부터 간병, 실버타운까지 한곳에서 알아보세요.</p>
-        <a class="btn btn-primary btn-lg hero-btn" href="match.html">부모님 맞춤 찾기 →</a>
+  <main class="home-a">
+<!-- s01 첫 화면 -->
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <p class="eyebrow">부모님을 편안하게<span class="semi">;</span> 나도 쉴 수 있게<span class="semi">;</span></p>
+      <h1>부모님 돌봄 이제<br><em>모<span class="semi">;</span>쉼</em>을 찾아주세요</h1>
+      <p class="lead">방문요양·요양원부터 간병, 실버타운까지<br>한곳에서 알아보세요.</p>
+      <div class="acts">
+        <span class="free">시설 찾기·문의·간병 요청은 <b>무료</b>예요</span>
       </div>
-    </section>
+    </div>
+    <div class="svc-panel">
+      <p class="svc-kicker"><span class="nm">모<span class="semi">;</span>쉼 서비스</span> · 7가지</p>
+      <h2>받을 수 있는 <span class="nm">모<span class="semi">;</span>쉼 서비스</span></h2>
+      <p class="svc-sub">누르면 서비스 안내로 가요.</p>
+      <ul class="svc-list">
+        <li><a href="guide-homecare.html"><span class="sv-ic"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15L16 5l12 10"/><path d="M7.5 13v13h17V13"/><path d="M16 23s-4-2.4-4-5a2.2 2.2 0 0 1 4-1.2 2.2 2.2 0 0 1 4 1.2c0 2.6-4 5-4 5z"/></svg></span><b class="sv-name">방문요양</b></a></li>
+        <li><a href="guide-bath.html"><span class="sv-ic"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16h24v3a7 7 0 0 1-7 7H11a7 7 0 0 1-7-7z"/><path d="M8 16V8a3 3 0 0 1 6 0"/><path d="M10 26l-1.5 3M22 26l1.5 3"/></svg></span><b class="sv-name">방문목욕</b></a></li>
+        <li><a href="guide-nurse.html"><span class="sv-ic"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="9" width="22" height="17" rx="3"/><path d="M12 9V6.5h8V9"/><path d="M16 13.5v8M12 17.5h8"/></svg></span><b class="sv-name">방문간호</b></a></li>
+        <li><a href="guide-daycare.html"><span class="sv-ic"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="4.5"/><path d="M12 3.5v2M12 20.5v2M2.5 13h2M4.8 5.8l1.4 1.4M4.8 20.2l1.4-1.4M17.8 7.2l1.4-1.4"/><path d="M27 21.5A7.5 7.5 0 0 1 18.5 13a7.5 7.5 0 1 0 8.5 8.5z"/></svg></span><b class="sv-name">주야간보호</b></a></li>
+        <li><a href="guide-dementia.html"><span class="sv-ic"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 27s-10-6-10-13a5.5 5.5 0 0 1 10-3 5.5 5.5 0 0 1 10 3c0 7-10 13-10 13z"/><circle cx="12.5" cy="14.5" r="1.3"/><circle cx="19.5" cy="14.5" r="1.3"/><path d="M12.5 19.5c2 1.6 5 1.6 7 0"/></svg></span><b class="sv-name">치매전담보호</b></a></li>
+        <li><a href="guide-short.html"><span class="sv-ic"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 25V9M28 25v-6H4"/><path d="M4 19v-4h8a3 3 0 0 1 3 3v1"/><circle cx="9" cy="13.5" r="2.5"/><path d="M15 19v-4h9a4 4 0 0 1 4 4"/></svg></span><b class="sv-name">단기보호</b></a></li>
+        <li><a href="welfare.html"><span class="sv-ic"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="7" r="2.5"/><path d="M13 10v8h7l3 7"/><path d="M13 14h6"/><path d="M10 15.5a7 7 0 1 0 9.5 8"/></svg></span><b class="sv-name">복지용구대여</b></a></li>
+      </ul>
+      <p class="svc-foot">장기요양등급이 있으면 받을 수 있어요 <a href="care.html#learn">서비스 안내 전체 →</a></p>
+    </div>
+  </div>
+</section>
 
-    <section class="container home-match">
-      <a class="match-cta" href="match.html">
-        <span class="match-cta-text">
-          <small>부모님 맞춤 찾기</small>
-          <strong>우리 부모님께 맞는 돌봄은 무엇일까요?</strong>
-          <span>등급·거동·필요한 도움 등 간단한 질문 7개에 답하면, 알맞은 서비스와 가까운 시설 후보를 찾아 드려요.</span>
-        </span>
-        <span class="btn btn-primary btn-lg match-cta-btn">1분 만에 찾아보기 →</span>
-      </a>
-    </section>
+<!-- s02 부모님 맞춤 찾기 -->
+<section>
+  <div class="wrap">
+    <div class="match">
+      <div>
+        <p class="kicker"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>부모님 맞춤 찾기</p>
+        <h2>우리 부모님께 맞는<br>돌봄은 무엇일까요?</h2>
+        <p>등급·거동·필요한 도움 등 간단한 질문 7개에 답하면, 알맞은 서비스와 가까운 시설 후보를 찾아 드려요.</p>
+        <a class="btn btn-light" href="match.html">1분 만에 찾아보기 →</a>
+        <ol class="qlist" aria-label="질문 7개">
+          <li>지역</li><li>장기요양등급</li><li>거동</li><li>필요한 도움</li><li>한 달 비용</li><li>언제부터</li><li>어떻게 지내시길</li>
+        </ol>
+        <div class="flow" aria-label="찾기 순서"><span>받을 수 있는 서비스</span><i>→</i><span>그 서비스를 하는 곳</span><i>→</i><span>비교하기</span></div>
+      </div>
+      <div class="qcard">
+        <span class="ex">예시 화면</span>
+        <div class="prog"><span>3 / 7</span><div class="bar"><i></i></div></div>
+        <h3>③ 거동</h3>
+        <div class="opts">
+          <span>혼자 걸어요</span>
+          <span>지팡이·보행기</span>
+          <span>휠체어</span>
+          <span>대부분 누워 지내요</span>
+        </div>
+        <p class="small">질문은 한 화면에 하나씩 큰 버튼으로 나와요(이 그림은 보기용이라 눌리지 않아요). 결과는 참고 정보이며, 실제 이용 가능 여부와 비용은 시설·공단에 확인해 주세요.</p>
+      </div>
+    </div>
+  </div>
+</section>
 
-    <section class="container home-body">
-      <h2>어떤 도움이 필요하세요?</h2>
-      <div class="hub-grid">
-        <div class="hub-card">
-          <a class="hub-head" href="grade.html"><span class="hub-icon" aria-hidden="true">📋</span><span><strong>장기요양</strong><small>등급 받는 법과 한 달 비용부터 알아봐요</small></span></a>
-          <ul class="hub-links"><li><a class="hub-a" href="grade.html">등급 안내</a></li><li><a class="hub-a" href="apply.html">신청 안내</a></li><li><a class="hub-a" href="cost.html">비용 계산기</a></li></ul>
+<!-- s03 어떤 도움이 필요하세요? -->
+<section class="sec help-sec">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><h2>어떤 도움이 필요하세요?</h2>
+      <p class="help-lead">궁금한 곳을 누르면 바로 가요.</p></div>
+    </div>
+    <div class="tabset">
+      <div class="htabs" role="tablist" aria-label="도움 분야"><button class="htab" role="tab" id="ht-jang" aria-controls="hp-jang" aria-selected="true" tabindex="0"><span class="ti"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="5" width="18" height="23" rx="3"/><path d="M12 5V3.5h8V5M11.5 13h9M11.5 18h9M11.5 23h5"/></svg></span><span class="tt">장기요양</span></button><button class="htab" role="tab" id="ht-svc" aria-controls="hp-svc" aria-selected="false" tabindex="-1"><span class="ti"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15L16 5l12 10"/><path d="M7.5 13v13h17V13"/><path d="M16 23s-4-2.4-4-5a2.2 2.2 0 0 1 4-1.2 2.2 2.2 0 0 1 4 1.2c0 2.6-4 5-4 5z"/></svg></span><span class="tt"><span class="nm">모<span class="semi">;</span>쉼 서비스</span></span></button><button class="htab" role="tab" id="ht-apply" aria-controls="hp-apply" aria-selected="false" tabindex="-1"><span class="ti"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="16" r="11"/><path d="M20.5 11.5l-2.8 6.2-6.2 2.8 2.8-6.2z"/></svg></span><span class="tt">요양 신청</span></button><button class="htab" role="tab" id="ht-find" aria-controls="hp-find" aria-selected="false" tabindex="-1"><span class="ti"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 28s-9-8.5-9-15a9 9 0 0 1 18 0c0 6.5-9 15-9 15z"/><circle cx="16" cy="13" r="3.2"/></svg></span><span class="tt">요양 시설 찾기</span></button><button class="htab" role="tab" id="ht-care" aria-controls="hp-care" aria-selected="false" tabindex="-1"><span class="ti"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h6l5 3h7a2 2 0 0 0 0-4h-5"/><path d="M10 26H4v-9h6z"/><path d="M20 15s-5-3-5-6.5A2.7 2.7 0 0 1 20 7a2.7 2.7 0 0 1 5 1.5C25 12 20 15 20 15z"/></svg></span><span class="tt">간호·간병</span></button><button class="htab" role="tab" id="ht-comp" aria-controls="hp-comp" aria-selected="false" tabindex="-1"><span class="ti"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="7" r="3"/><circle cx="22" cy="9" r="2.6"/><path d="M11 10v8l-3 8M11 18l3 8M11 13l5 2 4-2"/><path d="M22 12v7l2 7M22 19l-2 7"/></svg></span><span class="tt">동행서비스 <span class="new">새로</span></span></button></div>
+      <div class="hpanels">
+        <div class="hpanel" role="tabpanel" id="hp-jang" aria-labelledby="ht-jang">
+          <div class="hp-head"><div><h3>장기요양</h3><p>등급 받는 법과 한 달 비용부터 알아봐요</p></div><a class="hp-all" href="grade.html">전체 보기 →</a></div>
+          <ul class="hbtns"><li><a class="hbtn" href="grade.html"><span class="bi"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="5" width="18" height="23" rx="3"/><path d="M12 5V3.5h8V5M11.5 13h9M11.5 18h9M11.5 23h5"/></svg></span>등급 안내</a></li><li><a class="hbtn" href="apply.html"><span class="bi"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h12l5 5v19H8z"/><path d="M20 4v5h5M12 15h9M12 20h9M12 25h5"/></svg></span>신청 안내</a></li><li><a class="hbtn" href="cost.html"><span class="bi"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="4" width="18" height="24" rx="3"/><path d="M11 9h10v4H11z"/><path d="M11.5 18h.01M16 18h.01M20.5 18h.01M11.5 23h.01M16 23h.01M20.5 23h.01" stroke-width="3"/></svg></span>비용 계산기</a></li></ul>
         </div>
-        <div class="hub-card">
-          <a class="hub-head" href="care.html#learn"><span class="hub-icon" aria-hidden="true">💡</span><span><strong>모;쉼 서비스</strong><small>어떤 돌봄 서비스가 있는지 알아봐요</small></span></a>
-          <ul class="hub-links"><li><a class="hub-a" href="guide-homecare.html">방문요양</a></li><li><a class="hub-a" href="guide-daycare.html">주야간보호</a></li><li><a class="hub-a" href="guide-bath.html">방문목욕</a></li><li><a class="hub-a" href="guide-nurse.html">방문간호</a></li><li><a class="hub-a" href="guide-short.html">단기보호</a></li><li><a class="hub-a" href="guide-dementia.html">치매전담 보호</a></li><li><a class="hub-a" href="welfare.html">복지용구</a></li></ul>
+        <div class="hpanel" role="tabpanel" id="hp-svc" aria-labelledby="ht-svc" hidden>
+          <div class="hp-head"><div><h3><span class="nm">모<span class="semi">;</span>쉼 서비스</span></h3><p>어떤 돌봄 서비스가 있는지 알아봐요</p></div><a class="hp-all" href="care.html#learn">전체 보기 →</a></div>
+          <ul class="hbtns"><li><a class="hbtn" href="guide-homecare.html"><span class="bi"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15L16 5l12 10"/><path d="M7.5 13v13h17V13"/><path d="M16 23s-4-2.4-4-5a2.2 2.2 0 0 1 4-1.2 2.2 2.2 0 0 1 4 1.2c0 2.6-4 5-4 5z"/></svg></span>방문요양</a></li><li><a class="hbtn" href="guide-daycare.html"><span class="bi"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="4.5"/><path d="M12 3.5v2M12 20.5v2M2.5 13h2M4.8 5.8l1.4 1.4M4.8 20.2l1.4-1.4M17.8 7.2l1.4-1.4"/><path d="M27 21.5A7.5 7.5 0 0 1 18.5 13a7.5 7.5 0 1 0 8.5 8.5z"/></svg></span>주야간보호</a></li><li><a class="hbtn" href="guide-dementia.html"><span class="bi"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 27s-10-6-10-13a5.5 5.5 0 0 1 10-3 5.5 5.5 0 0 1 10 3c0 7-10 13-10 13z"/><circle cx="12.5" cy="14.5" r="1.3"/><circle cx="19.5" cy="14.5" r="1.3"/><path d="M12.5 19.5c2 1.6 5 1.6 7 0"/></svg></span>치매전담보호</a></li><li><a class="hbtn" href="guide-bath.html"><span class="bi"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16h24v3a7 7 0 0 1-7 7H11a7 7 0 0 1-7-7z"/><path d="M8 16V8a3 3 0 0 1 6 0"/><path d="M10 26l-1.5 3M22 26l1.5 3"/></svg></span>방문목욕</a></li><li><a class="hbtn" href="guide-nurse.html"><span class="bi"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="9" width="22" height="17" rx="3"/><path d="M12 9V6.5h8V9"/><path d="M16 13.5v8M12 17.5h8"/></svg></span>방문간호</a></li><li><a class="hbtn" href="guide-short.html"><span class="bi"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 25V9M28 25v-6H4"/><path d="M4 19v-4h8a3 3 0 0 1 3 3v1"/><circle cx="9" cy="13.5" r="2.5"/><path d="M15 19v-4h9a4 4 0 0 1 4 4"/></svg></span>단기보호</a></li><li><a class="hbtn" href="welfare.html"><span class="bi"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="7" r="2.5"/><path d="M13 10v8h7l3 7"/><path d="M13 14h6"/><path d="M10 15.5a7 7 0 1 0 9.5 8"/></svg></span>복지용구</a></li></ul>
         </div>
-        <div class="hub-card">
-          <a class="hub-head" href="match.html"><span class="hub-icon" aria-hidden="true">🧭</span><span><strong>요양 신청</strong><small>우리 부모님께 맞는 서비스와 업체를 찾아요</small></span></a>
-          <ul class="hub-links"><li><a class="hub-a" href="match.html">맞춤 찾기</a></li><li><a class="hub-a" href="service.html">서비스로 신청</a></li><li><a class="hub-a" href="welfare-apply.html">복지용구</a></li></ul>
+        <div class="hpanel" role="tabpanel" id="hp-apply" aria-labelledby="ht-apply" hidden>
+          <div class="hp-head"><div><h3>요양 신청</h3><p>우리 부모님께 맞는 서비스와 업체를 찾아요</p></div><a class="hp-all" href="match.html">전체 보기 →</a></div>
+          <ul class="hbtns"><li><a class="hbtn strong" href="match.html"><span class="bi"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="16" r="11"/><path d="M20.5 11.5l-2.8 6.2-6.2 2.8 2.8-6.2z"/></svg></span>맞춤 찾기</a></li><li><a class="hbtn" href="service.html"><span class="bi"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="22" height="22" rx="4"/><path d="M10 12l2 2 4-4M10 21l2 2 4-4M19 13h4M19 22h4"/></svg></span>서비스로 신청</a></li><li><a class="hbtn" href="welfare-apply.html"><span class="bi"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h3l3 14h14l3-10H9"/><circle cx="12" cy="25" r="2"/><circle cx="22" cy="25" r="2"/></svg></span>복지용구</a></li></ul>
         </div>
-        <div class="hub-card">
-          <a class="hub-head" href="care.html#find"><span class="hub-icon" aria-hidden="true">🏠</span><span><strong>요양 시설 찾기</strong><small>지역별 시설을 평가 등급·빈자리로 비교해요</small></span></a>
-          <ul class="hub-links"><li><a class="hub-a" href="homecare.html">방문요양</a></li><li><a class="hub-a" href="daycare.html">주야간보호센터</a></li><li><a class="hub-a" href="nursinghome.html">요양원</a></li></ul>
+        <div class="hpanel" role="tabpanel" id="hp-find" aria-labelledby="ht-find" hidden>
+          <div class="hp-head"><div><h3>요양 시설 찾기</h3><p>지역별 시설을 평가 등급·빈자리로 비교해요</p></div><a class="hp-all" href="care.html#find">전체 보기 →</a></div>
+          <ul class="hbtns"><li><a class="hbtn" href="homecare.html"><span class="bi"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15L16 5l12 10"/><path d="M7.5 13v13h17V13"/><path d="M16 23s-4-2.4-4-5a2.2 2.2 0 0 1 4-1.2 2.2 2.2 0 0 1 4 1.2c0 2.6-4 5-4 5z"/></svg></span>방문요양</a></li><li><a class="hbtn" href="daycare.html"><span class="bi"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 27h24M7 27V11l9-6 9 6v16"/><path d="M13 27v-7h6v7M12 14h.01M20 14h.01" /></svg></span>주야간보호센터</a></li><li><a class="hbtn" href="nursinghome.html"><span class="bi"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 28V6h13v22M19 12h7v16M3 28h26"/><path d="M10 11h5M10 16h5M10 21h5"/></svg></span>요양원</a></li></ul>
         </div>
-        <div class="hub-card">
-          <a class="hub-head" href="caregiving.html"><span class="hub-icon" aria-hidden="true">🩺</span><span><strong>간호·간병</strong><small>병원이나 집에서 간병인을 구해요</small></span></a>
-          <ul class="hub-links"><li><a class="hub-a" href="caregiving.html">간병 요청하기</a></li><li><a class="hub-a" href="care-jobs.html">간병인으로 일하기</a></li></ul>
+        <div class="hpanel" role="tabpanel" id="hp-care" aria-labelledby="ht-care" hidden>
+          <div class="hp-head"><div><h3>간호·간병</h3><p>병원이나 집에서 간병인을 구해요</p></div><a class="hp-all" href="caregiving.html">전체 보기 →</a></div>
+          <ul class="hbtns"><li><a class="hbtn" href="caregiving.html"><span class="bi"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h6l5 3h7a2 2 0 0 0 0-4h-5"/><path d="M10 26H4v-9h6z"/><path d="M20 15s-5-3-5-6.5A2.7 2.7 0 0 1 20 7a2.7 2.7 0 0 1 5 1.5C25 12 20 15 20 15z"/></svg></span>간병 요청하기</a></li><li><a class="hbtn" href="care-jobs.html"><span class="bi"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="24" height="16" rx="3"/><path d="M12 10V7h8v3M4 17h24"/></svg></span>간병인으로 일하기</a></li></ul>
         </div>
-        <div class="hub-card">
-          <a class="hub-head" href="companion-apply.html"><span class="hub-icon" aria-hidden="true">🤝</span><span><strong>동행서비스</strong><small>병원·외출·여행에 함께 가 드려요</small></span></a>
-          <ul class="hub-links"><li><a class="hub-a" href="companion-hospital.html">병원동행</a></li><li><a class="hub-a" href="companion-personal.html">개인동행</a></li><li><a class="hub-a" href="companion-regular.html">정기동행</a></li><li><a class="hub-a" href="companion-travel.html">여행동행</a></li><li><a class="hub-a" href="companion-apply.html">동행 신청하기</a></li></ul>
+        <div class="hpanel" role="tabpanel" id="hp-comp" aria-labelledby="ht-comp" hidden>
+          <div class="hp-head"><div><h3>동행서비스 <span class="new">새로</span></h3><p>병원·외출·여행에 함께 가 드려요</p></div><a class="hp-all" href="companion-apply.html">전체 보기 →</a></div>
+          <ul class="hbtns"><li><a class="hbtn" href="companion-hospital.html"><span class="bi"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="20" height="21" rx="3"/><path d="M16 11v9M11.5 15.5h9"/></svg></span>병원동행</a></li><li><a class="hbtn" href="companion-personal.html"><span class="bi"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="7" r="3"/><circle cx="22" cy="9" r="2.6"/><path d="M11 10v8l-3 8M11 18l3 8M11 13l5 2 4-2"/><path d="M22 12v7l2 7M22 19l-2 7"/></svg></span>개인동행</a></li><li><a class="hbtn" href="companion-regular.html"><span class="bi"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="7" width="22" height="20" rx="3"/><path d="M5 13h22M11 4v6M21 4v6M10 18h.01M16 18h.01M22 18h.01M10 23h.01M16 23h.01" /></svg></span>정기동행</a></li><li><a class="hbtn" href="companion-travel.html"><span class="bi"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18l24-9-6 16-6-6-6 3z"/><path d="M16 19l12-10"/></svg></span>여행동행</a></li><li><a class="hbtn strong" href="companion-apply.html"><span class="bi"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 26l1.5-6L21 6.5l4.5 4.5L12 24.5z"/><path d="M18 9.5l4.5 4.5"/></svg></span>동행 신청하기</a></li></ul><p class="cnote"><b>비급여 · 전액 본인 부담</b>이에요. 동행인은 운전·의료 행위·돈 관리는 하지 않아요.</p>
         </div>
       </div>
-      <a class="hub-band" href="silvertown.html"><span aria-hidden="true">🏢</span><span><strong>실버타운 찾기</strong><small>지역과 1인·부부 입주 비용을 비교해 보세요</small></span><span class="hub-go" aria-hidden="true">→</span></a>
+    </div>
+  </div>
+</section>
 
-      <h2 class="h2-sub" id="faq">자주 묻는 질문</h2>
-      <div class="faq-list">
-        <details class="faq-item">
-          <summary><h3 class="faq-q">장기요양등급은 어떻게 받나요?</h3></summary>
-          <p>65세 이상이거나, 65세 미만이면서 치매·뇌혈관성질환 등 노인성 질병이 있어 6개월 이상 혼자 일상생활을 하기 어려운 분이 국민건강보험공단에 신청해요. 공단 직원이 집으로 방문조사를 하고, 등급판정위원회가 1~5등급 또는 인지지원등급을 판정해요. <a href="apply.html">신청 방법 자세히 보기 →</a></p>
-        </details>
-        <details class="faq-item">
-          <summary><h3 class="faq-q">방문요양, 주야간보호, 요양원은 어떻게 다른가요?</h3></summary>
-          <p>방문요양은 요양보호사가 집으로 찾아와 식사·목욕·이동 등을 돕는 서비스, 주야간보호는 낮 동안 센터에서 식사·돌봄·프로그램을 받고 저녁에 집으로 돌아오는 서비스, 요양원은 시설에 입소해 생활하며 돌봄을 받는 곳이에요. 집에서 지내실 수 있는지, 가족이 낮에 돌볼 수 있는지에 따라 고르면 돼요. <a href="care.html">노인돌봄 알아보기 →</a></p>
-        </details>
-        <details class="faq-item">
-          <summary><h3 class="faq-q">요양원 비용은 한 달에 얼마나 드나요?</h3></summary>
-          <p>2026년 기준 요양원 하루 수가는 1등급 93,070원, 2등급 86,340원, 3~5등급 81,540원이에요. 일반 본인부담은 20%라서 1등급이 30일 이용하면 약 55만 8천 원이고, 식재료비·상급침실료 같은 비급여는 따로 내요. 감경 대상이면 더 적게 내요. <a href="cost.html">비용 계산기로 계산하기 →</a></p>
-        </details>
-        <details class="faq-item">
-          <summary><h3 class="faq-q">방문요양·주야간보호 비용은 어떻게 계산하나요?</h3></summary>
-          <p>집에서 받는 서비스는 등급별 한 달 한도액 안에서 이용하고, 일반 본인부담은 15%예요. 예를 들어 2026년 3등급 한도액은 1,528,200원이라 한도까지 쓰면 본인부담은 약 22만 9천 원이에요. 한도를 넘는 부분은 전액 본인이 내요. <a href="cost.html">비용 계산기로 계산하기 →</a></p>
-        </details>
-        <details class="faq-item">
-          <summary><h3 class="faq-q">모쉼은 이용 요금이 있나요?</h3></summary>
-          <p>없어요. 시설 찾기·비교, 시설 문의·견학 신청, 빈자리 알림, 간병 요청은 모두 무료예요. 간병비는 보호자와 간병인이 직접 정해서 주고받고, 모쉼은 연결만 해요. <a href="match.html">부모님 맞춤 찾기 →</a></p>
-        </details>
-        <details class="faq-item">
-          <summary><h3 class="faq-q">시설 정보는 어디서 가져오나요?</h3></summary>
-          <p>공공기관 자료를 바탕으로 하고, 시설이 직접 알려 준 정보는 따로 표시해요.</p>
-          <ul>
-            <li>요양원·방문요양·주야간보호센터: 국민건강보험공단 장기요양기관 현황·평가 결과 (매달 확인해 갱신)</li>
-            <li>실버타운: 한국사회보장정보원 사회복지시설 정보, 가격은 시설 공식 가격표에서 확인한 값만</li>
-            <li>빈자리·사진·소개: 시설 담당자가 직접 입력한 정보 ("업체 제공", 확인 날짜 표시)</li>
-          </ul>
-        </details>
-      </div>
-      <p class="faq-updated muted">내용 확인: <time datetime="2026-12-18">2026년 12월 18일</time> · 모쉼 운영팀(브레인메디)</p>
-    </section>
-  </main>
+<!-- s04 실버타운 찾기 (넓은 띠 한 줄) -->
+<section>
+  <div class="wrap">
+    <a class="silver" href="silvertown.html">
+      <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="5" width="13" height="22" rx="1.5"/><path d="M19 12h7v15h-7M10 10h2M14 10h1M10 15h2M14 15h1M10 20h2M14 20h1M11 27v-3h3v3"/></svg>
+      <b>실버타운 찾기</b>
+      <span>지역과 1인·부부 입주 비용을 비교해 보세요</span>
+      <span class="arr" aria-hidden="true">→</span>
+    </a>
+  </div>
+</section>
+
+<!-- s05 자주 묻는 질문 -->
+<section class="sec">
+  <div class="wrap faq-grid">
+    <div class="faq-side">
+      <h2>자주 묻는 질문</h2>
+      <p>처음 알아보실 때 많이 물으시는 것만 모았어요.</p>
+      <div class="callbox"><b>장기요양 문의 · 국민건강보험공단</b><a href="tel:1577-1000">1577-1000</a><span>평일 09~18시 · 유료</span></div>
+    </div>
+    <div class="faq">
+      <details open><summary><span class="q">Q</span>장기요양등급은 어떻게 받나요?</summary>
+        <div class="a"><p>65세 이상이거나, 65세 미만이면서 치매·뇌혈관성질환 등 노인성 질병이 있어 6개월 이상 혼자 일상생활을 하기 어려운 분이 국민건강보험공단에 신청해요. 공단 직원이 집으로 방문조사를 하고, 등급판정위원회가 1~5등급 또는 인지지원등급을 판정해요.</p><a class="more" href="apply.html">신청 방법 자세히 보기 →</a></div></details>
+      <details><summary><span class="q">Q</span>방문요양, 주야간보호, 요양원은 어떻게 다른가요?</summary>
+        <div class="a"><p>방문요양은 요양보호사가 집으로 찾아와 식사·목욕·이동 등을 돕는 서비스, 주야간보호는 낮 동안 센터에서 식사·돌봄·프로그램을 받고 저녁에 집으로 돌아오는 서비스, 요양원은 시설에 입소해 생활하며 돌봄을 받는 곳이에요. 집에서 지내실 수 있는지, 가족이 낮에 돌볼 수 있는지에 따라 고르면 돼요.</p><a class="more" href="care.html">노인돌봄 알아보기 →</a></div></details>
+      <details><summary><span class="q">Q</span>요양원 비용은 한 달에 얼마나 드나요?</summary>
+        <div class="a"><p>2026년 기준 요양원 하루 수가는 1등급 93,070원, 2등급 86,340원, 3~5등급 81,540원이에요. 일반 본인부담은 20%라서 1등급이 30일 이용하면 약 55만 8천 원이고, 식재료비·상급침실료 같은 비급여는 따로 내요. 감경 대상이면 더 적게 내요.</p><a class="more" href="cost.html">비용 계산기로 계산하기 →</a></div></details>
+      <details><summary><span class="q">Q</span>방문요양·주야간보호 비용은 어떻게 계산하나요?</summary>
+        <div class="a"><p>집에서 받는 서비스는 등급별 한 달 한도액 안에서 이용하고, 일반 본인부담은 15%예요. 예를 들어 2026년 3등급 한도액은 1,528,200원이라 한도까지 쓰면 본인부담은 약 22만 9천 원이에요. 한도를 넘는 부분은 전액 본인이 내요.</p><a class="more" href="cost.html">비용 계산기로 계산하기 →</a></div></details>
+      <details><summary><span class="q">Q</span>모쉼은 이용 요금이 있나요?</summary>
+        <div class="a"><p>없어요. 시설 찾기·비교, 시설 문의·견학 신청, 빈자리 알림, 간병 요청은 모두 무료예요. 간병비는 보호자와 간병인이 직접 정해서 주고받고, 모쉼은 연결만 해요.</p><a class="more" href="match.html">부모님 맞춤 찾기 →</a></div></details>
+      <details><summary><span class="q">Q</span>시설 정보는 어디서 가져오나요?</summary>
+        <div class="a"><p>공공기관 자료를 바탕으로 하고, 시설이 직접 알려 준 정보는 따로 표시해요.</p>
+          <ul><li>요양원·방문요양·주야간보호센터: 국민건강보험공단 장기요양기관 현황·평가 결과 (매달 확인해 갱신)</li>
+          <li>실버타운: 한국사회보장정보원 사회복지시설 정보, 가격은 시설 공식 가격표에서 확인한 값만</li>
+          <li>빈자리·사진·소개: 시설 담당자가 직접 입력한 정보 ("업체 제공", 확인 날짜 표시)</li></ul></div></details>
+      <p class="checked">내용 확인: 2026년 12월 18일 · 모쉼 운영팀(브레인메디)</p>
+    </div>
+  </div>
+</section>
+</main>
 
   <footer id="site-footer"></footer>
   <script src="js/common.js"></script>
   <script>SH.renderChrome("");</script>
+  <script>
+  (function () {
+    var tabs = [].slice.call(document.querySelectorAll(".home-a .htab"));
+    function sel(t, focus) {
+      tabs.forEach(function (x) { var on = x === t; x.setAttribute("aria-selected", on); x.tabIndex = on ? 0 : -1; document.getElementById(x.getAttribute("aria-controls")).hidden = !on; });
+      if (focus) t.focus();
+      t.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
+    tabs.forEach(function (t, i) {
+      t.onclick = function () { sel(t); };
+      t.onkeydown = function (e) { var d = (e.key === "ArrowDown" || e.key === "ArrowRight") ? 1 : (e.key === "ArrowUp" || e.key === "ArrowLeft") ? -1 : 0; if (d) { e.preventDefault(); sel(tabs[(i + d + tabs.length) % tabs.length], true); } };
+    });
+  })();
+  </script>
 </body>
 </html>
