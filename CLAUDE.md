@@ -24,7 +24,7 @@
 | `js/admin-contacts.js` | 관리자 > 시설 모으기 탭(`AdminContacts`): 연락처 한 곳 추가·붙여넣기로 여러 곳, 상태 거르기, 수신 동의 체크, 초대 메일 보내기 |
 | `unsubscribe.html` | 시설 초대(광고) 메일 수신 거부 (`?t=토큰`, 버튼을 눌러야 처리) |
 | `js/admin-facility.js` | 시설 정보 입력 화면: 관리자 > 시설 정보 탭(모든 시설) + 마이페이지 > 시설 정보(담당자, `ctx.facilities`로 내 시설만, 출처는 항상 "업체 제공", 담당자 지정·전체 삭제 없음) |
-| `mypage.html` + `js/mypage.js` | 마이페이지 (상단 메뉴, noindex): 탭 `#inquiries` 내 문의 / `#partner` 받은 문의(담당자) 또는 담당자 신청 / `#facility` 시설 정보 수정(담당자만) / `#account` 내 정보·로그아웃·관리자 페이지 링크 |
+| `mypage.html` + `js/mypage.js` | 마이페이지 (상단 메뉴, noindex): 탭 `#inquiries` 내 문의 / `#partner` 받은 문의(담당자) 또는 담당자 신청 / `#facility` 시설 정보 수정(담당자만) / `#account` 내 정보·로그아웃·관리자 페이지 링크·회원 탈퇴("탈퇴" 입력 후 버튼, 19 SQL 필요 — 없으면 이메일 요청 안내) |
 | `js/partner.js` | `Partner`: 담당자 받은 문의 목록·답변(`renderInbox`), 담당자 아니면 신청 화면(`renderApply`) |
 | `inquiries.html`, `partner.html` | 옛 주소 → 마이페이지로 자동 이동 (예전 메일 링크용) |
 | `js/partner-apply.js` | 시설 담당자 신청 양식(시설 선택·신청자 정보·사업자등록증 첨부·필수 동의 3개), 내 신청 내역 |
@@ -78,6 +78,7 @@
 | `supabase/16-visits.sql` | 견학 예약: `inquiries`에 `kind`(ask/visit)·`visit_date`·`visit_slot`(am/pm/any)·`visit_people`·`visit_time`·`visit_status`(requested/confirmed/declined/canceled/done), `visit_create`(내일~60일, 1~6명, 진행 중 1건), `visit_set_status`(담당자·관리자: 확정·어려워요·완료 / 보호자: 취소) → 대화 글 `[견학 ...]` + 기존 문의 알림 메일 (16단계) |
 | `supabase/17-vacancy-alert-more.sql` | 빈자리 알림 보완: 상태가 가능으로 바뀔 때 + **이미 가능인데 빈자리 숫자가 늘 때**도 메일. 시설 알림 6시간·지역 알림 하루 1번까지 (17단계) |
 | `supabase/18-new-facility-types.sql` | 새 시설 종류(welfare·bath·nurse·short)도 `facility_info`·`facility_managers`·`inquiries`·`manager_applications`·`facility_contacts`에 저장되게 종류 검사 넓힘 + `inquiry_create`·`admin_set_manager`·`manager_apply` 다시 만듦(목록만 바뀜). 빈자리 표 2개는 그대로 (18단계) |
+| `supabase/19-delete-my-account.sql` | 회원 직접 탈퇴 `delete_my_account('탈퇴')`: 본인 후기·신고 삭제 + 계정 삭제(나머지는 cascade). 관리자 계정은 막음. 서류 파일은 화면(js/mypage.js)이 먼저 지움 (19단계) |
 | `supabase/08-notify-timeout.sql` | 알림 요청 기다리는 시간 5초 → 20초 (`private.send_notify` 공통 함수로 통일) (8단계) |
 | `api/notify.js` | Vercel 서버 함수: 문의 알림 메일 발송(Gmail SMTP, nodemailer). 환경변수 `NOTIFY_SECRET`·`GMAIL_USER`·`GMAIL_APP_PASSWORD` |
 | `package.json` | 서버 함수용 패키지(nodemailer)만. 사이트는 빌드 없음 |
@@ -311,6 +312,7 @@
 - 복지용구 신청 (2026-12-19, 사용자 A안): `/welfare-apply` — 품목 먼저 고르고(전체·구입·대여 탭) → 지역 → 업체 목록, [이 품목으로 문의]로 고른 품목이 문의 칸에 미리 채워짐. 모든 사업소가 전 품목을 제공해야 해서 품목으로 업체를 거르지는 않음(제품 모델·날짜는 문의). 옛 `welfare-search`(이름·주소 검색)는 그대로 둠
 
 ### 다음 할 일 (우선순위 순)
+0. **사용자 할 일: Supabase SQL Editor에서 `supabase/19-delete-my-account.sql` 실행** (회원 직접 탈퇴, 2026-12-20 코드 배포)
 1. 실제 휴대폰 화면 점검 (상세조회 API 공단 정보는 2026-12-07 확인 완료)
 2. (보류, 사용자가 나중에) 도메인 메일로 스팸 해결 — 코드는 준비됨(2026-12-18, api/notify.js). 남은 일: resend.com 가입 → Domains에 mosuim.co.kr(Region Tokyo) → 나온 DNS 기록(TXT·MX)을 가비아에 추가 → Verify → API 키를 Vercel 환경변수 `RESEND_API_KEY`, `MAIL_FROM`=noreply@mosuim.co.kr → Redeploy. 무료 하루 100통(넘으면 Gmail로 자동 전환). 이후 Supabase 인증 메일 SMTP도 Resend로 옮길 수 있음
 3. (보류, 사용자가 나중에) 검색 GEO 점수 올리기 — 사업자 정보(주식회사 브레인메디·대표 이영섭·369-81-02342·용인시 수지구 신수로 767 U-TOWER)는 2026-12-20 바닥글·JSON-LD(Organization address, parentOrganization legalName·taxID)·개인정보처리방침·llms.txt에 넣음(guide-*는 build-guides.mjs의 ORG). 대표 전화 1544-0437·이메일, 내용 검토 책임자(이영섭 대표: 본문 "검토:" + JSON-LD WebPage reviewedBy, guide-*는 build-guides.mjs)도 넣음(2026-12-20, 주소는 사용자 표기 "경기 용인시 수지구 신수로 767, A동 1504, 1505호"). 아직 받을 것: 통신판매업 신고번호(유료 판매를 하면 표시 의무), 공식 SNS·블로그 주소(sameAs), 내용 작성·검토 책임자 이름·직함(본문 "검토:" 표기 + WebPage reviewedBy Person). 네이버 서치어드바이저·구글 서치 콘솔 등록·sitemap 제출도 사용자 할 일

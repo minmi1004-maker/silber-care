@@ -249,9 +249,59 @@
         ${isAdmin ? `<a class="btn btn-primary" href="admin.html">관리자 페이지 열기</a>` : ""}
         <button class="btn btn-outline" id="logoutBtn2" type="button">로그아웃</button>
       </div>
-      <p class="muted small">회원 탈퇴를 원하시면 <a href="mailto:brainmedi1@gmail.com">brainmedi1@gmail.com</a>으로 로그인한 이메일과 함께 알려 주세요.
-        탈퇴하면 남긴 후기·문의가 모두 지워져요. · <a href="privacy.html">개인정보처리방침</a>${isManager ? ` · <a href="partner-terms.html">시설 담당자 약관</a>` : ""}</p>`;
+      <p class="muted small"><a href="privacy.html">개인정보처리방침</a>${isManager ? ` · <a href="partner-terms.html">시설 담당자 약관</a>` : ""}</p>
+      <details class="leave-box">
+        <summary>회원 탈퇴</summary>
+        <div class="leave-in">
+          <p><b>탈퇴하면 아래 정보가 바로 지워지고 되돌릴 수 없어요.</b></p>
+          <ul>
+            <li>로그인 계정과 내 정보</li>
+            <li>남긴 후기·신고, 문의·견학 신청과 답변</li>
+            <li>빈자리 알림, 간병 요청·간병 후기${isManager ? ", 시설 담당자 지정·신청 서류" : ", 시설 담당자 신청 서류"}</li>
+            <li>간병인으로 등록했다면 간병인 정보·서류·지원 내역</li>
+          </ul>
+          <p class="muted small">진행 중인 간병이 있으면 상대방에게 먼저 알려 주세요. 같은 카카오·구글 계정으로 다시 로그인하면 새 회원으로 시작해요.</p>
+          ${isAdmin
+            ? `<p class="form-error">관리자 계정은 여기서 탈퇴할 수 없어요. 다른 관리자에게 요청해 주세요.</p>`
+            : `<label class="leave-label" for="leaveConfirm">확인을 위해 <b>탈퇴</b> 라고 적어 주세요</label>
+          <div class="leave-row">
+            <input id="leaveConfirm" autocomplete="off" placeholder="탈퇴" />
+            <button class="btn btn-danger" id="leaveBtn" type="button" disabled>탈퇴하기</button>
+          </div>
+          <p class="form-error" id="leaveErr" hidden></p>`}
+        </div>
+      </details>`;
     $("#logoutBtn2").onclick = () => $("#logoutBtn").click();
+    const inp = $("#leaveConfirm"), btn = $("#leaveBtn"), err = $("#leaveErr");
+    if (inp && btn) {
+      inp.oninput = () => { btn.disabled = inp.value.trim() !== "탈퇴"; };
+      btn.onclick = async () => {
+        if (!confirm("정말 탈퇴할까요? 지운 정보는 되돌릴 수 없어요.")) return;
+        btn.disabled = true; btn.textContent = "탈퇴하는 중…"; err.hidden = true;
+        // 서류 파일 먼저 (본인 폴더만 지울 수 있어요. 못 지운 파일은 관리자 화면이 나중에 정리해요)
+        for (const bucket of ["manager-docs", "caregiver-docs"]) {
+          try {
+            const { data } = await c.storage.from(bucket).list(me.id, { limit: 1000 });
+            if (data?.length) await c.storage.from(bucket).remove(data.map((f) => `${me.id}/${f.name}`));
+          } catch {}
+        }
+        const { error } = await c.rpc("delete_my_account", { p_confirm: inp.value.trim() });
+        if (error) {
+          const missing = error.code === "PGRST202" || /could not find the function/i.test(error.message || "");
+          err.textContent = missing
+            ? "지금은 탈퇴 기능을 준비 중이에요. brainmedi1@gmail.com 으로 로그인한 이메일과 함께 알려 주시면 바로 처리해 드릴게요."
+            : (error.message || "탈퇴하지 못했어요. 잠시 뒤 다시 해 주세요.");
+          err.hidden = false; btn.disabled = false; btn.textContent = "탈퇴하기";
+          return;
+        }
+        try { await c.auth.signOut(); } catch {}
+        document.querySelector("#page").innerHTML = `
+          <section class="page-head"><div class="container"><h1>탈퇴가 끝났어요</h1>
+          <p class="page-intro">그동안 모쉼을 이용해 주셔서 고마워요. 계정과 남긴 정보를 모두 지웠어요.</p>
+          <p><a class="btn btn-primary" href="index.html">첫 화면으로</a></p></div></section>`;
+        window.scrollTo(0, 0);
+      };
+    }
   }
 
   const saved = sessionStorage.getItem(TAB_KEY);
