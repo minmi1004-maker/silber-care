@@ -31,7 +31,7 @@
   const staffText = D?.staff?.length ? D.staff.map((s) => `${s.label} ${s.count}명`).join(" · ") : null;
   const programText = D?.programs?.length ? D.programs.slice(0, 12).join(", ") + (D.programs.length > 12 ? ` 외 ${D.programs.length - 12}개` : "") : null;
   const mealText = D?.meal ? `식사재료비 ${D.meal}` : null;
-  document.title = `${f.name} - ${T.label} - 모쉼`;
+  document.title = `${f.name} — ${[f.region, f.district].filter(Boolean).join(" ")} ${T.label} - 모쉼`.replace(/\s+/g, " ");
   setSeo(f, T, id, region);
   const listUrl = T.svc // 방문목욕·방문간호: 서비스로 찾기 화면 (같은 시·군·구)
     ? `${T.page}?svc=${T.svc}&sido=${encodeURIComponent(f.region)}${f.district ? `&sgg=${encodeURIComponent(f.district)}` : ""}`

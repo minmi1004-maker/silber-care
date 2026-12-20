@@ -29,9 +29,28 @@
   const photos = f.photos || [];
   const headline = typeof X.headline === "string" ? X.headline.trim() : "";
   const CAN_VISIT = !["homecare", "welfare", "bath", "nurse"].includes(f.type); // 집으로 오는 서비스·용품은 견학 없음
-  document.title = `${f.name} | ${T.label} · ${f.region || ""}`;
-  document.querySelector('meta[name="description"]').content =
-    (headline || (f.info?.intro || "").slice(0, 120) || `${f.name} — ${f.region || ""} ${f.district || ""} ${T.label}`).replace(/\s+/g, " ");
+  // 검색엔진·공유 미리보기: 시설 이름 + 지역 + 종류, 대표 주소는 /h/시설번호
+  const where = [f.region, f.district].filter(Boolean).join(" ");
+  document.title = `${f.name} — ${where} ${T.label} - ${SITE}`.replace(/\s+/g, " ");
+  const seoDesc = (headline ? `${headline} ` : "") + ((f.info?.intro || "").slice(0, 100) || `${where} ${f.name}(${T.label})의 소개·사진, 입소 가능 현황, 비용, 식단표, 주간 프로그램, 공지사항을 확인하세요.`);
+  const seoUrl = `https://mosuim.co.kr/h/${encodeURIComponent(id)}`;
+  (function setSeo(desc) {
+    const head = document.head;
+    const meta = (attr, key, content) => {
+      let m = head.querySelector(`meta[${attr}="${key}"]`);
+      if (!m) { m = document.createElement("meta"); m.setAttribute(attr, key); head.appendChild(m); }
+      m.setAttribute("content", content);
+    };
+    desc = desc.replace(/\s+/g, " ").trim();
+    meta("name", "description", desc);
+    meta("property", "og:title", document.title);
+    meta("property", "og:description", desc);
+    meta("property", "og:url", seoUrl);
+    if (photos[0]) meta("property", "og:image", photos[0]);
+    let c = head.querySelector('link[rel="canonical"]');
+    if (!c) { c = document.createElement("link"); c.rel = "canonical"; head.appendChild(c); }
+    c.href = seoUrl;
+  })(seoDesc);
 
   // ---------- 비용 ----------
   const R = window.LTC_RATES;

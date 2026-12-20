@@ -9,5 +9,6 @@ Disallow: /care-request
 Disallow: /care-jobs
 Disallow: /unsubscribe
 Disallow: /api/
+Disallow: /docs/
 
 Sitemap: https://mosuim.co.kr/sitemap.xml
