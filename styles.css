@@ -1887,3 +1887,19 @@ main .cmp-tabs a[aria-current="page"] { background: var(--pt); border-color: var
 .fac-main h2.section-title { scroll-margin-top: 100px; }
 .fac-main #vacancy, .fac-main .tabs { scroll-margin-top: 100px; }
 @media (max-width: 1000px) { .fac-layout { display: block; } .fac-toc { display: none; } .fac-main > .fac-vac-sec:first-child { margin-top: 0; } }
+
+/* 요양 신청(서비스로 신청·복지용구 신청·맞춤 찾기) 결과도 시설 찾기처럼 3개씩 (2026-12-20 사용자 요청)
+   1100px 이하 2개, 720px 이하 1개 */
+@media (min-width: 721px) {
+  .grid.lr-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .lr-list .lr-card { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 12px; padding: 20px; }
+  .lr-list .lr-card .card-title { font-size: 20px; }
+  .lr-list .lr-side, .lr-list .lr-side.lr-row { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; padding-top: 14px; border-top: 1px solid #efe4d6; }
+  .lr-list .lr-side.lr-row .btn { order: 3; flex: 1 1 100%; }
+  .match .mr-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .match .mr-fac { flex-direction: column; align-items: stretch; justify-content: flex-start; padding: 18px 20px; }
+  .match .mr-fac-s { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-top: auto; padding-top: 12px; border-top: 1px solid #efe4d6; }
+}
+@media (min-width: 1101px) {
+  .grid.lr-list, .match .mr-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
