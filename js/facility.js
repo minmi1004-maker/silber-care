@@ -158,7 +158,6 @@
   const infoNote = f.info ? ` 연락처·소개·사진${f.type === "silver" && f.info.prices ? "·가격" : ""} 등 일부 정보는 모쉼이 시설에서 받아 입력했어요 (${f.info.updated_at.slice(0, 10)} 수정).` : "";
   // ---------- 시설 소개·소식 (시설에서 받은 정보, js/fac-extra.js) ----------
   const photos = f.photos || [];
-  const introSection = FacX.intro(f) + FacX.news(f);
 
   main.innerHTML = `
     <section class="page-head fac-head">
@@ -183,8 +182,11 @@
       </div>
     </section>
     <div class="container fac-body">
-    ${HAS_VAC ? `<div id="vacBox" class="vac-box" aria-live="polite"></div><div id="vacAlert" class="vac-alert" hidden></div>` : ""}
-    ${f.address ? `<div class="map-box map-detail" id="detailMap" aria-label="${esc(f.name)} 위치 지도"><p class="map-msg">지도를 불러오는 중…</p></div>` : ""}
+    ${HAS_VAC ? `<section class="fac-vac-sec" id="vacancy">
+      <h2 class="section-title">빈자리</h2>
+      <p class="sec-sub">시설 담당자가 직접 알려 준 정보예요. 확인 날짜를 꼭 함께 봐 주세요.</p>
+      <div id="vacBox" class="vac-box" aria-live="polite"></div><div id="vacAlert" class="vac-alert" hidden></div>
+    </section>` : ""}
 
     <div class="tabs" role="tablist">
       <button class="tab active" role="tab" data-tab="info">시설 정보</button>
@@ -193,12 +195,17 @@
     </div>
 
     <section data-panel="info">
+      ${FacX.intro(f)}
       <h2 class="section-title">기본 정보</h2>
       <table class="info-table">${baseRows.join("")}</table>
-      ${introSection}
       <h2 class="section-title">${T.label} 이용 정보</h2>
       <table class="info-table">${typeRows[f.type]().join("")}${extraRows.join("")}</table>
       <p class="muted small">"${CHECK}"는 아직 확인된 정보가 없다는 뜻이에요. 이용 전에 시설에 직접 문의해 주세요.</p>
+      ${FacX.news(f)}
+      ${f.address ? `<h2 class="section-title" id="location">위치</h2>
+      <p class="fac-addr-line">📍 ${esc(f.address)}</p>
+      <div class="map-box map-detail" id="detailMap" aria-label="${esc(f.name)} 위치 지도"><p class="map-msg">지도를 불러오는 중…</p></div>
+      <p class="fac-map-btns"><a class="btn btn-outline" href="${SH.mapSearchUrl(f)}" target="_blank" rel="noopener">🗺️ 지도에서 보기</a> <a class="btn btn-outline" href="${directions}" target="_blank" rel="noopener">🧭 길찾기</a></p>` : ""}
       <p class="muted small">${sourceNote}${infoNote}</p>
     </section>
 
@@ -600,7 +607,7 @@
     } catch (e) {
       console.warn(e);
       mapEl.classList.add("map-failed");
-      mapEl.innerHTML = `<p class="map-msg">지도에 위치를 표시하지 못했어요. 위의 <b>지도에서 보기</b> 버튼으로 확인해 주세요.</p>`;
+      mapEl.innerHTML = `<p class="map-msg">지도에 위치를 표시하지 못했어요. 아래 <b>지도에서 보기</b> 버튼으로 확인해 주세요.</p>`;
     }
   }
 })();

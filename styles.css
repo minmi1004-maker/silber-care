@@ -1847,3 +1847,22 @@ main .cmp-tabs a[aria-current="page"] { background: var(--pt); border-color: var
   .fh-sec { padding: 44px 0; }
   .fh .fh-sec h2 { font-size: 25px; margin-bottom: 18px; }
 }
+
+/* ===== 시안 A 시설 상세: 빈자리 묶음·위치 ===== */
+.fac-vac-sec { margin: 8px 0 34px; }
+.fac-vac-sec .section-title { margin-top: 0; }
+.fac-vac-sec .sec-sub { margin: -4px 0 14px; color: var(--muted); }
+.fac-vac-sec .vac-none-line { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; margin: 0; font-size: 16px; }
+.fac-vac-sec .vac-none-line::before { content: "정보 없음"; order: -1; flex: none; padding: 4px 12px; border-radius: 999px; background: #f1e9df; color: var(--muted); font-size: 13px; font-weight: 700; }
+.fac-vac-sec .vac-none-line > span:first-child { flex: 1; min-width: 200px; }
+.fac-vac-sec .vac-none-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.fac-vac-sec .vac-none-btns .btn { border-radius: 999px; min-height: 44px; padding: 0 18px; }
+.fac-vac-sec .vac-alert:not([hidden]) { margin-top: 14px; }
+.fac-addr-line { font-weight: 600; margin: 0 0 12px; }
+.fac-body .map-detail { margin-bottom: 12px; }
+.fac-map-btns { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; }
+.fac-map-btns .btn { border-radius: 999px; }
+@media (max-width: 600px) {
+  .fac-vac-sec .vac-none-btns { width: 100%; }
+  .fac-vac-sec .vac-none-btns .btn { flex: 1 1 100%; }
+}
