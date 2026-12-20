@@ -30,20 +30,20 @@
 
   // ---------- 질문 ----------
   const Q = [
-    { key: "area", title: "부모님이 지내실 지역은 어디인가요?", sub: "시·군·구까지 고르면 더 가까운 곳을 찾아 드려요." },
-    { key: "grade", title: "장기요양등급이 있으신가요?", sub: "모르시면 '아직 없음'을 골라 주세요.", opts: [
+    { key: "area", short: "지역", title: "부모님이 지내실 지역은 어디인가요?", sub: "시·군·구까지 고르면 더 가까운 곳을 찾아 드려요." },
+    { key: "grade", short: "등급", title: "장기요양등급이 있으신가요?", sub: "모르시면 '아직 없음'을 골라 주세요.", opts: [
       ["1", "1등급"], ["2", "2등급"], ["3", "3등급"], ["4", "4등급"], ["5", "5등급"], ["cog", "인지지원등급"], ["none", "아직 없음·신청 중"]] },
-    { key: "mob", title: "평소에 어떻게 움직이세요?", opts: [
+    { key: "mob", short: "거동", title: "평소에 어떻게 움직이세요?", opts: [
       ["walk", "혼자 걸어요", "독립 보행"], ["aid", "지팡이·보행기가 필요해요", "보행 보조"], ["wheel", "휠체어를 타요", ""], ["bed", "대부분 누워 지내요", "와상"]] },
-    { key: "needs", title: "어떤 도움이 필요하세요?", sub: "해당하는 것을 모두 골라 주세요.", multi: true, opts: [
+    { key: "needs", short: "필요한 도움", title: "어떤 도움이 필요하세요?", sub: "해당하는 것을 모두 골라 주세요.", multi: true, opts: [
       ["meal", "식사", "차리기·먹기"], ["move", "이동", "걷기·옮겨 앉기"], ["cog", "인지활동", "기억력·치매 돌봄"], ["daily", "일상생활", "씻기·옷 입기·화장실"],
       ["bath", "목욕", "집에서 목욕시켜 드리기 힘들어요"], ["nurse", "간호", "상처 소독·약·건강 관리"], ["short", "며칠 맡기기", "가족이 잠시 돌보기 어려워요"], ["equip", "용품", "휠체어·침대·보행기 등"],
       ["few", "아직 혼자 잘 지내요", ""]] },
-    { key: "budget", title: "한 달에 생각하는 비용은 얼마인가요?", sub: "식비 등을 포함해 가족이 내는 돈 기준이에요.", opts: [
+    { key: "budget", short: "비용", title: "한 달에 생각하는 비용은 얼마인가요?", sub: "식비 등을 포함해 가족이 내는 돈 기준이에요.", opts: [
       ["50", "50만 원 이하"], ["100", "100만 원 이하"], ["200", "200만 원 이하"], ["300", "300만 원 이하"], ["any", "상관없어요"]] },
-    { key: "when", title: "언제부터 이용하고 싶으세요?", opts: [
+    { key: "when", short: "시기", title: "언제부터 이용하고 싶으세요?", opts: [
       ["now", "바로"], ["1m", "1개월 안에"], ["3m", "3개월 안에"], ["look", "미리 알아보는 중"]] },
-    { key: "life", title: "어떻게 지내시길 바라세요?", opts: [
+    { key: "life", short: "생활", title: "어떻게 지내시길 바라세요?", opts: [
       ["home", "집에서", "요양보호사가 집으로 방문"], ["day", "낮에는 센터, 밤에는 집", "주간 보호"], ["facility", "시설에 들어가서", "입소·입주"], ["unsure", "잘 모르겠어요", "추천해 주세요"]] },
   ];
 
@@ -69,26 +69,30 @@
   async function ask() {
     const q = Q[step];
     const pct = Math.round((step / Q.length) * 100);
+    const ck = `<span class="ck" aria-hidden="true"></span>`;
     let body = "";
     if (q.key === "area") {
       body = `
-        <div class="mq-area">
-          <label><span>시·도</span><select id="mqSido"><option value="">골라 주세요</option>${sidos.map((s) => `<option ${s === ans.sido ? "selected" : ""}>${esc(s)}</option>`).join("")}</select></label>
-          <label><span>시·군·구 <span class="muted small">(선택)</span></span><select id="mqSgg"><option value="">전체</option></select></label>
-        </div>`;
+        <p class="mq-lb" id="mqSidoLb">시·도</p>
+        <div class="mq-grid sido" id="mqSido" role="group" aria-labelledby="mqSidoLb">${sidos.map((s) => `<button type="button" class="choice" data-v="${esc(s)}" aria-pressed="${s === ans.sido}">${ck}${esc(s)}</button>`).join("")}</div>
+        <div class="mq-sgg"><label for="mqSgg">시·군·구 <span class="opt">(선택)</span></label>
+          <select id="mqSgg"><option value="">전체</option></select></div>`;
     } else {
       const cur = ans[q.key];
-      body = `<div class="mq-opts${q.opts.length > 5 ? " mq-many" : ""}">${q.opts.map(([v, label, small]) => {
+      body = `<div class="mq-grid mq-opts${q.opts.length > 5 ? " many" : ""}">${q.opts.map(([v, label, small]) => {
         const on = q.multi ? cur.includes(v) : cur === v;
-        return `<button type="button" class="mq-opt${on ? " on" : ""}" data-v="${v}" aria-pressed="${on}"><b>${label}</b>${small ? `<small>${small}</small>` : ""}</button>`;
+        return `<button type="button" class="choice" data-v="${v}" aria-pressed="${on}">${ck}<span>${label}${small ? `<small>${small}</small>` : ""}</span></button>`;
       }).join("")}</div>`;
     }
     box.innerHTML = `
       <div class="mq">
-        <div class="mq-progress" aria-hidden="true"><span style="width:${pct}%"></span></div>
-        <p class="mq-step">${step + 1} / ${Q.length}</p>
+        <div class="mq-top">
+          <p class="mq-step"><b>${step + 1}</b> / ${Q.length}</p>
+          <div class="mq-bar" aria-hidden="true"><i style="width:${pct}%"></i></div>
+        </div>
+        <ol class="mq-dots" aria-label="질문 ${Q.length}개">${Q.map((x, i) => `<li class="${i === step ? "on" : i < step ? "done" : ""}">${x.short}</li>`).join("")}</ol>
         <h2 class="mq-title">${q.title}</h2>
-        ${q.sub ? `<p class="muted">${q.sub}</p>` : ""}
+        ${q.sub ? `<p class="mq-sub">${q.sub}</p>` : ""}
         ${body}
         <div class="mq-nav">
           ${step ? `<button type="button" class="btn btn-outline btn-lg" id="mqBack">← 이전</button>` : "<span></span>"}
@@ -97,21 +101,28 @@
       </div>`;
     $("#mqBack")?.addEventListener("click", () => { step--; ask(); });
     if (q.key === "area") {
+      let sido = ans.sido;
       const fillSgg = async () => {
-        const s = $("#mqSido").value;
-        const list = s ? await districts(s) : [];
+        const list = sido ? await districts(sido) : [];
         $("#mqSgg").innerHTML = `<option value="">전체</option>` + list.map((d) => `<option ${d === ans.sgg ? "selected" : ""}>${esc(d)}</option>`).join("");
       };
-      $("#mqSido").onchange = () => { ans.sgg = ""; fillSgg(); };
+      box.querySelectorAll("#mqSido .choice").forEach((b) => {
+        b.onclick = () => {
+          sido = b.dataset.v; ans.sgg = "";
+          box.querySelectorAll("#mqSido .choice").forEach((o) => o.setAttribute("aria-pressed", o === b));
+          $("#mqSido").classList.remove("mq-need");
+          fillSgg();
+        };
+      });
       await fillSgg();
       $("#mqNext").onclick = () => {
-        if (!$("#mqSido").value) { $("#mqSido").focus(); $("#mqSido").classList.add("mq-need"); return; }
-        ans.sido = $("#mqSido").value; ans.sgg = $("#mqSgg").value;
+        if (!sido) { $("#mqSido").classList.add("mq-need"); $("#mqSido .choice")?.focus(); return; }
+        ans.sido = sido; ans.sgg = $("#mqSgg").value;
         next();
       };
       return;
     }
-    box.querySelectorAll(".mq-opt").forEach((b) => {
+    box.querySelectorAll(".mq-opts .choice").forEach((b) => {
       b.onclick = () => {
         const v = b.dataset.v;
         if (!q.multi) { ans[q.key] = v; return next(); }
@@ -119,7 +130,7 @@
         if (!ans.needs.includes(v)) list = v === "few" ? ["few"] : [...list.filter((x) => x !== "few"), v];
         ans.needs = list;
         $(".mq-opts").classList.remove("mq-need");
-        box.querySelectorAll(".mq-opt").forEach((o) => { const on = list.includes(o.dataset.v); o.classList.toggle("on", on); o.setAttribute("aria-pressed", on); });
+        box.querySelectorAll(".mq-opts .choice").forEach((o) => o.setAttribute("aria-pressed", list.includes(o.dataset.v)));
       };
     });
     $("#mqNext")?.addEventListener("click", () => {
@@ -363,7 +374,7 @@
         <p class="muted small">여러 서비스를 함께 하는 곳을 찾으려면 <a href="service.html?sido=${encodeURIComponent(ans.sido)}${ans.sgg ? `&sgg=${encodeURIComponent(ans.sgg)}` : ""}">서비스로 찾기 ›</a></p>
         <details class="mr-sum"><summary>내가 고른 답</summary><dl>${summary.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v || "-")}</dd></div>`).join("")}</dl></details>
         <p class="mr-again"><button class="btn btn-outline" type="button" id="mrRestart">처음부터 다시</button>
-          <button class="btn btn-ghost" type="button" id="mrEdit">답 고치기</button></p>
+          <button class="btn mr-edit" type="button" id="mrEdit">답 고치기</button></p>
         <p class="muted small">이 추천은 고른 답을 바탕으로 한 참고 정보예요. 실제 이용 가능 여부와 비용은 시설·공단에 확인하세요.</p>
       </div>`;
 
@@ -395,9 +406,9 @@
         <p class="muted small">${hasVac ? `빈자리가 확인된 곳 → 공단 평가 등급이 좋은 곳 순서예요. "마감"으로 확인된 곳은 뺐어요.` : "공단 평가 등급이 좋은 곳 순서예요."}</p>
         ${top.length ? `<div class="mr-list">${top.map((f) => `
           <a class="mr-fac" href="${SH.detailUrl(f)}">
-            <b>${esc(f.name)}</b>
-            <span class="muted small">${esc(f.district || f.region)}${gradeFor(f, t) ? ` · ${TAG[t] ? `${esc(TAG[t])} ` : ""}평가 ${esc(gradeFor(f, t))}등급` : ""}</span>
-            ${hasVac && f.type === t ? Vacancy.badge(c.vac.get(f.id), f.type) : ""}
+            <span class="mr-fac-m"><b>${esc(f.name)}</b>
+            <span class="muted small">${esc(f.district || f.region)}${gradeFor(f, t) ? ` · ${TAG[t] ? `${esc(TAG[t])} ` : ""}평가 ${esc(gradeFor(f, t))}등급` : ""}</span></span>
+            <span class="mr-fac-s">${hasVac && f.type === t ? Vacancy.badge(c.vac.get(f.id), f.type) : ""}<span class="mr-more">상세 보기 ›</span></span>
           </a>`).join("")}</div>` : `<p class="muted">이 지역에서 찾지 못했어요. 지역을 넓혀 다시 찾아보세요.</p>`}
         <div class="mr-btns">
           ${CAN_COMPARE.includes(t) ? `<button class="btn btn-primary btn-lg" type="button" id="mrCompare" ${top.length < 2 ? "disabled" : ""}>이 곳들 비교하기</button>` : `<a class="btn btn-primary btn-lg" href="${listUrl(t, c.wide)}">${c.fit.length.toLocaleString("ko-KR")}곳 모두 보기</a>`}
