@@ -68,9 +68,21 @@ const SITE = { "@type": "WebSite", "@id": "https://mosuim.co.kr/#site", name: "�
 
 // 모든 안내 페이지 (아래 "다른 서비스 안내" 줄)
 const NAV = [
-  ["guide-homecare", "🏠 방문요양"], ["guide-bath", "🛁 방문목욕"], ["guide-nurse", "🩺 방문간호"],
-  ["guide-daycare", "🚐 주야간보호"], ["guide-short", "🛌 단기보호"], ["guide-nursing", "🛏️ 요양원"], ["guide-dementia", "🧠 치매전담 보호"], ["welfare", "🦯 복지용구"],
+  ["guide-homecare", "방문요양"], ["guide-bath", "방문목욕"], ["guide-nurse", "방문간호"], ["guide-daycare", "주야간보호"],
+  ["guide-short", "단기보호"], ["guide-nursing", "요양원"], ["guide-dementia", "치매전담 보호"], ["welfare", "복지용구"],
 ];
+// 시안 A 아이콘 (선 그림, 24×24)
+const ICON = {
+  "guide-homecare": "<path d=\"M3 11l9-7 9 7\"/><path d=\"M5 10v10h14V10\"/>",
+  "guide-bath": "<path d=\"M3 12h18v3a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5z\"/><path d=\"M6 12V6a2 2 0 0 1 4 0\"/>",
+  "guide-nurse": "<rect x=\"4\" y=\"4\" width=\"16\" height=\"16\" rx=\"4\"/><path d=\"M12 8v8M8 12h8\"/>",
+  "guide-daycare": "<rect x=\"3\" y=\"6\" width=\"18\" height=\"10\" rx=\"2\"/><circle cx=\"7.5\" cy=\"18\" r=\"1.8\"/><circle cx=\"16.5\" cy=\"18\" r=\"1.8\"/>",
+  "guide-short": "<path d=\"M3 18V8\"/><path d=\"M3 14h18v4\"/><path d=\"M21 14v-2a3 3 0 0 0-3-3h-7v5\"/><circle cx=\"7\" cy=\"11\" r=\"2\"/>",
+  "guide-nursing": "<path d=\"M4 21V9l8-5 8 5v12\"/><path d=\"M9 21v-5h6v5\"/>",
+  "guide-dementia": "<path d=\"M12 4a6 6 0 0 0-6 6c0 2 1 3.5 2 4.5V18h8v-3.5c1-1 2-2.5 2-4.5a6 6 0 0 0-6-6z\"/><path d=\"M10 21h4\"/>",
+  "welfare": "<circle cx=\"9\" cy=\"17\" r=\"4\"/><path d=\"M9 4v9h6l3 6\"/><circle cx=\"9\" cy=\"4\" r=\"1\"/>"
+  };
+const svg = (slug, cls = "") => `<svg${cls ? ` class="${cls}"` : ""} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[slug]}</svg>`;
 
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const strip = (s) => s.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
@@ -100,12 +112,12 @@ ${rows.map(([n, v]) => `            <tr><th>${n}</th><td>${won(v)}원</td><td>�
 }
 
 function navRow(slug) {
-  return `<div class="guide-nav">
-        <strong>다른 서비스 안내</strong>
-        <div class="guide-nav-list">
-${NAV.map(([s, n]) => s === slug ? `          <span class="guide-nav-on" aria-current="page">${n}</span>` : `          <a href="${s}.html">${n}</a>`).join("\n")}
-        </div>
-      </div>`;
+  return `<section class="blk" id="others">
+        <h2 class="section-title">다른 서비스 안내</h2>
+        <ul class="svc-nav">
+${NAV.map(([s, n]) => `          <li><a href="${s}.html"${s === slug ? ` aria-current="page"` : ""}>${svg(s)}${n}</a></li>`).join("\n")}
+        </ul>
+      </section>`;
 }
 
 function sourceBox(arts) {
@@ -122,6 +134,14 @@ function sourceBox(arts) {
 
 function page(p) {
   const url = `https://mosuim.co.kr/${p.slug}`;
+  // 큰 제목(h2)마다 id 를 붙이고 왼쪽 목차를 만들어요
+  const toc = [];
+  let n = 0;
+  const body = p.body.replace(/<h2 class="section-title"( id="([^"]+)")?>([\s\S]*?)<\/h2>/g, (m, _a, id, t) => {
+    id = id || `s${++n}`;
+    toc.push([id, strip(t).replace(/\s*\(.*?\)$/, "").replace(/\?$/, "?")]);
+    return `<h2 class="section-title" id="${id}">${t}</h2>`;
+  }).replace(/<ol class="plain-list">[\s\S]*?<\/ol>/g, (ol) => ol.replace(/<\/b> — /g, "</b>"));
   const ld = {
     "@context": "https://schema.org",
     "@graph": [ORG, SITE,
@@ -159,49 +179,57 @@ function page(p) {
   <header id="site-header"></header>
 
   <main>
-    <section class="page-head">
+    <section class="page-head guide-head">
       <div class="container">
-        <p class="crumb"><a href="index.html">홈</a> › <a href="care.html">노인돌봄</a> › ${p.name} 안내</p>
-        <h1>${p.icon} ${p.name}</h1>
+        <p class="crumb"><a href="index.html">홈</a> › <a href="care.html#learn">모<span class="semi">;</span>쉼 서비스</a> › ${p.name}</p>
+        <p class="kick">모;쉼 서비스 · ${p.kick}</p>
+        <div class="gtitle"><span class="gi">${svg(p.slug)}</span><h1>${p.name}</h1></div>
         <p class="page-intro">${p.intro}</p>
         <dl class="guide-chips">
 ${p.chips.map(([k, v]) => `          <div><dt>${k}</dt><dd>${v}</dd></div>`).join("\n")}
         </dl>
         <div class="cta-row">
-          <a class="btn btn-primary btn-lg" href="${p.find}">🔎 ${p.findLabel}</a>
+          <a class="btn btn-primary btn-lg" href="${p.find}">${p.findLabel} →</a>
           <a class="btn btn-outline btn-lg" href="#cost">비용 보기</a>
         </div>
       </div>
     </section>
 
-    <section class="container section">
-${p.body}
+    <div class="container guide-layout">
+      <nav class="ptoc" aria-label="이 페이지 목차"><b>이 페이지에서</b>
+${toc.map(([id, t]) => `        <a href="#${id}">${t}</a>`).join("\n")}
+        <a href="#faq">자주 묻는 질문</a>
+      </nav>
+      <div class="pmain">
+${body}
 
-      <div class="cta-row">
-        <a class="btn btn-primary btn-lg" href="${p.find}">🔎 ${p.findLabel}</a>
-        <a class="btn btn-outline btn-lg" href="${p.costLink || "cost.html?kind=home"}">🧮 한 달 비용 계산하기</a>
+      <div class="cta-band">
+        <p>${p.ctaText || `가까운 ${p.name} 기관을 찾아보세요`}</p>
+        <div class="btn-row"><a class="btn btn-light" href="${p.find}">${p.findLabel} →</a><a class="btn btn-ghost" href="${p.costLink || "cost.html?kind=home"}">한 달 비용 계산하기</a></div>
       </div>
 
       ${navRow(p.slug)}
 
-      ${sourceBox(p.arts)}
-    </section>
-    <section class="container faq-sec">
-      <h2 class="h2-sub" id="faq">자주 묻는 질문</h2>
-      <div class="faq-list">
+      <section class="blk faq-blk" id="faq">
+        <h2 class="section-title">자주 묻는 질문</h2>
+        <div class="faq-list">
 ${p.faqs.map(([q, a]) => `          <details class="faq-item">
-            <summary><h3 class="faq-q">${q}</h3></summary>
+            <summary><span class="q" aria-hidden="true">Q</span><h3 class="faq-q">${q}</h3></summary>
             <p>${a}</p>
           </details>`).join("\n")}
+        </div>
+        <p class="faq-updated muted">내용 확인: <time datetime="${CHECKED}">${CHECKED_KO}</time> · 모쉼 운영팀(브레인메디)</p>
+      </section>
+
+      ${sourceBox(p.arts)}
       </div>
-      <p class="faq-updated muted">내용 확인: <time datetime="${CHECKED}">${CHECKED_KO}</time> · 모쉼 운영팀(브레인메디)</p>
-    </section>
+    </div>
   </main>
 
   <footer id="site-footer"></footer>
   <script src="config.js"></script>
   <script src="js/common.js"></script>
-  <script>SH.renderChrome("care");</script>
+  <script>SH.renderChrome();</script>
 </body>
 </html>
 `;
@@ -224,7 +252,7 @@ const EXTRA_TIME = `<h3 class="section-title">시간·요일에 따라 더 붙�
 
 // ── 1. 방문요양 ──
 const homecare = {
-  slug: "guide-homecare", name: "방문요양", icon: "🏠",
+  slug: "guide-homecare", kick: "집에서 받는 돌봄", name: "방문요양", icon: "🏠",
   title: "방문요양이란? 서비스 내용·비용·이용 방법 - 모쉼",
   desc: `요양보호사가 집으로 와서 씻기·식사·이동·집안일을 돕는 방문요양. ${YEAR}년 1회 비용(30분 ${won(RATES.visit[0][1])}원~), 등급별 한 달 한도액, 인지활동형·종일 방문요양까지 공식 고시 기준으로 정리했어요.`,
   intro: "요양보호사가 집으로 와서 씻기·식사·옷 입기·이동 같은 일상생활과 집안일을 도와요. 이용한 시간만큼, 한 달 한도액 안에서 <b>비용의 15%</b>를 내요.",
@@ -292,7 +320,7 @@ const homecare = {
 
 // ── 2. 방문목욕 ──
 const bath = {
-  slug: "guide-bath", name: "방문목욕", icon: "🛁",
+  slug: "guide-bath", kick: "집에서 받는 목욕", name: "방문목욕", icon: "🛁",
   title: "방문목욕이란? 목욕 방법·1회 비용·이용 방법 - 모쉼",
   desc: `요양보호사 2명이 집으로 와서 목욕을 도와드리는 방문목욕. 목욕차량·집 안 목욕 방법별 ${YEAR}년 1회 비용(${won(RATES.bath[2][1])}원~${won(RATES.bath[0][1])}원), 본인부담 15%, 이용 횟수를 공식 고시 기준으로 정리했어요.`,
   intro: "요양보호사 <b>2명 이상</b>이 집으로 와서 욕조 목욕 등으로 몸을 씻겨 드려요. 집에서 혼자 목욕하기 어렵거나 가족이 씻겨 드리기 힘들 때 이용해요.",
@@ -352,7 +380,7 @@ const bath = {
 
 // ── 3. 방문간호 ──
 const nurse = {
-  slug: "guide-nurse", name: "방문간호", icon: "🩺",
+  slug: "guide-nurse", kick: "집에서 받는 간호", name: "방문간호", icon: "🩺",
   title: "방문간호란? 방문간호지시서·1회 비용·무료 이용 - 모쉼",
   desc: `간호사 등이 집으로 와서 간호·처치·건강관리를 해 드리는 방문간호. 방문간호지시서(유효 180일)와 발급비용, ${YEAR}년 1회 비용(${won(RATES.nurse[0][1])}원~), 한도 밖·무료로 이용하는 경우까지 공식 고시 기준으로 정리했어요.`,
   intro: "간호사·간호조무사·치과위생사가 의사의 <b>방문간호지시서</b>에 따라 집으로 와서 간호와 처치, 건강관리, 구강 관리를 해 드려요.",
@@ -432,7 +460,7 @@ ${RATES.order.map(([n, a, b]) => `            <tr><th>${n}</th><td>${won(a)}원<
 // ── 4. 주야간보호 ──
 const dayRows = RATES.day.map(([n, vals]) => `            <tr><th>${n}</th>${vals.map((v) => `<td>${won(v)}</td>`).join("")}</tr>`).join("\n");
 const daycare = {
-  slug: "guide-daycare", name: "주야간보호", icon: "🚐",
+  slug: "guide-daycare", kick: "낮 동안 센터에서", name: "주야간보호", icon: "🚐",
   title: "주야간보호란? 하루 비용·이용 시간·한도 추가 - 모쉼",
   desc: `낮 동안 센터에서 식사·돌봄·인지 프로그램을 받고 저녁에 집으로 돌아오는 주야간보호. ${YEAR}년 등급·시간별 하루 비용, 월 15일 이상 이용 시 한도 추가, 치매전담실까지 공식 고시 기준으로 정리했어요.`,
   intro: "어르신이 낮(또는 밤) 동안 센터에 머물며 식사·돌봄·운동·인지 프로그램을 받고 집으로 돌아와요. 가족이 낮에 일하거나 하루 종일 돌보기 어려울 때 많이 이용해요.",
@@ -503,7 +531,7 @@ ${dayRows}
 
 // ── 5. 단기보호 ──
 const shortP = {
-  slug: "guide-short", name: "단기보호", icon: "🛌",
+  slug: "guide-short", kick: "며칠 동안 맡기기", name: "단기보호", icon: "🛌",
   title: "단기보호란? 이용 기간·하루 비용·가족휴가제 - 모쉼",
   desc: `가족이 여행·병원·경조사로 돌보기 어려울 때 며칠 동안 기관에 머무는 단기보호. 월 9일·연장 규칙, 가족휴가제(연 12일), ${YEAR}년 하루 비용(${won(RATES.short[4])}원~)을 공식 고시 기준으로 정리했어요.`,
   intro: "가족이 여행·병원 치료·경조사 등으로 잠시 돌보기 어려울 때, 어르신이 <b>며칠 동안 기관에 머물며</b> 식사와 돌봄을 받아요.",
@@ -553,7 +581,7 @@ const shortP = {
 // ── 6. 요양원 ──
 const facRows = (arr) => arr.map((v, i) => `            <tr><th>${["1등급", "2등급", "3~5등급 (입소 인정받은 경우)"][i]}</th><td>${won(v)}원</td><td>약 ${won(part(v, FAC_RATE))}원</td><td>약 ${won(part(v * 30, FAC_RATE))}원</td></tr>`).join("\n");
 const nursing = {
-  slug: "guide-nursing", name: "요양원", icon: "🛏️",
+  slug: "guide-nursing", kick: "입소해서 생활", name: "요양원", icon: "🛏️",
   title: "요양원이란? 입소 조건·하루 비용·한 달 본인부담 - 모쉼",
   desc: `요양원(노인요양시설)에 입소하면 무엇을 받는지, 누가 입소할 수 있는지, ${YEAR}년 등급별 하루 비용(${won(RATES.nursingA[0])}원 등)과 한 달 본인부담(20%), 비급여까지 공식 고시 기준으로 정리했어요.`,
   intro: "어르신이 시설에 <b>입소해 생활하며</b> 24시간 식사·위생·이동 돌봄과 건강관리, 프로그램을 받아요. 집에서 돌보기 어려울 때 알아봐요.",
@@ -639,7 +667,7 @@ ${facRows(RATES.nursingA)}
 const demDayRows = RATES.demDay.map(([n, vals]) => `            <tr><th>${n}</th>${vals.map((v) => `<td>${won(v)}</td>`).join("")}</tr>`).join("\n");
 const demFacRow = (name, arr) => `            <tr><th>${name}</th>${arr.map((v) => `<td>${won(v)}원<br><span class="muted small">본인 약 ${won(part(v, FAC_RATE))}원</span></td>`).join("")}</tr>`;
 const dementia = {
-  slug: "guide-dementia", name: "치매전담 보호", icon: "🧠",
+  slug: "guide-dementia", kick: "치매 어르신 전담 공간", name: "치매전담 보호", icon: "🧠",
   title: "치매전담 보호란? 치매전담실·이용 대상·하루 비용 - 모쉼",
   desc: `치매 어르신만 따로 모시는 치매전담 주야간보호·치매전담실(요양원)·치매전담형 공동생활가정. 누가 이용할 수 있는지, 전문 프로그램, ${YEAR}년 하루 비용과 한도 50% 추가까지 공식 고시 기준으로 정리했어요.`,
   intro: "치매가 있는 어르신만 따로 모시는 <b>전담 공간</b>이에요. 치매 전문교육을 받은 요양보호사가 일반실과 나뉜 공간에서 인지·운동 프로그램을 매일 제공해요. 낮에만 다니는 <b>치매전담 주야간보호</b>와, 입소해 생활하는 <b>요양원 치매전담실·치매전담형 공동생활가정</b>이 있어요.",
