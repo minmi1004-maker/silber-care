@@ -63,7 +63,7 @@ const part = (n, r) => Math.floor((n * r) / 10) * 10; // 10원 아래 버림 (�
 const costChips = (label, amount, rate = HOME_RATE) => [["비용", `${label} ${won(amount)}원부터`], [`본인부담 (${Math.round(rate * 100)}%)`, `약 ${won(part(amount, rate))}원부터`]];
 const GRADES = ["1등급", "2등급", "3등급", "4등급", "5등급", "인지지원등급"];
 
-const ORG = { "@type": "Organization", "@id": "https://mosuim.co.kr/#org", name: "모쉼", alternateName: ["모;쉼", "mosuim"], url: "https://mosuim.co.kr/", logo: "https://mosuim.co.kr/img/logo-180.png", description: "전국 요양원·방문요양·주야간보호센터·실버타운 찾기와 비교, 장기요양등급·비용 안내, 간병인 연결 서비스", parentOrganization: { "@type": "Organization", name: "브레인메디" } };
+const ORG = { "@type": "Organization", "@id": "https://mosuim.co.kr/#org", name: "모쉼", alternateName: ["모;쉼", "mosuim"], url: "https://mosuim.co.kr/", logo: "https://mosuim.co.kr/img/logo-180.png", description: "전국 요양원·방문요양·주야간보호센터·실버타운 찾기와 비교, 장기요양등급·비용 안내, 간병인 연결 서비스", address: {"@type": "PostalAddress", "streetAddress": "신수로 767, 에이동 15층 1504·1505호 (동천동, 분당수지 U-TOWER)", "addressLocality": "용인시 수지구", "addressRegion": "경기도", "addressCountry": "KR"}, parentOrganization: {"@type": "Organization", "name": "브레인메디", "legalName": "주식회사 브레인메디", "taxID": "369-81-02342", "foundingDate": "2021-05-13", "address": {"@type": "PostalAddress", "streetAddress": "신수로 767, 에이동 15층 1504·1505호 (동천동, 분당수지 U-TOWER)", "addressLocality": "용인시 수지구", "addressRegion": "경기도", "addressCountry": "KR"}} };
 const SITE = { "@type": "WebSite", "@id": "https://mosuim.co.kr/#site", name: "모쉼", url: "https://mosuim.co.kr/", inLanguage: "ko-KR", publisher: { "@id": "https://mosuim.co.kr/#org" } };
 
 // 모든 안내 페이지 (아래 "다른 서비스 안내" 줄)

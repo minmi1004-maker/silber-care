@@ -1112,6 +1112,8 @@ body.mnav-open { overflow: hidden; }
 .site-ft a { color: #fff; }
 .site-ft .footer-links a { white-space: nowrap; }
 .site-ft .note { color: #d9c8b4; max-width: 980px; }
+.site-ft .biz { color: #d9c8b4; font-size: 13px; line-height: 1.6; }
+.site-ft .nw { white-space: nowrap; }
 
 @media (max-width: 1180px) {
   .gnb { display: none; }
