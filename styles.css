@@ -1771,3 +1771,18 @@ main .hub-cards a:hover { border-color: var(--pt); }
   .cost-num fieldset { padding: 18px 14px; }
 }
 .cost-h2 { font-family: var(--serif); font-size: 30px; }
+/* 간병·동행 안내 */
+.pmain .sec-sub { margin: -6px 0 16px; color: var(--muted); }
+.kind-card { padding: 22px 24px; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); }
+.kind-card > b { display: block; font-family: var(--serif); font-size: 22px; color: var(--ink); margin-top: 6px; }
+.kind-card p { margin: 6px 0 10px; }
+.kind-card small { display: inline-block; padding: 4px 10px; border-radius: 8px; background: var(--pt-soft); color: var(--pt-text); font-weight: 700; font-size: 14px; }
+.check-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.check-list li { display: flex; gap: 12px; align-items: center; padding: 16px 20px; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); }
+.check-list li::before { content: "✓"; flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--pt-icon); color: var(--pt-icon); font-weight: 800; font-size: 14px; }
+.side-band { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin-top: 28px; padding: 22px 24px; background: var(--pt-soft); border-radius: var(--radius); }
+.side-band b { display: block; font-family: var(--serif); font-size: 21px; color: var(--ink); }
+.side-band span { color: var(--muted); }
+.side-band .btn { text-decoration: none !important; }
+.check-list li { display: block; position: relative; padding-left: 56px; }
+.check-list li::before { position: absolute; left: 18px; top: 50%; transform: translateY(-50%); }
