@@ -8,7 +8,11 @@
   const TAB_KEY = "sh-mypage-tab";
   let me = await SH.currentUser();
   SH.onAuthChange((u) => { if ((u?.id || null) !== (me?.id || null)) location.reload(); });
-  main.innerHTML = `<p class="crumb"><a href="index.html">홈</a> › 마이페이지</p><h1>마이페이지</h1><div id="box"></div>`;
+  main.innerHTML = `<section class="page-head"><div class="container">
+      <p class="crumb"><a href="index.html">홈</a> › 마이페이지</p><h1>마이페이지</h1>
+      <p class="page-intro">내가 남긴 문의와 답변을 볼 수 있어요. 시설 담당자는 받은 문의에 답변하고 시설 정보를 고칠 수 있어요.</p>
+    </div></section>
+    <div class="container section mypage"><div id="box"></div></div>`;
   const box = $("#box");
 
   // ---------- 로그인 전 ----------
@@ -16,7 +20,7 @@
     // 로그인하고 돌아오면 주소의 #탭 이 사라져서, 잠깐 기억해 둬요
     if (location.hash) sessionStorage.setItem(TAB_KEY, location.hash.slice(1));
     return Inquiry.loginBox(box, `<b>로그인해 주세요.</b><br>
-      <span class="small">내가 남긴 문의와 답변을 볼 수 있어요. 시설 담당자는 받은 문의에 답변하고 시설 정보를 고칠 수 있어요.</span>`);
+      <span class="small">카카오나 구글 계정으로 바로 로그인할 수 있어요.</span>`);
   }
 
   // ---------- 로그인 후 ----------
@@ -37,7 +41,8 @@
   ];
   box.innerHTML = `
     <div class="my-head">
-      <span><b>${esc(SH.userLabel(me))}</b>님${isManager ? ` <span class="badge-ok">시설 담당자</span>` : ""}${isAdmin ? ` <span class="badge-ok">관리자</span>` : ""}</span>
+      <span class="my-av" aria-hidden="true">${esc((SH.userLabel(me) || "?").trim().charAt(0))}</span>
+      <span class="my-who"><b>${esc(SH.userLabel(me))}</b>님${isManager ? ` <span class="badge-ok">시설 담당자</span>` : ""}${isAdmin ? ` <span class="badge-ok">관리자</span>` : ""}</span>
       <button class="btn btn-outline btn-sm" id="logoutBtn" type="button">로그아웃</button>
     </div>
     <div class="tabs my-tabs" role="tablist">

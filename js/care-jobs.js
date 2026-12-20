@@ -5,8 +5,32 @@
   const { L, picks, picked, won, rateLabel } = Care;
   SH.renderChrome("caregiving");
   const main = $("#page");
-  main.innerHTML = `<p class="crumb"><a href="index.html">홈</a> › <a href="caregiving.html">간병</a> › 간병인으로 일하기</p>
-    <h1>간병인으로 일하기</h1><div id="box"></div>`;
+  main.innerHTML = `<section class="page-head"><div class="container">
+      <p class="crumb"><a href="index.html">홈</a> › <a href="caregiving.html">간호·간병</a> › 간병인으로 일하기</p>
+      <p class="kick">간호·간병</p>
+      <h1>간병인으로 일하기</h1>
+      <p class="page-intro">간병인으로 등록하면 보호자가 올린 간병 요청을 보고 <b>금액을 제시하며 지원</b>할 수 있어요.<br>관리자가 자격증·서류를 확인한 뒤 승인해요.</p>
+      <div class="cta-row" id="cjCta"><a class="btn btn-primary" href="#apply">간병인 등록 신청 →</a></div>
+    </div></section>
+    <div class="container section guide-layout info-layout">
+      <nav class="ptoc" id="cjToc"><b>이 페이지에서</b><a href="#steps">이용 순서</a><a href="#apply">간병인 등록 신청</a><a href="#guardian">보호자이신가요?</a></nav>
+      <div class="pmain mypage">
+        <div id="cjGuide">
+          <h2 class="section-title" id="steps">이용 순서</h2>
+          <p class="sec-sub">등록 신청 → 관리자 확인 → 간병 일감 보기·지원 순서예요.</p>
+          <ol class="plain-list">
+            <li><b>등록 신청</b> 기본 정보, 일할 수 있는 지역·근무 형태, 경력과 자격을 적고 자격증 또는 신분 확인 서류를 올려요. 로그인이 필요하고, 처음 로그인하면 자동으로 가입돼요.</li>
+            <li><b>관리자 확인</b> 관리자가 자격증·서류를 확인한 뒤 이메일로 결과를 알려 드려요.</li>
+            <li><b>간병 일감 보기·지원</b> 승인되면 이 페이지에서 간병 일감을 보고 지원할 수 있어요. 제시 금액(하루 또는 시간당)과 보호자에게 남길 말을 적어요.</li>
+            <li><b>보호자가 선택하면 연락</b> 보호자가 선택하면 메일로 알려 드려요. 먼저 연락해서 일정·금액·지급 방법을 확인해 주세요.</li>
+          </ol>
+          <div class="info-box warn"><b>알아 두세요.</b> 간병 계약과 금액 지급은 보호자와 직접 하며, 보호자 정보는 간병 목적으로만 써요. 내 연락처는 보호자가 선택했을 때만 보이고, 보호자에게 이름은 일부만(예: 김○○) 보여요. 자세한 내용은 <a href="care-terms.html">간병 서비스 이용약관</a>을 확인해 주세요.</div>
+        </div>
+        <h2 class="section-title" id="apply">간병인 등록 신청</h2>
+        <div id="box"></div>
+        <div class="side-band" id="guardian"><div><b>보호자이신가요?</b><span>관리자가 확인한 간병인들이 금액을 제시하며 지원해요.</span></div><a class="btn btn-outline" href="caregiving.html">간병 요청하기 →</a></div>
+      </div>
+    </div>`;
   const box = $("#box");
   if (!SH.authEnabled()) { box.innerHTML = `<p class="form-error">지금은 이용할 수 없어요.</p>`; return; }
   const me = await SH.currentUser();
@@ -29,6 +53,9 @@
     return;
   }
   let jobRegion = null; // 간병 일감 지역 필터 (처음엔 내 첫 지역)
+  // 승인된 간병인은 안내 대신 일감 화면만
+  $("#cjGuide").hidden = true; $("#cjToc").hidden = true; $("#cjCta").hidden = true;
+  $("#apply").textContent = "간병 일감";
   renderApproved();
 
   // ---------- 등록 신청 ----------
