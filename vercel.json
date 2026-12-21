@@ -1,13 +1,29 @@
 {
   "cleanUrls": true,
-  "regions": ["icn1"],
+  "regions": [
+    "icn1"
+  ],
   "redirects": [
     {
       "source": "/((?!api/).*)",
-      "has": [{ "type": "host", "value": "silber-care-theta.vercel.app" }],
+      "has": [
+        {
+          "type": "host",
+          "value": "silber-care-theta.vercel.app"
+        }
+      ],
       "destination": "https://mosuim.co.kr/$1",
       "permanent": true
     }
   ],
-  "rewrites": [{ "source": "/h/:id", "destination": "/facility-home?id=:id" }]
+  "rewrites": [
+    {
+      "source": "/naver590c2ecf440fd7b1ec72208d3a8232e3.html",
+      "destination": "/naver590c2ecf440fd7b1ec72208d3a8232e3"
+    },
+    {
+      "source": "/h/:id",
+      "destination": "/facility-home?id=:id"
+    }
+  ]
 }
