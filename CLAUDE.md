@@ -58,6 +58,7 @@
 | `rss.xml` + `scripts/build-rss.mjs` | RSS(네이버 서치어드바이저 RSS 제출용): sitemap.xml 의 공개 페이지 제목·설명·수정일을 모음. 페이지를 추가하거나 제목·설명을 바꾸면 `node scripts/build-rss.mjs` 다시 실행 (2026-12-21) |
 | `robots.txt`, `sitemap.xml`, `llms.txt`, `img/og.jpg` | 검색 노출(SEO·AI 검색): 검색 막을 개인 화면 목록, 주요 페이지 목록, AI용 사이트 소개, 카톡·SNS 공유 미리보기 사진(1200×630). 공개 페이지마다 canonical·og 태그, 홈에 JSON-LD(Organization·WebSite), 시설 상세는 `setSeo`(js/facility.js)가 시설별 설명·canonical·JSON-LD를 넣음. 새 공개 페이지를 만들면 sitemap.xml·llms.txt에도 추가하고 `node scripts/build-rss.mjs` |
 | `docs/seo-meta.md`, `docs/seo-meta.xlsx` | 페이지별 제목·설명·H1 목록(검색 노출용, 엑셀은 사용자 수정용). 제목 모양 `{주제}, {찾는 말} - 모쉼`(2026-12-23 사용자 결정). H1 = 큰 글자 + 작은 줄 `<span class="h1-sub">`(제목의 쉼표 뒤 부분, guide-*는 build-guides.mjs가 자동). 제목을 바꾸면 H1 작은 줄·og·JSON-LD·이 목록·RSS도 같이 고칠 것 |
+| `docs/naver-blog/`, `img/blog/` | 네이버 블로그 「모쉼」 만들기 꾸러미(2026-12-23): 브라우저 에이전트용 지시서·첫 글 3개(md), 타이틀 966×300·프로필·사이드 배너(위젯이 `https://mosuim.co.kr/img/blog/side.png`를 부르니 지우지 말 것)·글 대표 사진. 블로그가 생기면 주소를 받아 바닥글·JSON-LD sameAs 에 넣기 |
 | `naver590c2ecf440fd7b1ec72208d3a8232e3.html` | 네이버 서치어드바이저 소유 확인 파일 (지우지 말 것, 2026-12-21 소유확인 성공). cleanUrls 때문에 .html 주소는 308로 .html 없는 주소로 이동함 |
 | `config.js` | Supabase URL·publishable 키 (공개 가능한 값만) |
 | `data-silver.js` | 실버타운 35곳 — **자동 생성, 직접 수정 금지** |
