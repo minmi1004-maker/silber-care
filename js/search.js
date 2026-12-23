@@ -46,13 +46,13 @@
       <div class="near-row" id="nearRow">
         <button type="button" class="btn btn-outline near-btn" id="nearBtn">📍 내 주변에서 찾기</button>
         <label class="near-r">반경 <select id="nearR">${RADII.map((r) => `<option value="${r}" ${r === 3 ? "selected" : ""}>${r}km</option>`).join("")}</select></label>
-        <p class="near-msg muted small" id="nearMsg" aria-live="polite">휴대폰 위치로 가까운 곳부터 보여 드려요. 위치는 저장하지 않아요.</p>
+        <p class="near-msg muted small" id="nearMsg" aria-live="polite">지금 계신 위치로 가까운 곳부터 보여 드려요. 위치는 저장하지 않아요.</p>
       </div>`);
   }
   const getPos = () => new Promise((res, rej) => {
     if (!navigator.geolocation) return rej(new Error("이 브라우저는 위치 찾기를 지원하지 않아요. 지역을 골라 찾아 주세요."));
     navigator.geolocation.getCurrentPosition((p) => res([p.coords.latitude, p.coords.longitude]), (e) => rej(new Error(
-      e.code === 1 ? "위치 사용이 꺼져 있어요. 휴대폰·브라우저 설정에서 이 사이트의 위치를 허용하거나, 지역을 골라 찾아 주세요."
+      e.code === 1 ? "위치 사용이 꺼져 있어요. 브라우저·기기 설정에서 이 사이트의 위치를 허용하거나, 지역을 골라 찾아 주세요."
         : "지금 위치를 찾지 못했어요. 잠시 후 다시 눌러 주시거나, 지역을 골라 찾아 주세요.")), { enableHighAccuracy: false, timeout: 15000, maximumAge: 300000 });
   });
   async function nearPool(t, pos, r) {
@@ -413,7 +413,7 @@
     }
     $("#formError").hidden = true;
     state.near = null;
-    if ($("#nearMsg")) $("#nearMsg").textContent = "휴대폰 위치로 가까운 곳부터 보여 드려요. 위치는 저장하지 않아요.";
+    if ($("#nearMsg")) $("#nearMsg").textContent = "지금 계신 위치로 가까운 곳부터 보여 드려요. 위치는 저장하지 않아요.";
     const sidos = [...new Set(picks.map((p) => p.sido))];
     const inArea = (f) => picks.some((p) => p.sido === f.region && (!p.sgg || p.sgg === f.district));
     // 지역 없이 이름만 검색하면 전국에서 찾아요 (노인돌봄은 시·도 파일을 모두 내려받음)
