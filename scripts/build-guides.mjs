@@ -184,7 +184,7 @@ function page(p) {
       <div class="container">
         <p class="crumb"><a href="index.html">홈</a> › <a href="care.html#learn">모<span class="semi">;</span>쉼 서비스</a> › ${p.name}</p>
         <p class="kick">모;쉼 서비스 · ${p.kick}</p>
-        <div class="gtitle"><span class="gi">${svg(p.slug)}</span><h1>${p.name}</h1></div>
+        <div class="gtitle"><span class="gi">${svg(p.slug)}</span><h1>${p.name}<span class="h1-sub">${esc(p.title.split(", ").slice(1).join(", ").replace(/ - 모쉼$/, ""))}</span></h1></div>
         <p class="page-intro">${p.intro}</p>
         <dl class="guide-chips">
 ${p.chips.map(([k, v]) => `          <div><dt>${k}</dt><dd>${v}</dd></div>`).join("\n")}

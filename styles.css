@@ -1915,3 +1915,9 @@ main .cmp-tabs a[aria-current="page"] { background: var(--pt); border-color: var
 .leave-row { display: flex; gap: 8px; flex-wrap: wrap; }
 .leave-row input { flex: 1 1 160px; max-width: 240px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; }
 .leave-row .btn:disabled { opacity: .5; cursor: not-allowed; }
+
+/* H1 작은 줄 (2026-12-23): 큰 제목 아래 찾는 말 — 검색엔진은 H1 전체로 읽음 */
+.h1-sub{display:block;margin-top:10px;font-family:"Pretendard",system-ui,sans-serif;font-size:17px;font-weight:500;line-height:1.5;letter-spacing:0;color:var(--muted)}
+.gtitle h1 .h1-sub{margin-top:6px}
+.home-a .hero h1 .h1-sub{margin-top:14px;font-size:18px}
+@media (max-width:760px){.h1-sub{font-size:15px;margin-top:8px}.home-a .hero h1 .h1-sub{font-size:14px;letter-spacing:-0.3px}}

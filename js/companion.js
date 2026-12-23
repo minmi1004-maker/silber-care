@@ -207,7 +207,7 @@
       <div class="container">
         <p class="crumb"><a href="index.html">홈</a> › 동행서비스 › 동행 신청하기</p>
         <p class="kick">동행서비스 <span class="kick-tag">비급여 · 전액 본인 부담</span></p>
-        <h1>동행 신청하기</h1>
+        <h1>동행 신청하기<span class="h1-sub">병원동행·개인동행·정기동행·여행동행 신청하기</span></h1>
         <p class="page-intro">필요한 서비스를 고르면 그에 맞는 신청서가 나와요. 신청서를 보내면 <b>모쉼 상담팀</b>이 비용과 일정을 안내해 드려요. 동행서비스는 장기요양보험이 적용되지 않아 비용을 모두 이용자가 내요.</p>
         <ol class="mt-flow" aria-label="신청 순서"><li><b>1</b>서비스 고르기</li><li><b>2</b>신청서 보내기</li><li><b>3</b>상담팀이 비용·일정 안내</li><li><b>4</b>동행인 배정</li></ol>
       </div>
