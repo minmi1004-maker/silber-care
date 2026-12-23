@@ -13,7 +13,7 @@
   const TABS = CARE.includes(type); // 복지용구(welfare)·실버타운은 탭 없이 혼자
   const CMP = Boolean(window.Compare); // 비교 담기 (복지용구 검색 화면에는 없음)
   // picks: 고른 지역 [{ sido, sgg }] — sgg가 ""이면 그 시·도 전체. 시·도를 바꿔도 유지되어 여러 시·도를 섞을 수 있어요.
-  const state = { sort: SILVER ? "name" : "grade", shown: PAGE, list: [], picks: [], searched: [], counts: {}, kw: "", vac: new Map(), vacMode: "all" };
+  const state = { sort: SILVER ? "name" : "grade", shown: PAGE, list: [], picks: [], searched: [], counts: {}, kw: "", vac: new Map(), vacMode: "all", near: null };
   // 빈자리 정보 (js/vacancy.js): 검색 결과 카드 표시 + "빈자리 있는 곳만" + "빈자리 있는 곳 먼저" 정렬
   const VAC = Boolean(window.Vacancy);
   if (VAC) {
@@ -29,6 +29,82 @@
         <p class="vac-filter-hint muted small" id="vacHint" hidden></p>
       </div>`);
   }
+  // ---------- 내 주변에서 찾기 (2026-12-23) ----------
+  // 휴대폰 위치로 반경 안의 시설을 가까운 순으로. 위치는 이 화면 안에서만 쓰고 어디에도 저장·전송하지 않아요.
+  // 장기요양기관 좌표는 scripts/add-geo.mjs 가 미리 넣어 둠(xy). 실버타운은 35곳이라 화면에서 주소로 찾음.
+  const RADII = [1, 3, 5, 10, 20];
+  const toRad = (d) => (d * Math.PI) / 180;
+  const distKm = (a, b) => {
+    const dLat = toRad(b[0] - a[0]), dLng = toRad(b[1] - a[1]);
+    const h = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a[0])) * Math.cos(toRad(b[0])) * Math.sin(dLng / 2) ** 2;
+    return 12742 * Math.asin(Math.sqrt(h));
+  };
+  const kmText = (d) => (d < 1 ? `${Math.max(10, Math.round(d * 100) * 10)}m` : `${d.toFixed(1)}km`);
+  const nearReady = SILVER || Object.values((await SH.ltcIndex()).regions).some((r) => r.bbox);
+  if (nearReady) {
+    $("#searchForm").insertAdjacentHTML("beforebegin", `
+      <div class="near-row" id="nearRow">
+        <button type="button" class="btn btn-outline near-btn" id="nearBtn">📍 내 주변에서 찾기</button>
+        <label class="near-r">반경 <select id="nearR">${RADII.map((r) => `<option value="${r}" ${r === 3 ? "selected" : ""}>${r}km</option>`).join("")}</select></label>
+        <p class="near-msg muted small" id="nearMsg" aria-live="polite">휴대폰 위치로 가까운 곳부터 보여 드려요. 위치는 저장하지 않아요.</p>
+      </div>`);
+  }
+  const getPos = () => new Promise((res, rej) => {
+    if (!navigator.geolocation) return rej(new Error("이 브라우저는 위치 찾기를 지원하지 않아요. 지역을 골라 찾아 주세요."));
+    navigator.geolocation.getCurrentPosition((p) => res([p.coords.latitude, p.coords.longitude]), (e) => rej(new Error(
+      e.code === 1 ? "위치 사용이 꺼져 있어요. 휴대폰·브라우저 설정에서 이 사이트의 위치를 허용하거나, 지역을 골라 찾아 주세요."
+        : "지금 위치를 찾지 못했어요. 잠시 후 다시 눌러 주시거나, 지역을 골라 찾아 주세요.")), { enableHighAccuracy: false, timeout: 15000, maximumAge: 300000 });
+  });
+  async function nearPool(t, pos, r) {
+    if (t === "silver") {
+      const all = await SH.facilitiesFor("silver", "");
+      await Promise.all(all.map(async (f) => { if (!f.xy) { const g = await SH.geocode(f.address, f.name).catch(() => null); if (g) f.xy = [g.lat, g.lng]; } }));
+      return all;
+    }
+    const idx = await SH.ltcIndex();
+    const dLat = r / 111, dLng = r / (111 * Math.cos(toRad(pos[0])));
+    const regions = Object.entries(idx.regions).filter(([, m]) => m.bbox && m[t] > 0 &&
+      pos[0] + dLat >= m.bbox[0] && pos[0] - dLat <= m.bbox[2] && pos[1] + dLng >= m.bbox[1] && pos[1] - dLng <= m.bbox[3]).map(([k]) => k);
+    return (await Promise.all(regions.map((g) => SH.facilitiesFor(t, g)))).flat();
+  }
+  async function nearSearch({ scroll = true, instant = false } = {}) {
+    const msg = $("#nearMsg"), btn = $("#nearBtn");
+    const r = Number($("#nearR").value) || 3;
+    btn.disabled = true;
+    msg.textContent = "위치를 찾는 중…";
+    try {
+      const pos = state.near?.pos || await getPos();
+      msg.textContent = "가까운 시설을 찾는 중…";
+      const find = async (t) => (await nearPool(t, pos, r)).map((f) => (f.xy ? Object.assign(f, { dist: distKm(pos, f.xy) }) : f))
+        .filter((f) => f.xy && f.dist <= r);
+      if (!TABS) state.list = await find(type);
+      else {
+        const lists = await Promise.all(CARE.map(find));
+        state.counts = Object.fromEntries(CARE.map((t, i) => [t, lists[i].length]));
+        state.list = lists[CARE.indexOf(type)];
+      }
+      state.near = { pos, r };
+      state.searched = [];
+      state.kw = "";
+      if (kwInput) kwInput.value = "";
+      state.shown = PAGE;
+      state.sort = "dist";
+      $("#sortSel").value = "dist";
+      $("#formError").hidden = true;
+      history.replaceState(null, "", `${location.pathname}?near=${r}`);
+      msg.textContent = `내 위치에서 ${r}km 안을 가까운 순으로 보여 드려요. 반경을 바꾸면 다시 찾아요.`;
+      render();
+      if (scroll) $("#resultBar").scrollIntoView({ behavior: instant ? "auto" : "smooth", block: "start" });
+    } catch (e) {
+      msg.textContent = e.message;
+    } finally { btn.disabled = false; }
+  }
+  if (nearReady) {
+    $("#sortSel").insertAdjacentHTML("afterbegin", `<option value="dist" hidden>가까운 순</option>`);
+    $("#nearBtn").addEventListener("click", () => { state.near = null; nearSearch(); });
+    $("#nearR").addEventListener("change", () => { if (state.near) nearSearch({ scroll: false }); });
+  }
+
   const kwInput = $("#kwInput");
   // 이름·주소 검색: 띄어쓰기·대소문자 무시
   const norm = (t) => String(t || "").replace(/\s+/g, "").toLowerCase();
@@ -156,7 +232,7 @@
         <div class="sr-main">
           <p class="sr-type"><span aria-hidden="true">${T.icon}</span> ${T.label}</p>
           <h3 class="card-title"><a href="${SH.detailUrl(f)}">${esc(f.name)}</a></h3>
-          <p class="card-loc">📍 ${esc(f.region)} ${esc(f.district)}</p>
+          <p class="card-loc">📍 ${state.near && f.dist != null ? `<b class="near-km">${kmText(f.dist)}</b> · ` : ""}${esc(f.region)} ${esc(f.district)}</p>
           ${VAC ? Vacancy.badge(state.vac.get(f.id), type) : ""}
           <div class="tags">${services(f).map((s) => `<span class="tag">${esc(s)}</span>`).join("")}</div>
         </div>
@@ -170,6 +246,7 @@
 
   const areaQuery = (picks) => {
     const q = new URLSearchParams();
+    if (state.near) { q.set("near", state.near.r); return q.toString(); }
     for (const p of picks) q.append("area", p.sgg ? `${p.sido} ${p.sgg}` : p.sido);
     if (state.kw) q.set("q", state.kw);
     return q.toString();
@@ -186,7 +263,7 @@
       const X = TYPES[t], n = state.counts?.[t];
       const cur = t === type;
       return `<a class="type-tab ${cur ? "active" : ""}" href="${X.page}${q ? `?${q}#results` : ""}"${cur ? ` aria-current="page"` : ""}>
-        <span class="ic" aria-hidden="true">${X.icon}</span><span><b>${esc(X.label)}${n != null && state.searched?.length ? ` <em>${n.toLocaleString()}곳</em>` : ""}</b><small>${SUB[t] || ""}</small></span></a>`;
+        <span class="ic" aria-hidden="true">${X.icon}</span><span><b>${esc(X.label)}${n != null && (state.searched?.length || state.near) ? ` <em>${n.toLocaleString()}곳</em>` : ""}</b><small>${SUB[t] || ""}</small></span></a>`;
     }).join("");
   }
 
@@ -196,6 +273,7 @@
     const sorters = {
       name: (a, b) => a.name.localeCompare(b.name, "ko"),
       grade: (a, b) => (SH.gradeRank(a) - SH.gradeRank(b)) || ((b.gradeYear || 0) - (a.gradeYear || 0)) || a.name.localeCompare(b.name, "ko"),
+      dist: (a, b) => (a.dist ?? 1e9) - (b.dist ?? 1e9),
       area: (a, b) => SH.regionCmp(a.region, b.region) || (a.district || "").localeCompare(b.district || "", "ko") || a.name.localeCompare(b.name, "ko"),
       // 입소 가능 → 대기 → 마감·오래된 정보 → 정보 없음, 같으면 최근 확인한 곳 먼저
       vacancy: (a, b) => vacRank(a) - vacRank(b) || vacTime(b) - vacTime(a) || sorters[SILVER ? "name" : "grade"](a, b),
@@ -219,16 +297,19 @@
       hint.hidden = Boolean(n.open);
       hint.textContent = "이 지역은 아직 빈자리를 알려 준 시설이 없어요. 시설이 알려 주는 대로 늘어나요.";
     }
+    const distOpt = $('#sortSel option[value="dist"]');
+    if (distOpt) distOpt.hidden = !state.near;
+    if (!state.near && state.sort === "dist") { state.sort = SILVER ? "name" : "grade"; $("#sortSel").value = state.sort; }
     const list = [...state.list].filter(keep).sort(sorters[state.sort]);
     $("#resultBar").hidden = false;
     $("#mapBar").hidden = !list.length;
     if (!list.length) $("#mapBox").hidden = true;
     else if (state.mapOn) paintMap(list.slice(0, state.shown));
-    $("#count").textContent = `${areaText(state.searched)}${state.kw ? ` · "${state.kw}"` : ""} · ${SILVER ? "" : `${T.label} `}${state.vacMode === "open" ? "빈자리 확인된 곳 " : state.vacMode === "nofull" ? "마감 뺀 " : ""}${list.length.toLocaleString()}곳`;
+    $("#count").textContent = `${state.near ? `내 주변 ${state.near.r}km` : areaText(state.searched)}${state.kw ? ` · "${state.kw}"` : ""} · ${SILVER ? "" : `${T.label} `}${state.vacMode === "open" ? "빈자리 확인된 곳 " : state.vacMode === "nofull" ? "마감 뺀 " : ""}${list.length.toLocaleString()}곳`;
     if (!list.length) {
       box.innerHTML = `
         <div class="empty-box">
-          <p>${state.vacMode !== "all" && state.list.length ? "조건에 맞는 시설이 없어요. 빈자리 정보는 시설이 직접 알려 준 곳만 반영돼요." : state.kw ? `"${esc(state.kw)}"(으)로 찾은 시설이 없어요. 이름 일부만 넣거나 지역을 바꿔 보세요.` : "선택한 지역에 등록된 업체가 없습니다."}</p>
+          <p>${state.vacMode !== "all" && state.list.length ? "조건에 맞는 시설이 없어요. 빈자리 정보는 시설이 직접 알려 준 곳만 반영돼요." : state.near ? `내 위치에서 ${state.near.r}km 안에 ${esc(T.label)}이(가) 없어요. 반경을 넓혀 보세요.` : state.kw ? `"${esc(state.kw)}"(으)로 찾은 시설이 없어요. 이름 일부만 넣거나 지역을 바꿔 보세요.` : "선택한 지역에 등록된 업체가 없습니다."}</p>
           ${state.vacMode !== "all" && state.list.length ? `<button class="btn btn-outline" type="button" id="vacAll">모든 시설 보기</button>` : `<button class="btn btn-outline" type="button" id="reselect">지역 다시 선택</button>`}
         </div>`;
       if ($("#vacAll")) { $("#vacAll").onclick = () => { $('#vacFilter input[value="all"]').checked = true; state.vacMode = "all"; render(); }; $("#moreBtn").hidden = true; return; }
@@ -267,6 +348,12 @@
     markers = [];
     iw.close();
     const bounds = new kakao.maps.LatLngBounds();
+    if (state.near) {
+      // 내 위치 (파란 점) — 지도 화면 안에서만 씀
+      const me = new kakao.maps.LatLng(state.near.pos[0], state.near.pos[1]);
+      markers.push(new kakao.maps.CustomOverlay({ map, position: me, content: '<div class="me-dot" title="내 위치"></div>', zIndex: 3 }));
+      bounds.extend(me);
+    }
     let done = 0, found = 0;
     const show = () => {
       info.textContent = done < items.length
@@ -278,8 +365,8 @@
     const worker = async () => {
       while (queue.length) {
         const f = queue.shift();
-        let pos = null;
-        try { pos = await SH.geocode(f.address, f.name); } catch { /* 위치를 못 찾으면 건너뜀 */ }
+        let pos = f.xy ? { lat: f.xy[0], lng: f.xy[1] } : null;
+        if (!pos) try { pos = await SH.geocode(f.address, f.name); } catch { /* 위치를 못 찾으면 건너뜀 */ }
         if (run !== mapRun) return;
         done++;
         if (pos) {
@@ -298,7 +385,7 @@
     };
     await Promise.all([worker(), worker(), worker(), worker()]);
     if (run !== mapRun) return;
-    if (found === 1) { map.setCenter(markers[0].getPosition()); map.setLevel(4); }
+    if (found === 1 && !state.near) { map.setCenter(markers[0].getPosition()); map.setLevel(4); }
     else if (found > 1) map.setBounds(bounds);
   }
 
@@ -325,6 +412,8 @@
       picks = sido ? [{ sido, sgg: "" }] : []; // 실버타운 '전체 시·도' + 미선택 = 전국
     }
     $("#formError").hidden = true;
+    state.near = null;
+    if ($("#nearMsg")) $("#nearMsg").textContent = "휴대폰 위치로 가까운 곳부터 보여 드려요. 위치는 저장하지 않아요.";
     const sidos = [...new Set(picks.map((p) => p.sido))];
     const inArea = (f) => picks.some((p) => p.sido === f.region && (!p.sgg || p.sgg === f.district));
     // 지역 없이 이름만 검색하면 전국에서 찾아요 (노인돌봄은 시·도 파일을 모두 내려받음)
@@ -399,5 +488,12 @@
   if (kwInput && p.get("q")) kwInput.value = p.get("q").slice(0, 40);
   const fromTab = location.hash === "#typeTabs" || location.hash === "#results";
   paintTabs();
+  const nearR = Number(p.get("near"));
+  if (nearReady && nearR) {
+    if (RADII.includes(nearR)) $("#nearR").value = String(nearR);
+    // 위치를 이미 허락한 경우만 바로 찾아요 (허락 전이면 버튼을 눌러야 물어봄)
+    const perm = await navigator.permissions?.query({ name: "geolocation" }).catch(() => null);
+    if (perm?.state === "granted") { await nearSearch({ scroll: fromTab, instant: true }); return; }
+  }
   if (state.picks.length || SILVER || (kwInput && kwInput.value.trim())) await search({ scroll: fromTab, instant: true });
 })();

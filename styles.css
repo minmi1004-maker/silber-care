@@ -1921,3 +1921,13 @@ main .cmp-tabs a[aria-current="page"] { background: var(--pt); border-color: var
 .gtitle h1 .h1-sub{margin-top:6px}
 .home-a .hero h1 .h1-sub{margin-top:14px;font-size:18px}
 @media (max-width:760px){.h1-sub{font-size:15px;margin-top:8px}.home-a .hero h1 .h1-sub{font-size:14px;letter-spacing:-0.3px}}
+
+/* 내 주변에서 찾기 (2026-12-23) */
+.near-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:0 0 14px;padding:14px 18px;background:#fff;border:1px solid var(--line);border-radius:14px}
+.near-btn{font-weight:700}
+.near-r{display:flex;align-items:center;gap:8px;font-weight:600}
+.near-r select{min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:9px;background:#fff;font:inherit}
+.near-msg{flex:1 1 240px;margin:0}
+.near-km{color:var(--primary,#7a4b2a);font-weight:800}
+.me-dot{width:18px;height:18px;border-radius:50%;background:#2f80ed;border:3px solid #fff;box-shadow:0 0 0 6px rgba(47,128,237,.25)}
+@media (max-width:760px){.near-row{padding:12px 14px}.near-btn{flex:1 1 100%}}

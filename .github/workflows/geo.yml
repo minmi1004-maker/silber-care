@@ -1,0 +1,43 @@
+# 시설 좌표 만들기 ("내 주변에서 찾기" 거리순용) — 처음 한 번 직접 실행해요
+# 저장소 Secret KAKAO_REST_KEY (카카오 REST API 키)가 있어야 해요.
+# 바로 실행: GitHub > Actions > 시설 좌표 만들기 > Run workflow
+# 한 번에 약 50분 동안 찾고 멈춰요. 다 못 찾으면 한 번 더 실행하면 이어서 해요.
+# 이후 매달 새로 생긴 시설은 「공공데이터 갱신」이 자동으로 찾아요.
+name: 시설 좌표 만들기
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: update-data
+jobs:
+  geo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: 좌표 찾기
+        env:
+          KAKAO_REST_KEY: ${{ secrets.KAKAO_REST_KEY }}
+          GEO_MAX_MIN: "50"
+        run: |
+          if [ -z "$KAKAO_REST_KEY" ]; then
+            echo "::error::저장소 Secret KAKAO_REST_KEY 가 없어요. Settings > Secrets and variables > Actions 에서 넣어 주세요"
+            exit 1
+          fi
+          node scripts/add-geo.mjs | tee scripts/geo-log.txt
+      - name: 반영
+        run: |
+          if [ -z "$(git status --porcelain -- data/ltc scripts/geo-cache.json)" ]; then
+            echo "바뀐 내용이 없어요"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/ltc scripts/geo-cache.json
+          git commit -m "시설 좌표 넣기 (내 주변에서 찾기)" -m "$(tail -n 3 scripts/geo-log.txt)"
+          git push origin HEAD:main

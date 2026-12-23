@@ -192,7 +192,7 @@ const SH = (() => {
   const fromLtc = (x, region) => ({
     id: x.id, name: x.n, type: x.t, region, district: x.d, address: x.a,
     phone: null, established: x.y, capacity: x.c, grade: x.g, gradeYear: x.gy, serviceGrades: x.sg || null,
-    tags: x.s || [], source: "nhis",
+    tags: x.s || [], source: "nhis", xy: x.xy || null, // xy: [위도, 경도] (scripts/add-geo.mjs)
     // 공단 상세조회용: 장기요양기관기호(11자리) + 기관유형코드
     ltcCode: x.id.slice(0, 11), pttn: x.p || null,
   });
