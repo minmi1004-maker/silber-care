@@ -44,7 +44,7 @@
   const byKey = Object.fromEntries(ITEMS.map((i) => [i.key, i]));
   const MODE = { b: "구입", r: "대여" };
 
-  const state = { items: [], tab: "all", sido: "", sgg: "", sort: "grade", shown: PAGE, list: [] };
+  const state = { items: [], tab: "all", sido: "", sgg: "", sort: "grade", shown: PAGE, list: [], near: null };
 
   $("#waApp").innerHTML = `
     <form class="region-search svc-search" id="waForm" aria-label="품목과 지역 고르기" onsubmit="return false">
@@ -144,7 +144,7 @@
       <article class="card lr-card">
         <div class="lr-main">
           <h3 class="card-title"><a href="${SH.detailUrl(f)}">${esc(f.name)}</a></h3>
-          <p class="card-loc">${esc(f.region)} ${esc(f.district)} · 복지용구사업소</p>
+          <p class="card-loc">${state.near && f.dist != null ? `📍 <b class="near-km">${Near.kmText(f.dist)}</b> · ` : ""}${esc(f.region)} ${esc(f.district)} · 복지용구사업소</p>
         </div>
         <div class="lr-side lr-row">
           ${f.grade ? `<span class="lr-grade" title="국민건강보험공단 장기요양기관 정기평가"><b class="grade-b">${esc(f.grade)}</b>평가등급</span>` : `<span class="lr-grade lr-nog"><b class="grade-b">–</b>평가 없음</span>`}
@@ -156,19 +156,19 @@
   function render() {
     paintItems();
     const box = $("#results");
-    if (!state.sido) {
+    if (!state.sido && !state.near) {
       $("#resultBar").hidden = true;
       $("#moreBtn").hidden = true;
-      box.innerHTML = `<div class="empty-box"><p>품목을 고른 뒤 시·도를 골라 주세요.</p></div>`;
+      box.innerHTML = `<div class="empty-box"><p>품목을 고른 뒤 시·도를 고르거나 [📍 내 주변에서 찾기]를 눌러 주세요.</p></div>`;
       return;
     }
     const byName = (a, b) => a.name.localeCompare(b.name, "ko");
-    const sorter = state.sort === "name" ? byName : (a, b) => SH.gradeRank(a) - SH.gradeRank(b) || byName(a, b);
+    const sorter = state.sort === "dist" ? (a, b) => a.dist - b.dist : state.sort === "name" ? byName : (a, b) => SH.gradeRank(a) - SH.gradeRank(b) || byName(a, b);
     const list = state.list.filter((f) => !state.sgg || f.district === state.sgg).sort(sorter);
     $("#resultBar").hidden = false;
-    $("#count").textContent = `${state.sido} ${state.sgg || "전체"} · 복지용구 업체 ${list.length.toLocaleString()}곳`;
+    $("#count").textContent = `${state.near ? `내 주변 ${state.near.r}km` : `${state.sido} ${state.sgg || "전체"}`} · 복지용구 업체 ${list.length.toLocaleString()}곳`;
     if (!list.length) {
-      box.innerHTML = `<div class="empty-box"><p>이 지역에는 복지용구 업체가 없어요. 시·군·구를 넓혀 보세요.<br />배송·설치비는 가격에 포함되어 있어서, 가까운 다른 지역 업체도 이용할 수 있는지 문의해 보세요.</p></div>`;
+      box.innerHTML = `<div class="empty-box"><p>${state.near ? `내 위치에서 ${state.near.r}km 안에는 복지용구 업체가 없어요. 반경을 넓혀 보세요.` : "이 지역에는 복지용구 업체가 없어요. 시·군·구를 넓혀 보세요."}<br />배송·설치비는 가격에 포함되어 있어서, 가까운 다른 지역 업체도 이용할 수 있는지 문의해 보세요.</p></div>`;
       $("#moreBtn").hidden = true;
       return;
     }
@@ -181,13 +181,41 @@
   function saveUrl() {
     const q = new URLSearchParams();
     if (state.items.length) q.set("items", state.items.join(","));
-    if (state.sido) q.set("sido", state.sido);
+    if (state.near) q.set("near", state.near.r);
+    else if (state.sido) q.set("sido", state.sido);
     if (state.sgg) q.set("sgg", state.sgg);
     const s = q.toString();
     history.replaceState(null, "", `${location.pathname}${s ? `?${s}` : ""}`);
   }
   const update = () => { state.shown = PAGE; saveUrl(); render(); };
   const ordered = (keys) => ITEMS.map((i) => i.key).filter((k) => keys.includes(k));
+
+  // ---------- 내 주변에서 찾기 (js/near.js) ----------
+  let nearUi = null;
+  function clearNear() {
+    if (!state.near) return;
+    state.near = null;
+    nearUi?.reset();
+    $('#sortSel option[value="dist"]').hidden = true;
+    if (state.sort === "dist") { state.sort = "grade"; $("#sortSel").value = "grade"; }
+  }
+  if (await Near.ready()) {
+    $("#sortSel").insertAdjacentHTML("afterbegin", `<option value="dist" hidden>가까운 순</option>`);
+    nearUi = Near.mount($("#waForm .svc-area"), {
+      onFind: async ({ pos, r }) => {
+        const regions = await Near.regionsNear(pos, r, ["welfare"]);
+        const all = (await Promise.all(regions.map((g) => SH.facilitiesFor("welfare", g)))).flat();
+        state.list = Near.within(all, pos, r);
+        state.near = { pos, r };
+        state.sido = ""; state.sgg = ""; sidoSel.value = "";
+        fillSgg();
+        $('#sortSel option[value="dist"]').hidden = false;
+        state.sort = "dist"; $("#sortSel").value = "dist";
+        update();
+        $("#resultBar").scrollIntoView({ behavior: "smooth", block: "start" });
+      },
+    });
+  }
 
   // ---------- 이벤트 ----------
   $("#waItems").addEventListener("change", (e) => {
@@ -206,7 +234,7 @@
     if (t) { state.tab = t.dataset.tab; paintItems(); return; }
     if (e.target.id === "waClear") { state.items = []; update(); }
   });
-  sidoSel.addEventListener("change", async () => { state.sgg = ""; await setSido(sidoSel.value); update(); });
+  sidoSel.addEventListener("change", async () => { state.sgg = ""; clearNear(); await setSido(sidoSel.value); update(); });
   sggSel.addEventListener("change", () => { state.sgg = sggSel.value; update(); });
   $("#sortSel").addEventListener("change", (e) => { state.sort = e.target.value; state.shown = PAGE; render(); });
   $("#moreBtn").addEventListener("click", () => { state.shown += PAGE; render(); });
@@ -226,4 +254,5 @@
     await setSido(sido);
   }
   render();
+  if (nearUi && !sido) await Near.autoStart(nearUi);
 })();

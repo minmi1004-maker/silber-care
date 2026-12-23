@@ -49,14 +49,17 @@
 
   const p = SH.params();
   const ans = {
-    sido: p.get("sido") || "", sgg: p.get("sgg") || "",
+    sido: p.get("sido") || "", sgg: p.get("sgg") || "", near: p.get("near") || "",
     grade: p.get("grade") || "", mob: p.get("mob") || "",
     needs: (p.get("needs") || "").split(",").filter(Boolean),
     budget: p.get("budget") || "", when: p.get("when") || "", life: p.get("life") || "",
   };
-  const done = () => ans.sido && ans.grade && ans.mob && ans.needs.length && ans.budget && ans.when && ans.life;
+  const done = () => (ans.sido || ans.near) && ans.grade && ans.mob && ans.needs.length && ans.budget && ans.when && ans.life;
   let step = 0;
 
+  // 내 주변에서 찾기 (js/near.js): 위치는 화면 안에서만(nearPos), 주소에는 반경(near=5)만
+  let nearPos = null;
+  const nearOk = window.Near && await Near.ready();
   const sidos = [...new Set([...(await SH.regionsFor("nursing")), ...(await SH.regionsFor("silver"))])].sort(SH.regionCmp);
 
   function saveUrl() {
@@ -73,6 +76,7 @@
     let body = "";
     if (q.key === "area") {
       body = `
+        <div id="mqNear"></div>
         <p class="mq-lb" id="mqSidoLb">시·도</p>
         <div class="mq-grid sido" id="mqSido" role="group" aria-labelledby="mqSidoLb">${sidos.map((s) => `<button type="button" class="choice" data-v="${esc(s)}" aria-pressed="${s === ans.sido}">${ck}${esc(s)}</button>`).join("")}</div>
         <div class="mq-sgg"><label for="mqSgg">시·군·구 <span class="opt">(선택)</span></label>
@@ -102,6 +106,19 @@
     $("#mqBack")?.addEventListener("click", () => { step--; ask(); });
     if (q.key === "area") {
       let sido = ans.sido;
+      const nearBox = $("#mqNear");
+      if (nearOk) {
+        const ui = Near.mount(nearBox, {
+          radius: Number(ans.near) || 5,
+          onFind: async ({ pos, r }) => {
+            nearPos = pos; ans.near = String(r); ans.sido = ""; ans.sgg = "";
+            for (const k of Object.keys(candCache)) delete candCache[k];
+            next();
+          },
+        });
+        if (ans.near) ui.row.querySelector(".near-msg").textContent = `지금은 "내 주변 ${ans.near}km"로 골라 두셨어요. 시·도를 누르면 지역으로 바뀌어요.`;
+      }
+      nearBox.remove();
       const fillSgg = async () => {
         const list = sido ? await districts(sido) : [];
         $("#mqSgg").innerHTML = `<option value="">전체</option>` + list.map((d) => `<option ${d === ans.sgg ? "selected" : ""}>${esc(d)}</option>`).join("");
@@ -116,8 +133,10 @@
       });
       await fillSgg();
       $("#mqNext").onclick = () => {
+        if (!sido && ans.near) return next();
         if (!sido) { $("#mqSido").classList.add("mq-need"); $("#mqSido .choice")?.focus(); return; }
-        ans.sido = sido; ans.sgg = $("#mqSgg").value;
+        ans.sido = sido; ans.sgg = $("#mqSgg").value; ans.near = ""; nearPos = null;
+        for (const k of Object.keys(candCache)) delete candCache[k];
         next();
       };
       return;
@@ -284,9 +303,21 @@
   }
 
   // ---------- 결과 ----------
+  // 내 주변: 반경에 걸치는 시·도 파일을 모두 받아 반경 안만 (실버타운은 좌표 자료가 없어 화면에서 주소로 찾음)
+  async function pool(t) {
+    if (!ans.near) return SH.facilitiesFor(t, ans.sido);
+    const r = Number(ans.near);
+    if (t === "silver") {
+      const all = await SH.facilitiesFor("silver", "");
+      await Promise.all(all.map(async (f) => { if (!f.xy) { const g = await SH.geocode(f.address, f.name).catch(() => null); if (g) f.xy = [g.lat, g.lng]; } }));
+      return Near.within(all, nearPos, r);
+    }
+    const regions = await Near.regionsNear(nearPos, r, [t]);
+    return Near.within((await Promise.all(regions.map((g) => SH.facilitiesFor(t, g)))).flat(), nearPos, r);
+  }
   async function itemsFor(t) {
-    if (!TAG[t]) return SH.facilitiesFor(t, ans.sido);
-    const lists = await Promise.all(["homecare", "daycare", "bath", "nurse", "short"].map((k) => SH.facilitiesFor(k, ans.sido)));
+    if (!TAG[t]) return pool(t);
+    const lists = await Promise.all(["homecare", "daycare", "bath", "nurse", "short"].map(pool));
     const map = new Map();
     for (const f of lists.flat()) {
       if (f.type !== t && !(f.tags || []).includes(TAG[t])) continue;
@@ -309,7 +340,7 @@
   async function findCandidates(type) {
     let list = await itemsFor(type);
     let wide = false;
-    if (ans.sgg) {
+    if (ans.sgg && !ans.near) {
       const near = list.filter((f) => f.district === ans.sgg);
       if (near.length) list = near; else wide = true;
     }
@@ -322,8 +353,9 @@
     return { all: list.length, fit, openN: fit.filter(open).length, vac, wide };
   }
 
-  const areaText = () => `${ans.sido}${ans.sgg ? ` ${ans.sgg}` : ""}`;
+  const areaText = () => (ans.near ? `내 주변 ${ans.near}km` : `${ans.sido}${ans.sgg ? ` ${ans.sgg}` : ""}`);
   function listUrl(type, wide) {
+    if (ans.near) return TAG[type] ? `service.html?svc=${type}&near=${ans.near}` : `${PAGE[type]}?near=${ans.near}`;
     if (TAG[type]) return `service.html?svc=${type}&sido=${encodeURIComponent(ans.sido)}${ans.sgg && !wide ? `&sgg=${encodeURIComponent(ans.sgg)}` : ""}`;
     return `${PAGE[type]}?area=${encodeURIComponent(ans.sgg && !wide ? `${ans.sido} ${ans.sgg}` : ans.sido)}`;
   }
@@ -338,6 +370,14 @@
 
   async function result() {
     box.innerHTML = `<p class="muted">부모님께 맞는 서비스를 찾는 중…</p>`;
+    if (ans.near && !nearPos) {
+      // 주소로 다시 들어온 경우: 위치를 한 번 더 받아요
+      try { nearPos = await Near.getPos(); } catch (e) {
+        box.innerHTML = `<div class="empty-box"><p>${esc(e.message)}</p><button class="btn btn-primary" type="button" id="mrArea">지역 다시 고르기</button></div>`;
+        $("#mrArea").onclick = () => { step = 0; ask(); };
+        return;
+      }
+    }
     const r = recommend(ans);
     const svcs = serviceList(r, ans);
     const ok = svcs.filter((x) => !x.block), blocked = svcs.filter((x) => x.block);
@@ -371,7 +411,7 @@
               <span class="muted small">어르신 상태가 나빠지셨다면 등급을 다시 받을(변경 신청) 수 있어요.</span>
             </div>`).join("")}</div>` : ""}
         ${r.notes.length ? `<div class="info-box"><strong>알아 두세요</strong><ul>${r.notes.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
-        <p class="muted small">여러 서비스를 함께 하는 곳을 찾으려면 <a href="service.html?sido=${encodeURIComponent(ans.sido)}${ans.sgg ? `&sgg=${encodeURIComponent(ans.sgg)}` : ""}">서비스로 찾기 ›</a></p>
+        <p class="muted small">여러 서비스를 함께 하는 곳을 찾으려면 <a href="${ans.near ? `service.html?near=${ans.near}` : `service.html?sido=${encodeURIComponent(ans.sido)}${ans.sgg ? `&sgg=${encodeURIComponent(ans.sgg)}` : ""}`}">서비스로 찾기 ›</a></p>
         <details class="mr-sum"><summary>내가 고른 답</summary><dl>${summary.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v || "-")}</dd></div>`).join("")}</dl></details>
         <p class="mr-again"><button class="btn btn-outline" type="button" id="mrRestart">처음부터 다시</button>
           <button class="btn mr-edit" type="button" id="mrEdit">답 고치기</button></p>
@@ -407,7 +447,7 @@
         ${top.length ? `<div class="mr-list">${top.map((f) => `
           <a class="mr-fac" href="${SH.detailUrl(f)}">
             <span class="mr-fac-m"><b>${esc(f.name)}</b>
-            <span class="muted small">${esc(f.district || f.region)}${gradeFor(f, t) ? ` · ${TAG[t] ? `${esc(TAG[t])} ` : ""}평가 ${esc(gradeFor(f, t))}등급` : ""}</span></span>
+            <span class="muted small">${ans.near && f.dist != null ? `📍 ${Near.kmText(f.dist)} · ` : ""}${esc(f.district || f.region)}${gradeFor(f, t) ? ` · ${TAG[t] ? `${esc(TAG[t])} ` : ""}평가 ${esc(gradeFor(f, t))}등급` : ""}</span></span>
             <span class="mr-fac-s">${hasVac && f.type === t ? Vacancy.badge(c.vac.get(f.id), f.type) : ""}<span class="mr-more">상세 보기 ›</span></span>
           </a>`).join("")}</div>` : `<p class="muted">이 지역에서 찾지 못했어요. 지역을 넓혀 다시 찾아보세요.</p>`}
         <div class="mr-btns">

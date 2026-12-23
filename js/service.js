@@ -22,7 +22,7 @@
   // 주야간보호 쪽 서비스를 고르면 상세 화면도 주야간보호 정보로 열어요
   const DAY_KEYS = ["day", "dementia"];
 
-  const state = { svc: [], sido: "", sgg: "", sort: "grade", shown: PAGE, centers: [], vac: new Map() };
+  const state = { svc: [], sido: "", sgg: "", sort: "grade", shown: PAGE, centers: [], vac: new Map(), near: null };
   const sidoSel = $("#sidoSel"), sggSel = $("#sggSel"), grid = $("#svcGrid");
 
   // 빈자리 (방문요양·주야간보호 둘 다)
@@ -56,7 +56,8 @@
 
   // 같은 기관의 방문요양·주야간보호 항목을 하나로: { code, items: {homecare, daycare}, services:Set, district, name }
   async function loadCenters(sido) {
-    const lists = await Promise.all(KINDS.map((t) => SH.facilitiesFor(t, sido)));
+    const sidos = Array.isArray(sido) ? sido : [sido];
+    const lists = await Promise.all(sidos.flatMap((g) => KINDS.map((t) => SH.facilitiesFor(t, g))));
     const map = new Map();
     for (const f of lists.flat()) {
       const code = f.id.slice(0, 11);
@@ -122,7 +123,7 @@
       <article class="card lr-card">
         <div class="lr-main">
           <h3 class="card-title"><a href="${SH.detailUrl(f)}">${esc(f.name)}</a></h3>
-          <p class="card-loc">${esc(f.region)} ${esc(f.district)} · ${esc(T.label)}</p>
+          <p class="card-loc">${state.near && c.dist != null ? `📍 <b class="near-km">${Near.kmText(c.dist)}</b> · ` : ""}${esc(f.region)} ${esc(f.district)} · ${esc(T.label)}</p>
           ${gradeChips(c)}
           <div class="tags" aria-label="하는 서비스">${tags.map((s) => `<span class="tag ${picked.has(s.tag) ? "tag-on" : ""}">${picked.has(s.tag) ? "✔ " : ""}${esc(nameOf(s))}</span>`).join("")}</div>
         </div>
@@ -137,12 +138,12 @@
     const area = state.centers.filter(inArea);
     // 서비스 카드에는 이 지역에서 그 서비스를 하는 곳 수 (함께 고른 결과는 아래 결과 줄에)
     const counts = Object.fromEntries(SERVICES.map((s) => [s.key, area.filter((c) => hasAll(c, [s.key])).length]));
-    paintServices(state.sido ? counts : null);
+    paintServices(state.sido || state.near ? counts : null);
     const box = $("#results");
-    if (!state.sido || !state.svc.length) {
+    if (!(state.sido || state.near) || !state.svc.length) {
       $("#resultBar").hidden = true;
       $("#moreBtn").hidden = true;
-      box.innerHTML = `<div class="empty-box"><p>${!state.svc.length ? "받고 싶은 서비스를 먼저 골라 주세요." : "시·도를 골라 주세요."}</p></div>`;
+      box.innerHTML = `<div class="empty-box"><p>${!state.svc.length ? `받고 싶은 서비스를 먼저 골라 주세요.${state.near ? " 고르시면 내 주변 센터가 나와요." : ""}` : "시·도를 고르거나 [📍 내 주변에서 찾기]를 눌러 주세요."}</p></div>`;
       return;
     }
     const vacRank = (c) => {
@@ -153,12 +154,12 @@
     // 가장 좋은 등급 → 등급 받은 서비스가 많은 곳 → 이름
     const gradeN = (c) => pickedTags().filter((tag) => gradeOf(c, tag)).length;
     const byGrade = (a, b) => SH.letterRank(bestGrade(a)?.g) - SH.letterRank(bestGrade(b)?.g) || gradeN(b) - gradeN(a) || byName(a, b);
-    const sorter = { name: byName, grade: byGrade, vacancy: (a, b) => vacRank(a) - vacRank(b) || byGrade(a, b) }[state.sort];
+    const sorter = { dist: (a, b) => a.dist - b.dist || byGrade(a, b), name: byName, grade: byGrade, vacancy: (a, b) => vacRank(a) - vacRank(b) || byGrade(a, b) }[state.sort];
     const list = area.filter((c) => hasAll(c, state.svc)).sort(sorter);
     $("#resultBar").hidden = false;
-    $("#count").textContent = `${state.sido} ${state.sgg || "전체"} · ${state.svc.map((k) => nameOf(byKey[k])).join(" + ")} · ${list.length.toLocaleString()}곳`;
+    $("#count").textContent = `${state.near ? `내 주변 ${state.near.r}km` : `${state.sido} ${state.sgg || "전체"}`} · ${state.svc.map((k) => nameOf(byKey[k])).join(" + ")} · ${list.length.toLocaleString()}곳`;
     if (!list.length) {
-      box.innerHTML = `<div class="empty-box"><p>이 지역에는 고른 서비스를 모두 하는 센터가 없어요.<br />서비스를 하나 빼거나 지역을 넓혀 보세요.</p></div>`;
+      box.innerHTML = `<div class="empty-box"><p>${state.near ? `내 위치에서 ${state.near.r}km 안에는` : "이 지역에는"} 고른 서비스를 모두 하는 센터가 없어요.<br />서비스를 하나 빼거나 ${state.near ? "반경을" : "지역을"} 넓혀 보세요.</p></div>`;
       $("#moreBtn").hidden = true;
       return;
     }
@@ -171,7 +172,8 @@
   function saveUrl() {
     const q = new URLSearchParams();
     if (state.svc.length) q.set("svc", state.svc.join(","));
-    if (state.sido) q.set("sido", state.sido);
+    if (state.near) q.set("near", state.near.r);
+    if (state.sido && !state.near) q.set("sido", state.sido);
     if (state.sgg) q.set("sgg", state.sgg);
     const s = q.toString();
     history.replaceState(null, "", `${location.pathname}${s ? `?${s}` : ""}`);
@@ -193,6 +195,35 @@
     fillSgg();
   }
 
+  // ---------- 내 주변에서 찾기 (js/near.js) ----------
+  // 고른 서비스와 상관없이 반경 안의 센터를 모두 받아 두고, 서비스 고르기는 그대로 걸러요
+  let nearUi = null;
+  function clearNear() {
+    if (!state.near) return;
+    state.near = null;
+    nearUi?.reset();
+    $('#sortSel option[value="dist"]').hidden = true;
+    if (state.sort === "dist") { state.sort = "grade"; $("#sortSel").value = "grade"; }
+  }
+  if (await Near.ready()) {
+    $("#sortSel").insertAdjacentHTML("afterbegin", `<option value="dist" hidden>가까운 순</option>`);
+    nearUi = Near.mount($(".svc-area"), {
+      onFind: async ({ pos, r }) => {
+        const regions = await Near.regionsNear(pos, r, KINDS);
+        const centers = await loadCenters(regions);
+        state.centers = Near.within(centers, pos, r, (c) => anyItem(c).xy);
+        state.near = { pos, r };
+        state.sido = ""; state.sgg = "";
+        sidoSel.value = "";
+        fillSgg();
+        $('#sortSel option[value="dist"]').hidden = false;
+        state.sort = "dist"; $("#sortSel").value = "dist";
+        update();
+        $(state.svc.length ? "#resultBar" : "#svcGrid").scrollIntoView({ behavior: "smooth", block: "start" });
+      },
+    });
+  }
+
   // ---------- 이벤트 ----------
   grid.addEventListener("change", (e) => {
     const k = e.target.value;
@@ -200,7 +231,7 @@
     state.svc = SERVICES.map((s) => s.key).filter((x) => state.svc.includes(x)); // 순서 고정
     update();
   });
-  sidoSel.addEventListener("change", async () => { state.sgg = ""; await setSido(sidoSel.value); update(); });
+  sidoSel.addEventListener("change", async () => { state.sgg = ""; clearNear(); await setSido(sidoSel.value); update(); });
   sggSel.addEventListener("change", () => { state.sgg = sggSel.value; update(); });
   $("#sortSel").addEventListener("change", (e) => { state.sort = e.target.value; state.shown = PAGE; render(); });
   $("#moreBtn").addEventListener("click", () => { state.shown += PAGE; render(); });
@@ -221,4 +252,5 @@
     if (state.sgg) sggSel.value = state.sgg;
   }
   render();
+  if (nearUi && !sido) await Near.autoStart(nearUi);
 })();
